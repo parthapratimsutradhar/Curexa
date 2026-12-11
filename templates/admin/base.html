@@ -29,6 +29,7 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"
     />
+    <link rel="stylesheet" href="{% static 'css/custom_select.css' %}" />
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
@@ -53,6 +54,7 @@
 
     <!-- Include external toast script -->
     <script src="{% static 'js/toast_message.js' %}"></script>
+    <script src="{% static 'js/custom_select.js' %}?v=20261209-3" defer></script>
 
     <script>
       document.addEventListener("DOMContentLoaded", function () {
@@ -413,7 +415,7 @@
         position: absolute;
         top: 0;
         left: 60px;
-        width: 200px;
+        width: 170px;
         background-color: #fff;
         border: 1px solid #ddd;
         box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
@@ -494,15 +496,17 @@
         left: 60px;
         top: 50%;
         transform: translateY(-50%);
-        background-color: var(--medical-dark);
+        background-color: #fff;
         border: 1px solid #ddd;
-        padding: 0.75rem 1rem;
-        min-width: 120px;
+        padding: 0.55rem 0.75rem;
+        width: max-content;
+        max-width: 110px;
         z-index: 1100;
         white-space: nowrap;
         font-size: 14px;
-        color: white;
+        color: #333;
         border-radius: 0 5px 5px 0;
+        box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
       }
 
       /* Main Content Area */
@@ -773,6 +777,9 @@
             <a href="{% url 'doctors_schedules' %}">
               <i class="fas fa-calendar-check me-2"></i>Schedules</a
             >
+            <a href="{% url 'department_list' %}">
+              <i class="fas fa-hospital-alt me-2"></i>Departments</a
+            >
           </div>
         </div>
 
@@ -901,10 +908,26 @@
       const sidebarToggle = document.getElementById("sidebarToggle");
       const sidebar = document.getElementById("sidebar");
       const mainContent = document.getElementById("mainContent");
+      const sidebarStateKey = "adminSidebarExpanded";
+
+      const savedSidebarState = localStorage.getItem(sidebarStateKey);
+      if (
+        savedSidebarState === "true" &&
+        window.innerWidth >= 768
+      ) {
+        sidebar.classList.add("expanded");
+        mainContent.classList.add("expanded");
+        sidebarToggle.setAttribute("aria-expanded", "true");
+      } else {
+        sidebarToggle.setAttribute("aria-expanded", "false");
+      }
 
       sidebarToggle.addEventListener("click", function () {
         sidebar.classList.toggle("expanded");
         mainContent.classList.toggle("expanded");
+        const isExpanded = sidebar.classList.contains("expanded");
+        localStorage.setItem(sidebarStateKey, String(isExpanded));
+        sidebarToggle.setAttribute("aria-expanded", String(isExpanded));
       });
 
       // In expanded mode, toggle submenu on click of parent item and close others
@@ -938,6 +961,8 @@
           ) {
             sidebar.classList.remove("expanded");
             mainContent.classList.remove("expanded");
+            localStorage.setItem(sidebarStateKey, "false");
+            sidebarToggle.setAttribute("aria-expanded", "false");
           }
         }
       });
@@ -981,5 +1006,6 @@
         }
       });
     </script>
+    {% block extra_scripts %}{% endblock %}
   </body>
 </html>
