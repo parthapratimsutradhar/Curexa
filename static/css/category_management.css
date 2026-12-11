@@ -1,0 +1,313 @@
+.category-management-page {
+    padding: 1.5rem;
+}
+
+.category-management-page .page-title-section {
+    margin: 0 0 1.25rem;
+    padding: 1.5rem;
+    border: 1px solid #dce8f1;
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at top right, rgba(57, 169, 219, 0.12), transparent 32%),
+        linear-gradient(135deg, #ffffff 0%, #f4f9fc 100%);
+    box-shadow: 0 8px 24px rgba(35, 74, 104, 0.08);
+}
+
+.category-management-page .page-title-section h1 {
+    color: #17324d;
+    font-weight: 700;
+}
+
+.category-management-page .page-title-section p {
+    margin-top: 0.35rem;
+    color: #718096;
+}
+
+.category-stat-card {
+    height: 100%;
+    border: 1px solid #e5edf4;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(35, 74, 104, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.category-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(35, 74, 104, 0.11);
+}
+
+.category-stat-card .card-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 0.65rem;
+    border-radius: 12px;
+    background: #edf7fb;
+}
+
+.category-stat-card .stats-number {
+    color: #17324d;
+    font-size: 1.6rem;
+    font-weight: 750;
+}
+
+.category-stat-card .stats-label {
+    color: #718096;
+    font-size: 0.85rem;
+}
+
+.category-list-card {
+    border: 1px solid #dfe8ef;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(35, 74, 104, 0.08);
+}
+
+.category-list-card .card-header {
+    min-height: 68px;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e8eff4;
+    background: #fff;
+}
+
+.category-list-card .card-header h5 {
+    color: #17324d;
+    font-weight: 700;
+}
+
+.category-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr);
+    gap: 0.75rem;
+}
+
+.category-search-wrap {
+    position: relative;
+}
+
+.category-search-wrap i {
+    position: absolute;
+    top: 50%;
+    left: 0.9rem;
+    transform: translateY(-50%);
+    color: #8a9aab;
+}
+
+.category-search-wrap .form-control {
+    padding-left: 2.35rem;
+}
+
+.category-list-card .form-control,
+.category-list-card .form-select {
+    min-height: 44px;
+    border: 1px solid #d9e3ec;
+    border-radius: 10px;
+    background: #fff;
+    color: #26384a;
+}
+
+.category-list-card .form-control:focus,
+.category-list-card .form-select:focus {
+    border-color: #3a91c4;
+    box-shadow: 0 0 0 0.2rem rgba(58, 145, 196, 0.12);
+}
+
+.category-table {
+    margin: 0;
+    color: #26384a;
+    vertical-align: middle;
+}
+
+.category-table thead th {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #dfe8ef;
+    background: #f7fafc;
+    color: #6b7d8d;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.category-table tbody td {
+    padding: 0.95rem 1rem;
+    border-color: #edf2f6;
+}
+
+.category-table tbody tr {
+    transition: background-color 0.16s ease;
+}
+
+.category-table tbody tr:hover {
+    background: #f7fbfd;
+}
+
+.category-name {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: #17324d;
+    font-weight: 650;
+}
+
+.category-color {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.category-description {
+    max-width: 25rem;
+    color: #66788a;
+}
+
+.category-status-badge {
+    min-width: 58px;
+    display: inline-flex;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0.38rem 0.58rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.category-status-badge.active {
+    background: #dcf7e8;
+    color: #16784a;
+}
+
+.category-status-badge.empty {
+    background: #fff3cd;
+    color: #946200;
+}
+
+.category-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.45rem;
+}
+
+.category-action-btn {
+    width: 36px;
+    height: 36px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid #dce6ed;
+    border-radius: 9px;
+    background: #fff;
+    color: #64788a;
+    transition: all 0.18s ease;
+}
+
+.category-action-btn.edit:hover {
+    border-color: #2f86b8;
+    background: #eef7fc;
+    color: #1f729f;
+}
+
+.category-action-btn.delete:hover {
+    border-color: #dc6972;
+    background: #fff1f2;
+    color: #c83b46;
+}
+
+.category-pagination-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid #edf2f6;
+}
+
+.category-result-count {
+    color: #7a8b99;
+    font-size: 0.85rem;
+}
+
+.category-pagination-row .pagination {
+    margin: 0;
+}
+
+.category-pagination-row .page-link {
+    min-width: 38px;
+    border: 1px solid #dde7ef;
+    border-radius: 8px !important;
+    margin: 0 0.15rem;
+    color: #4c6680;
+    text-align: center;
+}
+
+.category-pagination-row .page-item.active .page-link {
+    border-color: #267da9;
+    background: #267da9;
+    color: #fff;
+}
+
+.category-empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: #7a8b99;
+}
+
+.category-empty-state i {
+    display: block;
+    margin-bottom: 0.65rem;
+    color: #b1bfca;
+    font-size: 2rem;
+}
+
+.category-modal .modal-content {
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 18px 50px rgba(20, 48, 71, 0.24);
+}
+
+.category-modal .modal-header {
+    border-bottom: 1px solid #edf2f6;
+}
+
+.category-modal .modal-footer {
+    border-top: 1px solid #edf2f6;
+}
+
+.color-option {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #fff;
+    border-radius: 9px;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px #dae4ec;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.color-option:hover {
+    transform: translateY(-2px);
+}
+
+.color-option.selected {
+    box-shadow: 0 0 0 2px #267da9;
+}
+
+@media (max-width: 767.98px) {
+    .category-management-page {
+        padding: 1rem 0.75rem;
+    }
+
+    .category-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .category-pagination-row {
+        flex-direction: column;
+    }
+
+    .category-table {
+        min-width: 760px;
+    }
+}

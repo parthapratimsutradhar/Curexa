@@ -1,9 +1,12 @@
 {% extends "admin/base.html" %}
 {% block title %}Curexa Admin — Medicine Categories{% endblock %}
 {% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/category_management.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid p-4">
+<div class="category-management-page container-fluid">
     <!-- Page Header -->
     <div class="page-title-section">
         <h1 class="h2 mb-0"><i class="fas fa-tags me-2"></i>Medicine Categories</h1>
@@ -13,7 +16,7 @@
     <!-- Stats Cards -->
     <div class="row mb-4">
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="category-stat-card text-center p-3">
                 <div class="card-icon text-primary">
                     <i class="fas fa-tags"></i>
                 </div>
@@ -22,7 +25,7 @@
             </div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="category-stat-card text-center p-3">
                 <div class="card-icon text-success">
                     <i class="fas fa-pills"></i>
                 </div>
@@ -31,7 +34,7 @@
             </div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="category-stat-card text-center p-3">
                 <div class="card-icon text-warning">
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
@@ -40,7 +43,7 @@
             </div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="category-stat-card text-center p-3">
                 <div class="card-icon text-info">
                     <i class="fas fa-layer-group"></i>
                 </div>
@@ -51,7 +54,7 @@
     </div>
 
     <!-- Main Content Card -->
-    <div class="card medical-border shadow-sm">
+    <div class="card category-list-card">
         <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="fas fa-list me-2"></i>Category List</h5>
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
@@ -60,33 +63,28 @@
         </div>
         <div class="card-body">
             <!-- Search and Filters -->
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-search"></i></span>
-                        <input type="text" class="form-control" placeholder="Search categories..." id="categorySearch">
-                    </div>
+            <div class="category-toolbar mb-4">
+                <div class="category-search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="search" class="form-control" placeholder="Search categories..." id="categorySearch">
                 </div>
-                <div class="col-md-3">
-                    <select class="form-select" id="statusFilter">
-                        <option value="">All Statuses</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select" id="sortBy">
-                        <option value="name">Sort by Name</option>
-                        <option value="medicines">Sort by Medicine Count</option>
-                        <option value="newest">Newest First</option>
-                        <option value="oldest">Oldest First</option>
-                    </select>
-                </div>
+                <select class="form-select" id="statusFilter" aria-label="Filter category status">
+                    <option value="">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="empty">Empty</option>
+                </select>
+                <select class="form-select" id="sortBy" aria-label="Sort categories">
+                    <option value="name">Sort by name</option>
+                    <option value="medicines-desc">Most medicines</option>
+                    <option value="medicines-asc">Fewest medicines</option>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                </select>
             </div>
 
             <!-- Categories Table -->
             <div class="table-responsive">
-                <table class="table table-hover" id="categoriesTable">
+                <table class="table table-hover category-table" id="categoriesTable">
                     <thead>
                         <tr>
                             <th>Category Name</th>
@@ -101,121 +99,113 @@
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="category-color me-2" style="background-color: #4CAF50; width: 16px; height: 16px; border-radius: 4px;"></div>
+                                    <div class="category-color" style="background-color: #4CAF50;"></div>
                                     <span>Antibiotics</span>
                                 </div>
                             </td>
-                            <td>Medicines that inhibit or kill bacteria</td>
+                            <td class="category-description">Medicines that inhibit or kill bacteria</td>
                             <td>42</td>
-                            <td><span class="badge bg-success">Active</span></td>
+                            <td><span class="category-status-badge active">Active</span></td>
                             <td>12 Jan 2023</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="Edit">
+                                <div class="category-actions">
+                                <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" title="Delete">
+                                <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category">
                                     <i class="fas fa-trash"></i>
                                 </button>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="category-color me-2" style="background-color: #2196F3; width: 16px; height: 16px; border-radius: 4px;"></div>
+                                    <div class="category-color" style="background-color: #2196F3;"></div>
                                     <span>Pain Relievers</span>
                                 </div>
                             </td>
-                            <td>Medicines that relieve pain</td>
+                            <td class="category-description">Medicines that relieve pain</td>
                             <td>35</td>
-                            <td><span class="badge bg-success">Active</span></td>
+                            <td><span class="category-status-badge active">Active</span></td>
                             <td>18 Feb 2023</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" title="Delete">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                <div class="category-actions">
+                                    <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category"><i class="fas fa-edit"></i></button>
+                                    <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category"><i class="fas fa-trash"></i></button>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="category-color me-2" style="background-color: #FF9800; width: 16px; height: 16px; border-radius: 4px;"></div>
+                                    <div class="category-color" style="background-color: #FF9800;"></div>
                                     <span>Vitamins & Supplements</span>
                                 </div>
                             </td>
-                            <td>Nutritional supplements and vitamins</td>
+                            <td class="category-description">Nutritional supplements and vitamins</td>
                             <td>68</td>
-                            <td><span class="badge bg-success">Active</span></td>
+                            <td><span class="category-status-badge active">Active</span></td>
                             <td>05 Mar 2023</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" title="Delete">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                <div class="category-actions">
+                                    <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category"><i class="fas fa-edit"></i></button>
+                                    <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category"><i class="fas fa-trash"></i></button>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="category-color me-2" style="background-color: #9C27B0; width: 16px; height: 16px; border-radius: 4px;"></div>
+                                    <div class="category-color" style="background-color: #9C27B0;"></div>
                                     <span>Cardiovascular</span>
                                 </div>
                             </td>
-                            <td>Medicines for heart and blood pressure</td>
+                            <td class="category-description">Medicines for heart and blood pressure</td>
                             <td>27</td>
-                            <td><span class="badge bg-success">Active</span></td>
+                            <td><span class="category-status-badge active">Active</span></td>
                             <td>22 Apr 2023</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" title="Delete">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                <div class="category-actions">
+                                    <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category"><i class="fas fa-edit"></i></button>
+                                    <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category"><i class="fas fa-trash"></i></button>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="category-color me-2" style="background-color: #F44336; width: 16px; height: 16px; border-radius: 4px;"></div>
+                                    <div class="category-color" style="background-color: #F44336;"></div>
                                     <span>Diabetes</span>
                                 </div>
                             </td>
-                            <td>Medicines for diabetes management</td>
+                            <td class="category-description">Medicines for diabetes management</td>
                             <td>19</td>
-                            <td><span class="badge bg-success">Active</span></td>
+                            <td><span class="category-status-badge active">Active</span></td>
                             <td>14 May 2023</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" title="Delete">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                <div class="category-actions">
+                                    <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category"><i class="fas fa-edit"></i></button>
+                                    <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category"><i class="fas fa-trash"></i></button>
+                                </div>
                             </td>
                         </tr>
-                        <tr class="table-warning">
+                        <tr>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="category-color me-2" style="background-color: #607D8B; width: 16px; height: 16px; border-radius: 4px;"></div>
+                                    <div class="category-color" style="background-color: #607D8B;"></div>
                                     <span>Dermatological</span>
                                 </div>
                             </td>
-                            <td>Skin treatments and ointments</td>
+                            <td class="category-description">Skin treatments and ointments</td>
                             <td>0</td>
-                            <td><span class="badge bg-warning">Empty</span></td>
+                            <td><span class="category-status-badge empty">Empty</span></td>
                             <td>30 Jun 2023</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="tooltip" title="Delete">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                <div class="category-actions">
+                                    <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category"><i class="fas fa-edit"></i></button>
+                                    <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category"><i class="fas fa-trash"></i></button>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
@@ -223,26 +213,19 @@
             </div>
 
             <!-- Pagination -->
-            <nav aria-label="Category pagination">
-                <ul class="pagination justify-content-center">
-                    <li class="page-item disabled">
-                        <a class="page-link" href="#" tabindex="-1">Previous</a>
-                    </li>
-                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
-                    <li class="page-item"><a class="page-link" href="#">2</a></li>
-                    <li class="page-item"><a class="page-link" href="#">3</a></li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">Next</a>
-                    </li>
-                </ul>
-            </nav>
+            <div class="category-pagination-row">
+                <span class="category-result-count" id="categoryResultCount"></span>
+                <nav aria-label="Category pagination">
+                    <ul class="pagination" id="categoryPagination"></ul>
+                </nav>
+            </div>
         </div>
     </div>
 </div>
 
 <!-- Add Category Modal -->
 <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered category-modal">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="addCategoryModalLabel"><i class="fas fa-plus me-2"></i>Add New Category</h5>
@@ -284,179 +267,281 @@
     </div>
 </div>
 
-<style>
-    .category-color {
-        width: 16px;
-        height: 16px;
-        border-radius: 4px;
-        display: inline-block;
-    }
-    
-    .color-option {
-        width: 24px;
-        height: 24px;
-        border-radius: 4px;
-        cursor: pointer;
-        transition: transform 0.2s;
-    }
-    
-    .color-option:hover {
-        transform: scale(1.1);
-    }
-    
-    .color-option.selected {
-        outline: 2px solid #fff;
-        outline-offset: 2px;
-    }
-    
-    .card {
-        background: rgba(30, 47, 64, 0.7);
-        backdrop-filter: blur(10px);
-        color: #fff;
-    }
-    
-    .table {
-        --bs-table-bg: transparent;
-        --bs-table-color: #fff;
-        --bs-table-border-color: rgba(255, 255, 255, 0.1);
-    }
-    
-    .table-hover tbody tr:hover {
-        --bs-table-accent-bg: rgba(42, 107, 156, 0.3);
-        color: #fff;
-    }
-    
-    .page-link {
-        background-color: rgba(30, 47, 64, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #e9ecef;
-    }
-    
-    .page-item.active .page-link {
-        background-color: #2A6B9C;
-        border-color: #2A6B9C;
-    }
-    
-    .modal-content {
-        background: rgba(30, 47, 64, 0.95);
-        backdrop-filter: blur(10px);
-        color: #fff;
-    }
-    
-    .form-control, .form-select {
-        background-color: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: #fff;
-    }
-    
-    .form-control:focus, .form-select:focus {
-        background-color: rgba(255, 255, 255, 0.15);
-        border-color: #2A6B9C;
-        box-shadow: 0 0 0 0.2rem rgba(42, 107, 156, 0.25);
-        color: #fff;
-    }
-</style>
+<!-- Edit Category Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered category-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editCategoryModalLabel"><i class="fas fa-edit me-2"></i>Edit Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editCategoryForm">
+                    <input type="hidden" id="editCategoryRowIndex">
+                    <div class="mb-3">
+                        <label for="editCategoryName" class="form-label">Category Name</label>
+                        <input type="text" class="form-control" id="editCategoryName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editCategoryDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="editCategoryDescription" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Color Tag</label>
+                        <div class="d-flex flex-wrap gap-2" id="editCategoryColors">
+                            <div class="color-option edit-color-option" style="background-color: #4CAF50;" data-color="#4CAF50"></div>
+                            <div class="color-option edit-color-option" style="background-color: #2196F3;" data-color="#2196F3"></div>
+                            <div class="color-option edit-color-option" style="background-color: #FF9800;" data-color="#FF9800"></div>
+                            <div class="color-option edit-color-option" style="background-color: #9C27B0;" data-color="#9C27B0"></div>
+                            <div class="color-option edit-color-option" style="background-color: #F44336;" data-color="#F44336"></div>
+                            <div class="color-option edit-color-option" style="background-color: #607D8B;" data-color="#607D8B"></div>
+                        </div>
+                        <input type="hidden" id="editSelectedColor" value="#4CAF50">
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="editCategoryStatus" checked>
+                        <label class="form-check-label" for="editCategoryStatus">Active Category</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="updateCategoryBtn"><i class="fas fa-check me-1"></i>Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Activate the Medicines menu item in sidebar
         const medicineMenu = document.querySelector('a[href="{% url 'medicine_list' %}"]');
         if (medicineMenu) {
             medicineMenu.closest('.sidebar-dropdown').classList.add('open');
             medicineMenu.classList.add('active');
         }
-        
-        // Initialize tooltips
-        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
+
+        const table = document.getElementById('categoriesTable');
+        const tbody = table.querySelector('tbody');
+        const searchInput = document.getElementById('categorySearch');
+        const statusFilter = document.getElementById('statusFilter');
+        const sortBy = document.getElementById('sortBy');
+        const pagination = document.getElementById('categoryPagination');
+        const resultCount = document.getElementById('categoryResultCount');
+        const pageSize = 5;
+        let currentPage = 1;
+
+        function initTooltips() {
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
+                bootstrap.Tooltip.getInstance(el) || new bootstrap.Tooltip(el);
+            });
+        }
+
+        function getFilteredRows() {
+            const query = searchInput.value.trim().toLowerCase();
+            return Array.from(tbody.querySelectorAll('tr:not(.category-empty-state-row)')).filter(function(row) {
+                const name = row.cells[0].textContent.toLowerCase();
+                const description = row.cells[1].textContent.toLowerCase();
+                const status = row.cells[3].textContent.trim().toLowerCase();
+                const statusMatches = !statusFilter.value || status === statusFilter.value;
+                const searchMatches = !query || name.includes(query) || description.includes(query);
+                return statusMatches && searchMatches;
+            });
+        }
+
+        function sortRows(rows) {
+            const mode = sortBy.value;
+            return rows.sort(function(a, b) {
+                if (mode === 'medicines-desc') return Number(b.cells[2].textContent) - Number(a.cells[2].textContent);
+                if (mode === 'medicines-asc') return Number(a.cells[2].textContent) - Number(b.cells[2].textContent);
+                if (mode === 'newest') return parseDate(b.cells[4].textContent) - parseDate(a.cells[4].textContent);
+                if (mode === 'oldest') return parseDate(a.cells[4].textContent) - parseDate(b.cells[4].textContent);
+                return a.cells[0].textContent.trim().localeCompare(b.cells[0].textContent.trim());
+            });
+        }
+
+        function parseDate(value) {
+            return Date.parse(value);
+        }
+
+        function renderCategories() {
+            Array.from(tbody.querySelectorAll('tr')).forEach(row => row.hidden = true);
+            const filteredRows = sortRows(getFilteredRows());
+            const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+            currentPage = Math.min(currentPage, pageCount);
+            const start = (currentPage - 1) * pageSize;
+            filteredRows.slice(start, start + pageSize).forEach(row => row.hidden = false);
+
+            let emptyRow = tbody.querySelector('.category-empty-state-row');
+            if (!filteredRows.length) {
+                if (!emptyRow) {
+                    emptyRow = document.createElement('tr');
+                    emptyRow.className = 'category-empty-state-row';
+                    emptyRow.innerHTML = '<td colspan="6"><div class="category-empty-state"><i class="fas fa-folder-open"></i>No categories match your filters.</div></td>';
+                    tbody.appendChild(emptyRow);
+                }
+                emptyRow.hidden = false;
+            } else if (emptyRow) {
+                emptyRow.hidden = true;
+            }
+
+            resultCount.textContent = filteredRows.length
+                ? `Showing ${start + 1}-${Math.min(start + pageSize, filteredRows.length)} of ${filteredRows.length} categories`
+                : '0 categories';
+
+            pagination.innerHTML = '';
+            for (let page = 1; page <= pageCount; page++) {
+                const item = document.createElement('li');
+                item.className = `page-item ${page === currentPage ? 'active' : ''}`;
+                item.innerHTML = `<button type="button" class="page-link" data-page="${page}" aria-label="Page ${page}">${page}</button>`;
+                pagination.appendChild(item);
+            }
+        }
+
+        [searchInput, statusFilter, sortBy].forEach(function(control) {
+            control.addEventListener(control === searchInput ? 'input' : 'change', function() {
+                currentPage = 1;
+                renderCategories();
+            });
         });
-        
-        // Color selection
-        const colorOptions = document.querySelectorAll('.color-option');
+        pagination.addEventListener('click', function(event) {
+            const button = event.target.closest('[data-page]');
+            if (!button) return;
+            currentPage = Number(button.dataset.page);
+            renderCategories();
+        });
+
+        const colorOptions = document.querySelectorAll('#addCategoryModal .color-option');
         const selectedColorInput = document.getElementById('selectedColor');
-        
-        colorOptions.forEach(option => {
+        colorOptions.forEach(function(option) {
             option.addEventListener('click', function() {
                 colorOptions.forEach(opt => opt.classList.remove('selected'));
                 this.classList.add('selected');
-                selectedColorInput.value = this.getAttribute('data-color');
+                selectedColorInput.value = this.dataset.color;
             });
         });
-        
-        // Select first color by default
-        if (colorOptions.length > 0) {
+        if (colorOptions.length) {
             colorOptions[0].classList.add('selected');
+            selectedColorInput.value = colorOptions[0].dataset.color;
         }
-        
-        // Save category
+
         document.getElementById('saveCategoryBtn').addEventListener('click', function() {
-            const categoryName = document.getElementById('categoryName').value;
-            const categoryDescription = document.getElementById('categoryDescription').value;
-            
-            if (!categoryName) {
-                alert('Please enter a category name');
+            const nameInput = document.getElementById('categoryName');
+            const descriptionInput = document.getElementById('categoryDescription');
+            const name = nameInput.value.trim();
+            if (!name) {
+                nameInput.focus();
+                nameInput.classList.add('is-invalid');
                 return;
             }
-            
-            // In a real application, you would send this data to the server
-            console.log('Saving category:', {
-                name: categoryName,
-                description: categoryDescription,
-                color: selectedColorInput.value,
-                status: document.getElementById('categoryStatus').checked
-            });
-            
-            // Show success message
-            alert(`Category "${categoryName}" has been created successfully!`);
-            
-            // Close the modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('addCategoryModal'));
-            modal.hide();
-            
-            // Reset the form
+            nameInput.classList.remove('is-invalid');
+
+            const status = document.getElementById('categoryStatus').checked ? 'Active' : 'Empty';
+            const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><div class="category-name"><div class="category-color" style="background-color:${selectedColorInput.value};"></div><span></span></div></td>
+                <td class="category-description"></td>
+                <td>0</td>
+                <td><span class="category-status-badge ${status === 'Active' ? 'active' : 'empty'}">${status}</span></td>
+                <td>${date}</td>
+                <td><div class="category-actions">
+                    <button class="category-action-btn edit" data-bs-toggle="tooltip" title="Edit category" aria-label="Edit category"><i class="fas fa-edit"></i></button>
+                    <button class="category-action-btn delete" data-bs-toggle="tooltip" title="Delete category" aria-label="Delete category"><i class="fas fa-trash"></i></button>
+                </div></td>`;
+            row.querySelector('.category-name span').textContent = name;
+            row.querySelector('.category-description').textContent = descriptionInput.value.trim() || 'No description provided';
+            tbody.insertBefore(row, tbody.firstChild);
+
+            bootstrap.Modal.getInstance(document.getElementById('addCategoryModal')).hide();
             document.getElementById('addCategoryForm').reset();
+            colorOptions.forEach(opt => opt.classList.remove('selected'));
+            colorOptions[0].classList.add('selected');
+            selectedColorInput.value = colorOptions[0].dataset.color;
+            currentPage = 1;
+            renderCategories();
+            initTooltips();
         });
-        
-        // Search functionality
-        document.getElementById('categorySearch').addEventListener('input', function() {
-            const searchText = this.value.toLowerCase();
-            const rows = document.querySelectorAll('#categoriesTable tbody tr');
-            
-            rows.forEach(row => {
-                const name = row.cells[0].textContent.toLowerCase();
-                const description = row.cells[1].textContent.toLowerCase();
-                
-                if (name.includes(searchText) || description.includes(searchText)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+
+        const editModal = new bootstrap.Modal(document.getElementById('editCategoryModal'));
+        const editNameInput = document.getElementById('editCategoryName');
+        const editDescriptionInput = document.getElementById('editCategoryDescription');
+        const editStatusInput = document.getElementById('editCategoryStatus');
+        const editSelectedColor = document.getElementById('editSelectedColor');
+        const editColorOptions = document.querySelectorAll('#editCategoryColors .edit-color-option');
+        let rowBeingEdited = null;
+
+        editColorOptions.forEach(function(option) {
+            option.addEventListener('click', function() {
+                editColorOptions.forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                editSelectedColor.value = this.dataset.color;
             });
         });
-        
-        // Filter by status
-        document.getElementById('statusFilter').addEventListener('change', function() {
-            const status = this.value;
-            const rows = document.querySelectorAll('#categoriesTable tbody tr');
-            
-            rows.forEach(row => {
-                if (!status) {
-                    row.style.display = '';
-                    return;
+
+        table.addEventListener('click', function(event) {
+            const deleteButton = event.target.closest('.delete');
+            if (deleteButton) {
+                const row = deleteButton.closest('tr');
+                if (confirm(`Delete category "${row.cells[0].textContent.trim()}"?`)) {
+                    row.remove();
+                    renderCategories();
                 }
-                
-                const statusText = row.cells[3].textContent.toLowerCase();
-                
-                if (status === 'active' && statusText === 'active') {
-                    row.style.display = '';
-                } else if (status === 'inactive' && statusText !== 'active') {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
+                return;
+            }
+            const editButton = event.target.closest('.edit');
+            if (editButton) {
+                rowBeingEdited = editButton.closest('tr');
+                editNameInput.value = rowBeingEdited.cells[0].textContent.trim();
+                editDescriptionInput.value = rowBeingEdited.cells[1].textContent.trim();
+                const isActive = rowBeingEdited.cells[3].textContent.trim().toLowerCase() === 'active';
+                editStatusInput.checked = isActive;
+
+                const currentColor = rowBeingEdited.querySelector('.category-color').style.backgroundColor;
+                let selectedHex = '#4CAF50';
+                const temp = document.createElement('div');
+                temp.style.color = currentColor;
+                document.body.appendChild(temp);
+                const computed = getComputedStyle(temp).color;
+                document.body.removeChild(temp);
+                const rgbMatch = computed.match(/\d+/g);
+                if (rgbMatch) {
+                    selectedHex = '#' + rgbMatch.slice(0, 3).map(value =>
+                        Number(value).toString(16).padStart(2, '0')
+                    ).join('').toUpperCase();
                 }
-            });
+                editSelectedColor.value = selectedHex;
+                editColorOptions.forEach(option => {
+                    option.classList.toggle('selected', option.dataset.color.toLowerCase() === selectedHex.toLowerCase());
+                });
+                editModal.show();
+            }
         });
+
+        document.getElementById('updateCategoryBtn').addEventListener('click', function() {
+            const name = editNameInput.value.trim();
+            if (!name) {
+                editNameInput.focus();
+                editNameInput.classList.add('is-invalid');
+                return;
+            }
+            editNameInput.classList.remove('is-invalid');
+            if (!rowBeingEdited) return;
+
+            rowBeingEdited.querySelector('.category-name span').textContent = name;
+            rowBeingEdited.querySelector('.category-description').textContent =
+                editDescriptionInput.value.trim() || 'No description provided';
+            rowBeingEdited.querySelector('.category-color').style.backgroundColor = editSelectedColor.value;
+
+            const statusBadge = rowBeingEdited.querySelector('.category-status-badge');
+            statusBadge.textContent = editStatusInput.checked ? 'Active' : 'Empty';
+            statusBadge.className = `category-status-badge ${editStatusInput.checked ? 'active' : 'empty'}`;
+
+            editModal.hide();
+            renderCategories();
+        });
+
+        initTooltips();
+        renderCategories();
     });
 </script>
 {% endblock content %}

@@ -1,9 +1,12 @@
 {% extends "admin/base.html" %}
 {% block title %}Curexa Admin — Inventory Management{% endblock %}
 {% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/inventory_management.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid p-4">
+<div class="inventory-management-page container-fluid">
     <!-- Page Header -->
     <div class="page-title-section">
         <h1 class="h2 mb-0"><i class="fas fa-cubes me-2"></i>Inventory Management</h1>
@@ -13,7 +16,7 @@
     <!-- Stats Cards -->
     <div class="row mb-4">
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="inventory-stat-card text-center p-3">
                 <div class="card-icon text-primary">
                     <i class="fas fa-pills"></i>
                 </div>
@@ -22,7 +25,7 @@
             </div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="inventory-stat-card text-center p-3">
                 <div class="card-icon text-success">
                     <i class="fas fa-check-circle"></i>
                 </div>
@@ -31,7 +34,7 @@
             </div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="inventory-stat-card text-center p-3">
                 <div class="card-icon text-warning">
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
@@ -40,7 +43,7 @@
             </div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="dashboard-card text-center p-3">
+            <div class="inventory-stat-card text-center p-3">
                 <div class="card-icon text-danger">
                     <i class="fas fa-times-circle"></i>
                 </div>
@@ -51,7 +54,7 @@
     </div>
 
     <!-- Main Content Card -->
-    <div class="card medical-border shadow-sm">
+    <div class="card inventory-overview-card">
         <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="fas fa-list me-2"></i>Inventory Overview</h5>
             <div>
@@ -68,44 +71,37 @@
         </div>
         <div class="card-body">
             <!-- Filters and Search -->
-            <div class="row mb-4">
-                <div class="col-md-4">
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-search"></i></span>
-                        <input type="text" class="form-control" placeholder="Search medicines..." id="inventorySearch">
-                    </div>
+            <div class="inventory-toolbar mb-4">
+                <div class="inventory-search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="search" class="form-control" placeholder="Search medicines..." id="inventorySearch">
                 </div>
-                <div class="col-md-2">
-                    <select class="form-select" id="stockStatusFilter">
-                        <option value="">All Statuses</option>
-                        <option value="in_stock">In Stock</option>
-                        <option value="low_stock">Low Stock</option>
-                        <option value="out_of_stock">Out of Stock</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select" id="categoryFilter">
-                        <option value="">All Categories</option>
-                        <option value="antibiotics">Antibiotics</option>
-                        <option value="pain_relievers">Pain Relievers</option>
-                        <option value="vitamins">Vitamins & Supplements</option>
-                        <option value="cardiovascular">Cardiovascular</option>
-                        <option value="diabetes">Diabetes</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select" id="sortBy">
-                        <option value="name">Sort by Name</option>
-                        <option value="quantity">Sort by Quantity</option>
-                        <option value="category">Sort by Category</option>
-                        <option value="expiry">Sort by Expiry Date</option>
-                    </select>
-                </div>
+                <select class="form-select" id="stockStatusFilter" aria-label="Filter stock status">
+                    <option value="">All statuses</option>
+                    <option value="in stock">In Stock</option>
+                    <option value="low stock">Low Stock</option>
+                    <option value="out of stock">Out of Stock</option>
+                </select>
+                <select class="form-select" id="categoryFilter" aria-label="Filter category">
+                    <option value="">All categories</option>
+                    <option value="antibiotics">Antibiotics</option>
+                    <option value="pain relievers">Pain Relievers</option>
+                    <option value="vitamins & supplements">Vitamins & Supplements</option>
+                    <option value="cardiovascular">Cardiovascular</option>
+                    <option value="diabetes">Diabetes</option>
+                </select>
+                <select class="form-select" id="sortBy" aria-label="Sort inventory">
+                    <option value="name">Sort by name</option>
+                    <option value="quantity-desc">Highest quantity</option>
+                    <option value="quantity-asc">Lowest quantity</option>
+                    <option value="category">Sort by category</option>
+                    <option value="expiry">Expiry date</option>
+                </select>
             </div>
 
             <!-- Inventory Table -->
             <div class="table-responsive">
-                <table class="table table-hover" id="inventoryTable">
+                <table class="table table-hover inventory-table" id="inventoryTable">
                     <thead>
                         <tr>
                             <th>Medicine Name</th>
@@ -133,7 +129,7 @@
                             </td>
                             <td>₹350.00</td>
                             <td>15 Dec 2024</td>
-                            <td><span class="badge bg-success">In Stock</span></td>
+                            <td><span class="inventory-status-badge in-stock">In Stock</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -143,7 +139,7 @@
                                 </button>
                             </td>
                         </tr>
-                        <tr class="table-warning">
+                        <tr>
                             <td>Paracetamol 500mg Tablets</td>
                             <td>Pain Relievers</td>
                             <td>MED-PAR-500</td>
@@ -157,7 +153,7 @@
                             </td>
                             <td>₹120.00</td>
                             <td>20 Aug 2025</td>
-                            <td><span class="badge bg-warning">Low Stock</span></td>
+                            <td><span class="inventory-status-badge low-stock">Low Stock</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -181,7 +177,7 @@
                             </td>
                             <td>₹250.00</td>
                             <td>10 Mar 2025</td>
-                            <td><span class="badge bg-success">In Stock</span></td>
+                            <td><span class="inventory-status-badge in-stock">In Stock</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -191,7 +187,7 @@
                                 </button>
                             </td>
                         </tr>
-                        <tr class="table-danger">
+                        <tr>
                             <td>Metformin 500mg Tablets</td>
                             <td>Diabetes</td>
                             <td>MED-MET-500</td>
@@ -205,7 +201,7 @@
                             </td>
                             <td>₹180.00</td>
                             <td>05 Nov 2024</td>
-                            <td><span class="badge bg-danger">Out of Stock</span></td>
+                            <td><span class="inventory-status-badge out-of-stock">Out of Stock</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -229,7 +225,7 @@
                             </td>
                             <td>₹320.00</td>
                             <td>18 Jan 2026</td>
-                            <td><span class="badge bg-success">In Stock</span></td>
+                            <td><span class="inventory-status-badge in-stock">In Stock</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -239,7 +235,7 @@
                                 </button>
                             </td>
                         </tr>
-                        <tr class="table-warning">
+                        <tr>
                             <td>Ibuprofen 400mg Tablets</td>
                             <td>Pain Relievers</td>
                             <td>MED-IBU-400</td>
@@ -253,7 +249,7 @@
                             </td>
                             <td>₹150.00</td>
                             <td>22 Sep 2025</td>
-                            <td><span class="badge bg-warning">Low Stock</span></td>
+                            <td><span class="inventory-status-badge low-stock">Low Stock</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -267,20 +263,23 @@
                 </table>
             </div>
 
-            <!-- Pagination -->
-            <nav aria-label="Inventory pagination">
-                <ul class="pagination justify-content-center">
-                    <li class="page-item disabled">
-                        <a class="page-link" href="#" tabindex="-1">Previous</a>
-                    </li>
-                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
-                    <li class="page-item"><a class="page-link" href="#">2</a></li>
-                    <li class="page-item"><a class="page-link" href="#">3</a></li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">Next</a>
-                    </li>
-                </ul>
-            </nav>
+            <div class="inventory-pagination-row">
+                <div class="inventory-page-limit">
+                    <label for="inventoryPageLimit">Rows per page</label>
+                    <select id="inventoryPageLimit" class="form-select form-select-sm" aria-label="Rows per page">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="200">200</option>
+                    </select>
+                </div>
+                <nav aria-label="Inventory pagination">
+                    <ul class="pagination" id="inventoryPagination"></ul>
+                </nav>
+                <span class="inventory-pagination-summary" id="inventoryPaginationSummary"></span>
+            </div>
         </div>
     </div>
 </div>
@@ -422,65 +421,6 @@
     </div>
 </div>
 
-<style>
-    .card {
-        background: rgba(30, 47, 64, 0.7);
-        backdrop-filter: blur(10px);
-        color: #fff;
-    }
-    
-    .table {
-        --bs-table-bg: transparent;
-        --bs-table-color: #fff;
-        --bs-table-border-color: rgba(255, 255, 255, 0.1);
-    }
-    
-    .table-hover tbody tr:hover {
-        --bs-table-accent-bg: rgba(42, 107, 156, 0.3);
-        color: #fff;
-    }
-    
-    .progress {
-        background-color: rgba(255, 255, 255, 0.1);
-    }
-    
-    .page-link {
-        background-color: rgba(30, 47, 64, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #e9ecef;
-    }
-    
-    .page-item.active .page-link {
-        background-color: #2A6B9C;
-        border-color: #2A6B9C;
-    }
-    
-    .modal-content {
-        background: rgba(30, 47, 64, 0.95);
-        backdrop-filter: blur(10px);
-        color: #fff;
-    }
-    
-    .form-control, .form-select {
-        background-color: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: #fff;
-    }
-    
-    .form-control:focus, .form-select:focus {
-        background-color: rgba(255, 255, 255, 0.15);
-        border-color: #2A6B9C;
-        box-shadow: 0 0 0 0.2rem rgba(42, 107, 156, 0.25);
-        color: #fff;
-    }
-    
-    .alert-info {
-        background-color: rgba(23, 162, 184, 0.2);
-        border-color: rgba(23, 162, 184, 0.3);
-        color: #9fefdf;
-    }
-</style>
-
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Activate the Medicines menu item in sidebar
@@ -489,6 +429,16 @@
             medicineMenu.closest('.sidebar-dropdown').classList.add('open');
             medicineMenu.classList.add('active');
         }
+
+        const inventoryTable = document.getElementById('inventoryTable');
+        const inventoryTbody = inventoryTable.querySelector('tbody');
+        const inventorySearch = document.getElementById('inventorySearch');
+        const stockStatusFilter = document.getElementById('stockStatusFilter');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const sortBy = document.getElementById('sortBy');
+        const pageLimitSelect = document.getElementById('inventoryPageLimit');
+        const inventoryPagination = document.getElementById('inventoryPagination');
+        const inventorySummary = document.getElementById('inventoryPaginationSummary');
         
         // Initialize tooltips
         const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
@@ -534,69 +484,100 @@
             document.getElementById('notesSection').style.display = 'none';
         });
         
-        // Search functionality
-        document.getElementById('inventorySearch').addEventListener('input', function() {
-            const searchText = this.value.toLowerCase();
-            const rows = document.querySelectorAll('#inventoryTable tbody tr');
-            
-            rows.forEach(row => {
+        const allowedLimits = [5, 10, 25, 50, 100, 200];
+        const savedLimit = parseInt(localStorage.getItem('inventoryPageLimit'), 10);
+        let pageLimit = allowedLimits.includes(savedLimit) ? savedLimit : 5;
+        let currentPage = 1;
+        pageLimitSelect.value = String(pageLimit);
+
+        function getStockQuantity(row) {
+            const match = row.cells[3].textContent.match(/(\d+)\/(\d+)/);
+            return match ? Number(match[1]) : 0;
+        }
+
+        function getFilteredRows() {
+            const query = inventorySearch.value.trim().toLowerCase();
+            return Array.from(inventoryTbody.querySelectorAll('tr:not(.inventory-empty-state-row)')).filter(function(row) {
                 const name = row.cells[0].textContent.toLowerCase();
                 const category = row.cells[1].textContent.toLowerCase();
                 const sku = row.cells[2].textContent.toLowerCase();
-                
-                if (name.includes(searchText) || category.includes(searchText) || sku.includes(searchText)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
+                const status = row.cells[6].textContent.trim().toLowerCase();
+                const matchesSearch = !query || name.includes(query) || category.includes(query) || sku.includes(query);
+                const matchesStatus = !stockStatusFilter.value || status === stockStatusFilter.value;
+                const matchesCategory = !categoryFilter.value || category.includes(categoryFilter.value);
+                return matchesSearch && matchesStatus && matchesCategory;
+            });
+        }
+
+        function sortRows(rows) {
+            const mode = sortBy.value;
+            return rows.sort(function(a, b) {
+                if (mode === 'quantity-desc') return getStockQuantity(b) - getStockQuantity(a);
+                if (mode === 'quantity-asc') return getStockQuantity(a) - getStockQuantity(b);
+                if (mode === 'category') return a.cells[1].textContent.localeCompare(b.cells[1].textContent);
+                if (mode === 'expiry') return Date.parse(a.cells[5].textContent) - Date.parse(b.cells[5].textContent);
+                return a.cells[0].textContent.trim().localeCompare(b.cells[0].textContent.trim());
+            });
+        }
+
+        function renderInventory() {
+            Array.from(inventoryTbody.querySelectorAll('tr')).forEach(row => row.hidden = true);
+            const filteredRows = sortRows(getFilteredRows());
+            const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageLimit));
+            currentPage = Math.min(currentPage, pageCount);
+            const start = (currentPage - 1) * pageLimit;
+            filteredRows.slice(start, start + pageLimit).forEach(row => row.hidden = false);
+
+            let emptyRow = inventoryTbody.querySelector('.inventory-empty-state-row');
+            if (!filteredRows.length) {
+                if (!emptyRow) {
+                    emptyRow = document.createElement('tr');
+                    emptyRow.className = 'inventory-empty-state-row';
+                    emptyRow.innerHTML = '<td colspan="8"><div class="inventory-empty-state"><i class="fas fa-box-open"></i>No inventory items match your filters.</div></td>';
+                    inventoryTbody.appendChild(emptyRow);
                 }
+                emptyRow.hidden = false;
+            } else if (emptyRow) {
+                emptyRow.hidden = true;
+            }
+
+            inventorySummary.textContent = filteredRows.length
+                ? `Showing ${start + 1}-${Math.min(start + pageLimit, filteredRows.length)} of ${filteredRows.length}`
+                : '0 items';
+
+            inventoryPagination.innerHTML = '';
+            for (let page = 1; page <= pageCount; page++) {
+                const item = document.createElement('li');
+                item.className = `page-item ${page === currentPage ? 'active' : ''}`;
+                item.innerHTML = `<button type="button" class="page-link" data-page="${page}" aria-label="Page ${page}">${page}</button>`;
+                inventoryPagination.appendChild(item);
+            }
+        }
+
+        [inventorySearch, stockStatusFilter, categoryFilter, sortBy].forEach(function(control) {
+            control.addEventListener(control === inventorySearch ? 'input' : 'change', function() {
+                currentPage = 1;
+                renderInventory();
             });
         });
-        
-        // Filter by stock status
-        document.getElementById('stockStatusFilter').addEventListener('change', function() {
-            const status = this.value;
-            const rows = document.querySelectorAll('#inventoryTable tbody tr');
-            
-            rows.forEach(row => {
-                if (!status) {
-                    row.style.display = '';
-                    return;
-                }
-                
-                const statusText = row.cells[6].textContent.toLowerCase();
-                
-                if (status === 'in_stock' && statusText === 'in stock') {
-                    row.style.display = '';
-                } else if (status === 'low_stock' && statusText === 'low stock') {
-                    row.style.display = '';
-                } else if (status === 'out_of_stock' && statusText === 'out of stock') {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
+
+        inventoryPagination.addEventListener('click', function(event) {
+            const button = event.target.closest('[data-page]');
+            if (!button) return;
+            currentPage = Number(button.dataset.page);
+            renderInventory();
         });
-        
-        // Filter by category
-        document.getElementById('categoryFilter').addEventListener('change', function() {
-            const category = this.value;
-            const rows = document.querySelectorAll('#inventoryTable tbody tr');
-            
-            rows.forEach(row => {
-                if (!category) {
-                    row.style.display = '';
-                    return;
-                }
-                
-                const categoryText = row.cells[1].textContent.toLowerCase();
-                
-                if (categoryText.includes(category)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
+
+        pageLimitSelect.addEventListener('change', function() {
+            const selectedLimit = Number(pageLimitSelect.value);
+            if (!allowedLimits.includes(selectedLimit)) return;
+            pageLimit = selectedLimit;
+            currentPage = 1;
+            localStorage.setItem('inventoryPageLimit', String(selectedLimit));
+            renderInventory();
         });
+
+        renderInventory();
     });
 </script>
 {% endblock content %}
