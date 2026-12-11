@@ -4,25 +4,24 @@
 {% block title %}Admin Profile Management - Curexa Admin{% endblock %}
 
 {% block page_header %}
-<!-- Breadcrumb above title -->
-<div class="breadcrumb-above-title">
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item">
+<header class="profile-page-header">
+    <nav class="profile-breadcrumb" aria-label="breadcrumb">
         <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-      </li>
-      <li class="breadcrumb-item active" aria-current="page">Doctors</li>
-    </ol>
-  </nav>
-</div>
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        <span aria-current="page">Admin profile</span>
+    </nav>
+    <div class="profile-page-heading">
+        <span class="profile-page-icon" aria-hidden="true"><i class="fas fa-user-shield"></i></span>
+        <div>
+            <h1>Admin Profile</h1>
+            <p>Manage your administrator account details.</p>
+        </div>
+    </div>
+</header>
 {% endblock %}
 
 {% block content %}
 <div class="container-fluid">
-    <div class="page-title-section">
-        <h2 class="mb-0"><i class="fas fa-user-circle me-2"></i>Admin Profile</h2>
-    </div>
-
     <div class="row">
         <div class="col-12">
             <div class="card dashboard-card">
@@ -30,22 +29,12 @@
                     <div id="view-mode">
                         <div class="profile-header mb-4">
                             <div class="profile-avatar me-4">
-                                {% if user.first_name and user.last_name %}
-                                    {{ user.first_name|first }}{{ user.last_name|first }}
-                                {% else %}
-                                    {{ user.username|first|upper }}
-                                {% endif %}
-                                <div class="edit-overlay" data-bs-toggle="tooltip" title="Change Avatar">
-                                    <i class="fas fa-camera"></i>
-                                </div>
+                                <img src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
+                                     alt="{{ user.get_full_name|default:user.email }} profile picture">
                             </div>
                             <div class="profile-info">
                                 <h2 class="mb-1">
-                                    {% if user.first_name and user.last_name %}
-                                        {{ user.first_name }} {{ user.last_name }}
-                                    {% else %}
-                                        {{ user.username }}
-                                    {% endif %}
+                                    {{ user.get_full_name|default:user.email }}
                                 </h2>
                                 <p class="text-muted mb-2">Administrator</p>
                                 <span class="badge bg-success">Active</span>
@@ -81,10 +70,6 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="detail-group mb-3">
-                                    <label class="form-label fw-bold">Username</label>
-                                    <div class="detail-value p-3 bg-light rounded">{{ user.username }}</div>
-                                </div>                                
-                                <div class="detail-group mb-3">
                                     <label class="form-label fw-bold">Last Login</label>
                                     <div class="detail-value p-3 bg-light rounded">
                                         {% if user.last_login %}
@@ -115,14 +100,8 @@
 
                         <div class="profile-header mb-4">
                             <div class="profile-avatar me-4">
-                                {% if user.first_name and user.last_name %}
-                                    {{ user.first_name|first }}{{ user.last_name|first }}
-                                {% else %}
-                                    {{ user.username|first|upper }}
-                                {% endif %}
-                                <div class="edit-overlay" data-bs-toggle="tooltip" title="Change Avatar">
-                                    <i class="fas fa-camera"></i>
-                                </div>
+                                <img src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
+                                     alt="{{ user.get_full_name|default:user.email }} profile picture">
                             </div>
                             <div class="profile-info">
                                 <h2 class="mb-1">Edit Profile</h2>
@@ -177,57 +156,106 @@
 </div>
 
 <style>
+    .profile-page-header {
+        margin: 14px 0 24px;
+        padding: 18px 24px;
+        background: #fff;
+        border: 1px solid #e3ebef;
+        border-left: 4px solid var(--medical-teal);
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(24, 57, 71, 0.06);
+    }
+
+    .profile-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        color: #71818a;
+        font-size: 0.85rem;
+    }
+
+    .profile-breadcrumb a {
+        color: var(--medical-blue);
+        text-decoration: none;
+    }
+
+    .profile-breadcrumb a:hover {
+        text-decoration: underline;
+    }
+
+    .profile-breadcrumb i {
+        font-size: 0.65rem;
+        color: #9aa8ae;
+    }
+
+    .profile-page-heading {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .profile-page-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        color: #fff;
+        background: linear-gradient(135deg, var(--medical-blue), var(--medical-teal));
+        border-radius: 12px;
+        font-size: 1.1rem;
+    }
+
+    .profile-page-heading h1 {
+        margin: 0;
+        color: var(--medical-dark);
+        font-size: 1.45rem;
+        font-weight: 700;
+    }
+
+    .profile-page-heading p {
+        margin: 4px 0 0;
+        color: #71818a;
+        font-size: 0.92rem;
+    }
+
     .profile-header {
         display: flex;
         align-items: center;
-        padding-bottom: 25px;
+        padding-bottom: 22px;
         border-bottom: 1px solid #dee2e6;
     }
 
     .profile-avatar {
         width: 120px;
         height: 120px;
+        flex: 0 0 120px;
+        overflow: hidden;
         border-radius: 50%;
-        background: linear-gradient(135deg, var(--med-primary), var(--med-accent));
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-weight: bold;
-        font-size: 40px;
-        position: relative;
+        background: #eef3f5;
+        border: 4px solid #fff;
+        box-shadow: 0 2px 12px rgba(24, 57, 71, 0.16);
     }
 
-    .profile-avatar .edit-overlay {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        background-color: var(--med-dark);
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-
-    .profile-avatar .edit-overlay:hover {
-        background-color: var(--med-primary);
+    .profile-avatar img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
 
     .profile-info h2 {
-        font-size: 24px;
+        font-size: 1.45rem;
         margin-bottom: 5px;
-        color: var(--med-dark);
+        color: var(--medical-dark);
     }
 
     .detail-group label {
         display: block;
         margin-bottom: 8px;
         font-weight: 600;
-        color: var(--med-dark);
+        color: var(--medical-dark);
     }
 
     .detail-value {
@@ -243,13 +271,18 @@
     }
 
     @media (max-width: 768px) {
+        .profile-page-header {
+            margin: 8px 0 18px;
+            padding: 16px;
+        }
+
         .profile-header {
             flex-direction: column;
             text-align: center;
         }
         
         .profile-avatar {
-            margin-bottom: 20px;
+            margin: 0 0 16px;
         }
         
         .btn-group {
