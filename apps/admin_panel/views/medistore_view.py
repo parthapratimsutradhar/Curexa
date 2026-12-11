@@ -4,8 +4,43 @@ from apps.medistore.services import category_services
 from apps.core.services import util_services
 from apps.medistore.services import medicine_services, inventory_services,inventory_log_services
 from apps.core.constants.default_values import DosageForm, AGE_GROUP
-from apps.core.utilities.cloudinary_utils import cloudinary_upload_files
+from apps.core.utilities.cloudinary_utils import cloudinary_upload_files, cloudinary_delete_image
 from apps.medistore.models import Medicine
+
+
+def _get_uses_benefits(post):
+    return {
+        "description": post.get("uses_description") or "",
+        "key_benefits": [value for value in post.getlist("key_benefits[]") if value.strip()],
+        "important_notes": [value for value in post.getlist("important_notes[]") if value.strip()],
+    }
+
+
+def _get_how_to_use(post):
+    labels = post.getlist("dose_label[]")
+    values = post.getlist("dose_value[]")
+    recommended_dose = [
+        {"label": label.strip(), "value": value.strip()}
+        for label, value in zip(labels, values)
+        if label.strip() or value.strip()
+    ]
+    return {
+        "recommended_dose": recommended_dose,
+        "how_to_take": [value for value in post.getlist("how_to_take[]") if value.strip()],
+    }
+
+
+def _get_safety_info(post):
+    fields = ("pregnancy", "breastfeeding", "liver_disease", "alcohol")
+    safety = {
+        field: {
+            "status": post.get(f"safety_{field}_status") or "caution",
+            "note": post.get(f"safety_{field}_note") or "",
+        }
+        for field in fields
+    }
+    safety["important_warning"] = post.get("safety_warning") or ""
+    return safety
 
 class MedicineListView(View):
     def get(self, request):
@@ -50,7 +85,20 @@ class MedicineEditView(View):
         medicine.dosage_strength = request.POST.get('dosage_strength') or ''
         medicine.manufacture_date = request.POST.get('manufacture_date') or None
         medicine.expiry_date = request.POST.get('expiry_date') or None
+        medicine.uses_benefits = _get_uses_benefits(request.POST)
+        medicine.how_to_use = _get_how_to_use(request.POST)
+        medicine.safety_info = _get_safety_info(request.POST)
         medicine.save()
+
+        remove_images = request.POST.getlist('remove_images')
+        if remove_images:
+            existing_images = medicine.medicine_images or []
+            remaining_images = [image for image in existing_images if image not in remove_images]
+            for image in remove_images:
+                if image in existing_images:
+                    cloudinary_delete_image(image)
+            medicine.medicine_images = remaining_images
+            medicine.save(update_fields=['medicine_images'])
 
         images_data = request.FILES.getlist('images')
         if images_data:
@@ -96,7 +144,7 @@ class MedicineAddView(View):
         description = request.POST.get('description')
         is_prescription_required = str(request.POST.get('is_prescription_required')).lower() == 'true'
 
-        classification = request.POST.get('classification')
+        classification = request.POST.get('dosage_form')
         age_group = request.POST.get('age_group')
         salt_composition = request.POST.get('salt_composition')
         dosage_strength = request.POST.get('dosage_strength')
@@ -127,6 +175,9 @@ class MedicineAddView(View):
             manufacture_date=manufacture_date,
             description=description,
             expiry_date=expiry_date,
+            uses_benefits=_get_uses_benefits(request.POST),
+            how_to_use=_get_how_to_use(request.POST),
+            safety_info=_get_safety_info(request.POST),
         )
 
         inventory_services.add_medicine(medicine, quantity, stock_alert)

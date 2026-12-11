@@ -38,7 +38,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="row">
+<div class="row add-medicine-page">
   <div class="col-lg-12">
     <div class="card medical-card glass-effect shadow-lg">
       <div class="card-header glass-header">
@@ -169,7 +169,7 @@
               </div>
               <div class="col-md-4 mb-4">
                 <div class="form-group floating-label">
-                  <select id="classification" name="classification" class="form-select floating-input" required>
+                  <select id="classification" name="dosage_form" class="form-select floating-input" required>
                     <option value="">Select Dosage Form</option>
                     {% for value, name in dosage_form %}
                     <option value="{{ value }}" {% if medicine.classification == value %}selected{% endif %}>{{ name }}</option>
@@ -699,174 +699,216 @@
 
 
 <style>
-  /* ===== GLOBAL STYLES ===== */
+  /* Add medicine form */
+  .add-medicine-page {
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
   .medical-card {
-    background: rgba(115, 175, 178, 0.85);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
     overflow: hidden;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08) !important;
   }
+
   .medical-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2) !important;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.11) !important;
   }
+
   .glass-header {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
     padding: 1.5rem 1.5rem;
+    color: #1e293b;
   }
+
+  .glass-header h5,
+  .glass-header p {
+    color: #1e293b;
+  }
+
   .form-header-icon {
     width: 48px;
     height: 48px;
-    background: rgba(255, 255, 255, 0.15);
+    background: #dbeafe;
+    color: #1d4ed8;
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     margin-right: 1rem;
     font-size: 1.25rem;
-    color: #fff;
   }
 
-  /* Section styling */
   .form-section {
     position: relative;
-  }
-  .section-header {
-    position: relative;
-    padding-left: 2.5rem;
-  }
-  .section-header::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.5rem;
-    width: 1.5rem;
-    height: 1.5rem;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-  }
-  .section-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: #fff;
-    margin-bottom: 0.25rem;
-  }
-  .section-subtitle {
-    font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.7);
-    margin-bottom: 0;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid #edf2f7;
   }
 
-  /* Floating label form controls */
+  .form-section:last-of-type {
+    border-bottom: 0;
+  }
+
+  .section-header {
+    position: relative;
+    padding: 1rem 1.1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  .section-header::before {
+    content: none;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.25rem;
+  }
+
+  .section-title i {
+    width: 34px;
+    height: 34px;
+    margin-right: 10px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 0.95rem;
+    vertical-align: middle;
+  }
+
+  .section-subtitle {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin-bottom: 0;
+    padding-left: 44px;
+  }
+
   .form-group.floating-label {
     position: relative;
     margin-bottom: 1.5rem;
   }
+
   .floating-input,
   .floating-textarea {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 2px solid rgba(255, 255, 255, 0.1) !important;
-    border-radius: 12px;
-    color: #fff !important;
-    padding: 1.5rem 1rem 0.5rem;
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 10px;
+    color: #0f172a !important;
+    padding: 1.55rem 1rem 0.55rem;
     height: auto;
     transition: all 0.3s ease;
   }
+
   .floating-textarea {
     min-height: 100px;
     resize: vertical;
   }
+
   .floating-input:focus,
   .floating-textarea:focus {
-    background: rgba(255, 255, 255, 0.12) !important;
-    border-color: rgba(255, 255, 255, 0.3) !important;
-    box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.1) !important;
+    background: #ffffff !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.12) !important;
   }
+
   .floating-label-text {
     position: absolute;
     top: 0.75rem;
     left: 1rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: #475569;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     pointer-events: none;
     transition: all 0.2s ease;
     margin-bottom: 0;
   }
+
   .floating-input:focus + .floating-label-text,
   .floating-input:not(:placeholder-shown) + .floating-label-text,
   .floating-textarea:focus + .floating-label-text,
   .floating-textarea:not(:placeholder-shown) + .floating-label-text {
     top: 0.25rem;
-    font-size: 0.75rem;
-    color: #fff;
+    font-size: 0.72rem;
+    color: #2563eb;
   }
 
-  /* Custom select styling */
   .form-select.floating-input {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23475569' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
     background-repeat: no-repeat;
     background-position: right 1rem center;
     background-size: 16px 12px;
     padding-right: 2.5rem;
   }
 
-  /* Input group styling */
   .input-group {
     position: relative;
   }
+
   .input-group-icon {
     position: absolute;
     left: 1rem;
     top: 65%;
     transform: translateY(-50%);
     z-index: 3;
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.875rem;
+    color: #475569;
+    font-size: 0.9rem;
+    font-weight: 700;
   }
+
   .input-group .floating-input {
     padding-left: 2.5rem;
   }
+
   .input-group .floating-label-text {
     left: 2.5rem;
   }
 
-  /* Image upload styling */
   .image-upload-container {
     position: relative;
   }
+
   .image-drop-zone {
-    background: rgba(255, 255, 255, 0.05);
-    border: 2px dashed rgba(255, 255, 255, 0.2);
-    border-radius: 15px;
+    background: #f8fafc;
+    border: 2px dashed #94a3b8;
+    border-radius: 12px;
     padding: 3rem 2rem;
     text-align: center;
     cursor: pointer;
     transition: all 0.3s ease;
   }
+
   .image-drop-zone:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: #eff6ff;
+    border-color: #2563eb;
   }
+
   .image-drop-zone.drag-over {
-    background: rgba(42, 107, 156, 0.15);
-    border-color: #2A6B9C;
+    background: #dbeafe;
+    border-color: #2563eb;
   }
+
   .upload-icon {
     font-size: 3rem;
-    color: rgba(255, 255, 255, 0.3);
+    color: #94a3b8;
     margin-bottom: 1rem;
     transition: all 0.3s ease;
   }
+
   .image-drop-zone:hover .upload-icon {
-    color: #2A6B9C;
+    color: #2563eb;
     transform: scale(1.1);
   }
+
   .image-preview {
     display: flex;
     flex-wrap: wrap;
@@ -906,9 +948,8 @@
     background: rgba(220, 53, 69, 1);
   }
 
-  /* Button enhancements */
   .btn-medical-primary {
-    background: linear-gradient(135deg, #2A6B9C 0%, #1a486e 100%);
+    background: #2563eb;
     border: none;
     color: #fff;
     padding: 0.75rem 2rem;
@@ -917,13 +958,14 @@
     transition: all 0.3s ease;
   }
   .btn-medical-primary:hover {
-    background: linear-gradient(135deg, #1a486e 0%, #2A6B9C 100%);
+    background: #1d4ed8;
     transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(42, 107, 156, 0.3);
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.28);
   }
+
   .btn-medical-outline {
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    color: #fff;
+    border: 2px solid #cbd5e1;
+    color: #334155;
     background: transparent;
     padding: 0.75rem 2rem;
     border-radius: 10px;
@@ -931,28 +973,35 @@
     transition: all 0.3s ease;
   }
   .btn-medical-outline:hover {
-    border-color: #fff;
-    background: rgba(255, 255, 255, 0.1);
+    border-color: #94a3b8;
+    background: #f8fafc;
     transform: translateY(-2px);
   }
 
-  /* Form validation */
   .form-control.is-invalid,
   .form-select.is-invalid {
     border-color: #dc3545 !important;
-    background: rgba(220, 53, 69, 0.05) !important;
+    background: #fff !important;
   }
+
   .invalid-feedback {
-    color: #ff6b6b;
+    color: #dc2626;
     font-size: 0.875rem;
     margin-top: 0.25rem;
   }
+
   .form-text {
     margin-top: 0.25rem;
     font-size: 0.8125rem;
+    color: #64748b !important;
   }
 
-  /* Responsive */
+  .text-white,
+  .text-white-60,
+  .text-white-70 {
+    color: #475569 !important;
+  }
+
   @media (max-width: 768px) {
     .form-actions {
       flex-direction: column;

@@ -48,3 +48,24 @@ def cloudinary_upload_files(files, folder_name="medicines"):
         urls.append(optimized_url)
 
     return urls
+
+
+def cloudinary_delete_image(image_url):
+    """Delete a Cloudinary image by extracting its public ID from a secure URL."""
+    if not image_url:
+        return
+
+    marker = "/upload/"
+    if marker not in image_url:
+        return
+
+    public_id = image_url.split(marker, 1)[1]
+    if "/" in public_id:
+        parts = public_id.split("/")
+        if parts and parts[0].startswith("v") and parts[0][1:].isdigit():
+            public_id = "/".join(parts[1:])
+        else:
+            public_id = "/".join(parts)
+    public_id = public_id.rsplit(".", 1)[0]
+
+    cloudinary.uploader.destroy(public_id)

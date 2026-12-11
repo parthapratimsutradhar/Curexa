@@ -27,6 +27,9 @@ def add_new_medicine(
     manufacture_date=None,
     description=None,
     expiry_date=None,
+    uses_benefits=None,
+    how_to_use=None,
+    safety_info=None,
 ):
     medicine = Medicine.objects.create(
         SKU=SKU,
@@ -44,6 +47,9 @@ def add_new_medicine(
         manufacture_date=manufacture_date,
         description=description,
         expiry_date=expiry_date,
+        uses_benefits=uses_benefits or {},
+        how_to_use=how_to_use or {},
+        safety_info=safety_info or {},
     )
     return medicine
 

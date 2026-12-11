@@ -31,7 +31,7 @@
 {% endblock %}
 
 {% block content %}
-<form method="post" class="medicine-details-form">
+<form method="post" enctype="multipart/form-data" class="medicine-details-form">
   {% csrf_token %}
   <div class="row g-4">
     <div class="col-lg-8">
@@ -132,6 +132,158 @@
           </div>
         </div>
       </section>
+
+      <section class="detail-card">
+        <div class="detail-card-header">
+          <h2><i class="fas fa-check-circle me-2"></i>Uses &amp; Benefits</h2>
+        </div>
+        <div class="detail-card-body">
+          <div class="mb-3">
+            <label class="form-label" for="usesDescription">Uses Description</label>
+            <textarea id="usesDescription" name="uses_description" class="form-control" rows="3">{{ medicine.uses_benefits.description|default:'' }}</textarea>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Key Benefits</label>
+              <div id="keyBenefitsContainer">
+                {% for benefit in medicine.uses_benefits.key_benefits|default:'' %}
+                <div class="input-group mb-2">
+                  <input type="text" name="key_benefits[]" class="form-control" value="{{ benefit }}" placeholder="e.g., Reduces fever">
+                  <button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button>
+                </div>
+                {% empty %}
+                <div class="input-group mb-2">
+                  <input type="text" name="key_benefits[]" class="form-control" placeholder="e.g., Reduces fever">
+                  <button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button>
+                </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addKeyBenefit"><i class="fas fa-plus me-1"></i>Add Benefit</button>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Important Notes</label>
+              <div id="importantNotesContainer">
+                {% for note in medicine.uses_benefits.important_notes|default:'' %}
+                <div class="input-group mb-2">
+                  <input type="text" name="important_notes[]" class="form-control" value="{{ note }}" placeholder="e.g., Do not exceed recommended dose">
+                  <button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button>
+                </div>
+                {% empty %}
+                <div class="input-group mb-2">
+                  <input type="text" name="important_notes[]" class="form-control" placeholder="e.g., Do not exceed recommended dose">
+                  <button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button>
+                </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addImportantNote"><i class="fas fa-plus me-1"></i>Add Note</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-card">
+        <div class="detail-card-header">
+          <h2><i class="fas fa-capsules me-2"></i>How to Use</h2>
+        </div>
+        <div class="detail-card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Recommended Dose</label>
+              <div id="recommendedDoseContainer">
+                {% for item in medicine.how_to_use.recommended_dose|default:'' %}
+                <div class="row g-2 mb-2">
+                  <div class="col-5"><input type="text" name="dose_label[]" class="form-control" value="{{ item.label }}" placeholder="Adults"></div>
+                  <div class="col-6"><input type="text" name="dose_value[]" class="form-control" value="{{ item.value }}" placeholder="1 tablet twice daily"></div>
+                  <div class="col-1"><button type="button" class="btn btn-outline-danger remove-field w-100"><i class="fas fa-times"></i></button></div>
+                </div>
+                {% empty %}
+                <div class="row g-2 mb-2">
+                  <div class="col-5"><input type="text" name="dose_label[]" class="form-control" placeholder="Adults"></div>
+                  <div class="col-6"><input type="text" name="dose_value[]" class="form-control" placeholder="1 tablet twice daily"></div>
+                  <div class="col-1"><button type="button" class="btn btn-outline-danger remove-field w-100"><i class="fas fa-times"></i></button></div>
+                </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addDose"><i class="fas fa-plus me-1"></i>Add Dose</button>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">How to Take</label>
+              <div id="howToTakeContainer">
+                {% for step in medicine.how_to_use.how_to_take|default:'' %}
+                <div class="input-group mb-2">
+                  <input type="text" name="how_to_take[]" class="form-control" value="{{ step }}" placeholder="Take with food">
+                  <button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button>
+                </div>
+                {% empty %}
+                <div class="input-group mb-2">
+                  <input type="text" name="how_to_take[]" class="form-control" placeholder="Take with food">
+                  <button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button>
+                </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addHowToTake"><i class="fas fa-plus me-1"></i>Add Step</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-card">
+        <div class="detail-card-header">
+          <h2><i class="fas fa-shield-alt me-2"></i>Safety Information</h2>
+        </div>
+        <div class="detail-card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label"><i class="fas fa-female me-1"></i>Pregnancy</label>
+              <div class="input-group">
+                <select name="safety_pregnancy_status" class="form-select">
+                  <option value="safe" {% if medicine.safety_info.pregnancy.status == 'safe' %}selected{% endif %}>Safe</option>
+                  <option value="caution" {% if medicine.safety_info.pregnancy.status == 'caution' or not medicine.safety_info.pregnancy.status %}selected{% endif %}>Caution</option>
+                  <option value="avoid" {% if medicine.safety_info.pregnancy.status == 'avoid' %}selected{% endif %}>Avoid</option>
+                </select>
+                <input type="text" name="safety_pregnancy_note" class="form-control" value="{{ medicine.safety_info.pregnancy.note|default:'' }}" placeholder="Note">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"><i class="fas fa-baby me-1"></i>Breastfeeding</label>
+              <div class="input-group">
+                <select name="safety_breastfeeding_status" class="form-select">
+                  <option value="safe" {% if medicine.safety_info.breastfeeding.status == 'safe' %}selected{% endif %}>Safe</option>
+                  <option value="caution" {% if medicine.safety_info.breastfeeding.status == 'caution' or not medicine.safety_info.breastfeeding.status %}selected{% endif %}>Caution</option>
+                  <option value="avoid" {% if medicine.safety_info.breastfeeding.status == 'avoid' %}selected{% endif %}>Avoid</option>
+                </select>
+                <input type="text" name="safety_breastfeeding_note" class="form-control" value="{{ medicine.safety_info.breastfeeding.note|default:'' }}" placeholder="Note">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"><i class="fas fa-liver me-1"></i>Liver Disease</label>
+              <div class="input-group">
+                <select name="safety_liver_disease_status" class="form-select">
+                  <option value="safe" {% if medicine.safety_info.liver_disease.status == 'safe' %}selected{% endif %}>Safe</option>
+                  <option value="caution" {% if medicine.safety_info.liver_disease.status == 'caution' or not medicine.safety_info.liver_disease.status %}selected{% endif %}>Caution</option>
+                  <option value="avoid" {% if medicine.safety_info.liver_disease.status == 'avoid' %}selected{% endif %}>Avoid</option>
+                </select>
+                <input type="text" name="safety_liver_disease_note" class="form-control" value="{{ medicine.safety_info.liver_disease.note|default:'' }}" placeholder="Note">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label"><i class="fas fa-wine-glass-alt me-1"></i>Alcohol</label>
+              <div class="input-group">
+                <select name="safety_alcohol_status" class="form-select">
+                  <option value="safe" {% if medicine.safety_info.alcohol.status == 'safe' %}selected{% endif %}>Safe</option>
+                  <option value="caution" {% if medicine.safety_info.alcohol.status == 'caution' or not medicine.safety_info.alcohol.status %}selected{% endif %}>Caution</option>
+                  <option value="avoid" {% if medicine.safety_info.alcohol.status == 'avoid' %}selected{% endif %}>Avoid</option>
+                </select>
+                <input type="text" name="safety_alcohol_note" class="form-control" value="{{ medicine.safety_info.alcohol.note|default:'' }}" placeholder="Note">
+              </div>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label" for="safetyWarning">Important Warning</label>
+            <textarea id="safetyWarning" name="safety_warning" class="form-control" rows="3">{{ medicine.safety_info.important_warning|default:'' }}</textarea>
+          </div>
+        </div>
+      </section>
     </div>
 
     <div class="col-lg-4">
@@ -143,7 +295,13 @@
           {% if medicine.medicine_images %}
             <div class="medicine-image-grid">
               {% for image in medicine.medicine_images %}
-                <img src="{{ image }}" alt="{{ medicine.name }}" onerror="this.src='/static/images/default_pic.jpg'">
+                <div class="medicine-existing-image">
+                  <img src="{{ image }}" alt="{{ medicine.name }}" onerror="this.src='/static/images/default_pic.jpg'">
+                  <label class="medicine-image-remove">
+                    <input type="checkbox" name="remove_images" value="{{ image }}">
+                    <span><i class="fas fa-trash me-1"></i>Remove</span>
+                  </label>
+                </div>
               {% endfor %}
             </div>
           {% else %}
@@ -196,8 +354,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const preview = document.getElementById('imagePreview');
   const upload = document.querySelector('.medicine-image-upload');
 
-  if (!input || !preview || !upload) return;
-
   const showPreviews = (files) => {
     preview.innerHTML = '';
     Array.from(files).forEach(file => {
@@ -213,21 +369,43 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
-  input.addEventListener('change', () => showPreviews(input.files));
-  ['dragenter', 'dragover'].forEach(eventName => {
-    upload.addEventListener(eventName, event => {
-      event.preventDefault();
-      upload.classList.add('dragging');
+  if (input && preview && upload) {
+    input.addEventListener('change', () => showPreviews(input.files));
+    ['dragenter', 'dragover'].forEach(eventName => {
+      upload.addEventListener(eventName, event => {
+        event.preventDefault();
+        upload.classList.add('dragging');
+      });
     });
-  });
-  ['dragleave', 'drop'].forEach(eventName => {
-    upload.addEventListener(eventName, () => upload.classList.remove('dragging'));
-  });
-  upload.addEventListener('drop', event => {
-    event.preventDefault();
-    if (event.dataTransfer.files.length) {
-      input.files = event.dataTransfer.files;
-      showPreviews(event.dataTransfer.files);
+    ['dragleave', 'drop'].forEach(eventName => {
+      upload.addEventListener(eventName, () => upload.classList.remove('dragging'));
+    });
+    upload.addEventListener('drop', event => {
+      event.preventDefault();
+      if (event.dataTransfer.files.length) {
+        showPreviews(event.dataTransfer.files);
+      }
+    });
+  }
+
+  const addField = (buttonId, containerId, html) => {
+    const button = document.getElementById(buttonId);
+    if (button) {
+      button.addEventListener('click', () => {
+        document.getElementById(containerId).insertAdjacentHTML('beforeend', html);
+      });
+    }
+  };
+
+  addField('addKeyBenefit', 'keyBenefitsContainer', '<div class="input-group mb-2"><input type="text" name="key_benefits[]" class="form-control" placeholder="e.g., Reduces fever"><button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button></div>');
+  addField('addImportantNote', 'importantNotesContainer', '<div class="input-group mb-2"><input type="text" name="important_notes[]" class="form-control" placeholder="e.g., Do not exceed recommended dose"><button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button></div>');
+  addField('addHowToTake', 'howToTakeContainer', '<div class="input-group mb-2"><input type="text" name="how_to_take[]" class="form-control" placeholder="Take with food"><button type="button" class="btn btn-outline-danger remove-field"><i class="fas fa-times"></i></button></div>');
+  addField('addDose', 'recommendedDoseContainer', '<div class="row g-2 mb-2"><div class="col-5"><input type="text" name="dose_label[]" class="form-control" placeholder="Adults"></div><div class="col-6"><input type="text" name="dose_value[]" class="form-control" placeholder="1 tablet twice daily"></div><div class="col-1"><button type="button" class="btn btn-outline-danger remove-field w-100"><i class="fas fa-times"></i></button></div></div>');
+
+  document.addEventListener('click', event => {
+    const removeButton = event.target.closest('.remove-field');
+    if (removeButton) {
+      removeButton.closest('.input-group, .row.g-2')?.remove();
     }
   });
 });

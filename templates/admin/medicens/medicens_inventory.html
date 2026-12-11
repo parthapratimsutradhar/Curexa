@@ -20,7 +20,7 @@
                 <div class="card-icon text-primary">
                     <i class="fas fa-pills"></i>
                 </div>
-                <div class="stats-number">1,247</div>
+                <div class="stats-number">{{ total_medicines }}</div>
                 <div class="stats-label">Total Medicines</div>
             </div>
         </div>
@@ -29,7 +29,7 @@
                 <div class="card-icon text-success">
                     <i class="fas fa-check-circle"></i>
                 </div>
-                <div class="stats-number">984</div>
+                <div class="stats-number">{{ in_stock }}</div>
                 <div class="stats-label">In Stock</div>
             </div>
         </div>
@@ -38,7 +38,7 @@
                 <div class="card-icon text-warning">
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
-                <div class="stats-number">42</div>
+                <div class="stats-number">{{ low_stock }}</div>
                 <div class="stats-label">Low Stock</div>
             </div>
         </div>
@@ -47,7 +47,7 @@
                 <div class="card-icon text-danger">
                     <i class="fas fa-times-circle"></i>
                 </div>
-                <div class="stats-number">12</div>
+                <div class="stats-number">{{ out_of_stock }}</div>
                 <div class="stats-label">Out of Stock</div>
             </div>
         </div>
@@ -84,11 +84,9 @@
                 </select>
                 <select class="form-select" id="categoryFilter" aria-label="Filter category">
                     <option value="">All categories</option>
-                    <option value="antibiotics">Antibiotics</option>
-                    <option value="pain relievers">Pain Relievers</option>
-                    <option value="vitamins & supplements">Vitamins & Supplements</option>
-                    <option value="cardiovascular">Cardiovascular</option>
-                    <option value="diabetes">Diabetes</option>
+                    {% for category in categories %}
+                    <option value="{{ category.name|lower }}">{{ category.name }}</option>
+                    {% endfor %}
                 </select>
                 <select class="form-select" id="sortBy" aria-label="Sort inventory">
                     <option value="name">Sort by name</option>
@@ -115,150 +113,44 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% for inventory in inventories %}
                         <tr>
-                            <td>Amoxicillin 500mg Capsules</td>
-                            <td>Antibiotics</td>
-                            <td>MED-AMX-500</td>
+                            <td>{{ inventory.medicine.name }}</td>
+                            <td>{{ inventory.medicine.category.name }}</td>
+                            <td>{{ inventory.medicine.SKU }}</td>
                             <td>
                                 <div class="d-flex align-items-center">
                                     <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: 85%"></div>
+                                        <div class="progress-bar {% if inventory.quantity == 0 %}bg-danger{% elif inventory.quantity <= inventory.stock_alert_level %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {% if inventory.quantity == 0 %}0{% elif inventory.quantity <= inventory.stock_alert_level %}25{% else %}100{% endif %}%"></div>
                                     </div>
-                                    <span>42/50</span>
+                                    <span>{{ inventory.quantity }} units</span>
                                 </div>
                             </td>
-                            <td>₹350.00</td>
-                            <td>15 Dec 2024</td>
-                            <td><span class="inventory-status-badge in-stock">In Stock</span></td>
+                            <td>₹{{ inventory.medicine.retail_price }}</td>
+                            <td>{% if inventory.medicine.expiry_date %}{{ inventory.medicine.expiry_date|date:"d M Y" }}{% else %}—{% endif %}</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
+                                {% if inventory.quantity == 0 %}
+                                <span class="inventory-status-badge out-of-stock">Out of Stock</span>
+                                {% elif inventory.quantity <= inventory.stock_alert_level %}
+                                <span class="inventory-status-badge low-stock">Low Stock</span>
+                                {% else %}
+                                <span class="inventory-status-badge in-stock">In Stock</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-primary me-1" href="{% url 'medicine_edit' inventory.medicine.id %}" data-bs-toggle="tooltip" title="View Details">
                                     <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="tooltip" title="Adjust Stock">
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-warning adjust-stock-row" data-medicine-id="{{ inventory.medicine.id }}" data-medicine-name="{{ inventory.medicine.name }}" data-bs-toggle="modal" data-bs-target="#adjustStockModal" title="Adjust Stock">
                                     <i class="fas fa-edit"></i>
                                 </button>
                             </td>
                         </tr>
+                        {% empty %}
                         <tr>
-                            <td>Paracetamol 500mg Tablets</td>
-                            <td>Pain Relievers</td>
-                            <td>MED-PAR-500</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                        <div class="progress-bar bg-warning" role="progressbar" style="width: 15%"></div>
-                                    </div>
-                                    <span>7/50</span>
-                                </div>
-                            </td>
-                            <td>₹120.00</td>
-                            <td>20 Aug 2025</td>
-                            <td><span class="inventory-status-badge low-stock">Low Stock</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="tooltip" title="Adjust Stock">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </td>
+                            <td colspan="8" class="text-center py-4">No inventory records found.</td>
                         </tr>
-                        <tr>
-                            <td>Vitamin C 1000mg Tablets</td>
-                            <td>Vitamins & Supplements</td>
-                            <td>MED-VIT-C1000</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: 70%"></div>
-                                    </div>
-                                    <span>35/50</span>
-                                </div>
-                            </td>
-                            <td>₹250.00</td>
-                            <td>10 Mar 2025</td>
-                            <td><span class="inventory-status-badge in-stock">In Stock</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="tooltip" title="Adjust Stock">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>Metformin 500mg Tablets</td>
-                            <td>Diabetes</td>
-                            <td>MED-MET-500</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                        <div class="progress-bar bg-danger" role="progressbar" style="width: 0%"></div>
-                                    </div>
-                                    <span>0/50</span>
-                                </div>
-                            </td>
-                            <td>₹180.00</td>
-                            <td>05 Nov 2024</td>
-                            <td><span class="inventory-status-badge out-of-stock">Out of Stock</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="tooltip" title="Adjust Stock">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>Atorvastatin 20mg Tablets</td>
-                            <td>Cardiovascular</td>
-                            <td>MED-ATO-20</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: 60%"></div>
-                                    </div>
-                                    <span>30/50</span>
-                                </div>
-                            </td>
-                            <td>₹320.00</td>
-                            <td>18 Jan 2026</td>
-                            <td><span class="inventory-status-badge in-stock">In Stock</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="tooltip" title="Adjust Stock">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>Ibuprofen 400mg Tablets</td>
-                            <td>Pain Relievers</td>
-                            <td>MED-IBU-400</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
-                                        <div class="progress-bar bg-warning" role="progressbar" style="width: 10%"></div>
-                                    </div>
-                                    <span>5/50</span>
-                                </div>
-                            </td>
-                            <td>₹150.00</td>
-                            <td>22 Sep 2025</td>
-                            <td><span class="inventory-status-badge low-stock">Low Stock</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="tooltip" title="View Details">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="tooltip" title="Adjust Stock">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </td>
-                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
@@ -282,6 +174,42 @@
             </div>
         </div>
     </div>
+
+    <div class="card inventory-overview-card mt-4">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-clock-rotate-left me-2"></i>Stock Activity Log</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Medicine</th>
+                            <th>Action</th>
+                            <th>Quantity Change</th>
+                            <th>Performed By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in inventory_logs %}
+                        <tr>
+                            <td>{{ log.timestamp|date:"d M Y, h:i A" }}</td>
+                            <td>{{ log.medicine.name }}</td>
+                            <td>{{ log.get_action_display }}</td>
+                            <td>{{ log.quantity_change }}</td>
+                            <td>{% if log.performed_by %}{{ log.performed_by.email }}{% else %}System{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">No inventory activity recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Adjust Stock Modal -->
@@ -293,22 +221,20 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form id="adjustStockForm">
+                <form id="adjustStockForm" method="post">
+                    {% csrf_token %}
                     <div class="mb-3">
                         <label for="medicineSelect" class="form-label">Select Medicine</label>
-                        <select class="form-select" id="medicineSelect" required>
+                        <select class="form-select" id="medicineSelect" name="medicine" required>
                             <option value="">Choose a medicine...</option>
-                            <option value="1">Amoxicillin 500mg Capsules</option>
-                            <option value="2">Paracetamol 500mg Tablets</option>
-                            <option value="3">Vitamin C 1000mg Tablets</option>
-                            <option value="4">Metformin 500mg Tablets</option>
-                            <option value="5">Atorvastatin 20mg Tablets</option>
-                            <option value="6">Ibuprofen 400mg Tablets</option>
+                            {% for inventory in inventories %}
+                            <option value="{{ inventory.medicine.id }}">{{ inventory.medicine.name }}</option>
+                            {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
                         <label for="adjustmentType" class="form-label">Adjustment Type</label>
-                        <select class="form-select" id="adjustmentType" required>
+                        <select class="form-select" id="adjustmentType" name="adjustment_type" required>
                             <option value="add">Add Stock</option>
                             <option value="remove">Remove Stock</option>
                             <option value="set">Set Stock Level</option>
@@ -316,7 +242,7 @@
                     </div>
                     <div class="mb-3">
                         <label for="quantity" class="form-label">Quantity</label>
-                        <input type="number" class="form-control" id="quantity" min="1" required>
+                        <input type="number" class="form-control" id="quantity" name="quantity" min="1" required>
                     </div>
                     <div class="mb-3">
                         <label for="reason" class="form-label">Reason for Adjustment</label>
@@ -337,7 +263,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="saveAdjustmentBtn">Save Adjustment</button>
+                <button type="submit" class="btn btn-primary" id="saveAdjustmentBtn">Save Adjustment</button>
             </div>
         </div>
     </div>
@@ -445,43 +371,17 @@
         tooltipTriggerList.map(function (tooltipTriggerEl) {
             return new bootstrap.Tooltip(tooltipTriggerEl);
         });
+
+        document.querySelectorAll('.adjust-stock-row').forEach(function(button) {
+            button.addEventListener('click', function() {
+                document.getElementById('medicineSelect').value = button.dataset.medicineId;
+            });
+        });
         
         // Show notes section when "Other" reason is selected
         document.getElementById('reason').addEventListener('change', function() {
             const notesSection = document.getElementById('notesSection');
             notesSection.style.display = this.value === 'other' ? 'block' : 'none';
-        });
-        
-        // Save stock adjustment
-        document.getElementById('saveAdjustmentBtn').addEventListener('click', function() {
-            const medicine = document.getElementById('medicineSelect').value;
-            const adjustmentType = document.getElementById('adjustmentType').value;
-            const quantity = document.getElementById('quantity').value;
-            const reason = document.getElementById('reason').value;
-            
-            if (!medicine || !quantity || !reason) {
-                alert('Please fill all required fields');
-                return;
-            }
-            
-            // In a real application, you would send this data to the server
-            console.log('Saving stock adjustment:', {
-                medicine: medicine,
-                adjustmentType: adjustmentType,
-                quantity: quantity,
-                reason: reason
-            });
-            
-            // Show success message
-            alert('Stock adjustment saved successfully!');
-            
-            // Close the modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('adjustStockModal'));
-            modal.hide();
-            
-            // Reset the form
-            document.getElementById('adjustStockForm').reset();
-            document.getElementById('notesSection').style.display = 'none';
         });
         
         const allowedLimits = [5, 10, 25, 50, 100, 200];
@@ -491,7 +391,7 @@
         pageLimitSelect.value = String(pageLimit);
 
         function getStockQuantity(row) {
-            const match = row.cells[3].textContent.match(/(\d+)\/(\d+)/);
+            const match = row.cells[3].textContent.match(/(\d+)/);
             return match ? Number(match[1]) : 0;
         }
 

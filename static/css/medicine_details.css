@@ -65,6 +65,45 @@
   padding: 8px;
 }
 
+.medicine-existing-image {
+  position: relative;
+}
+
+.medicine-existing-image img {
+  height: 150px;
+}
+
+.medicine-image-remove {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.medicine-image-remove input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.medicine-image-remove span {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(220, 53, 69, 0.94);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(220, 53, 69, 0.22);
+}
+
+.medicine-image-remove input:checked + span {
+  background: #7f1d1d;
+  text-decoration: line-through;
+}
+
 .medicine-image-empty {
   text-align: center;
 }
