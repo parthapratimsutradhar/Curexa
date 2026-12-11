@@ -1,0 +1,414 @@
+.department-page {
+    padding: 0 0 1.5rem;
+}
+
+.department-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin: 0 0 1.25rem;
+    padding: 1.35rem 1.5rem;
+    border: 1px solid #e3ebef;
+    border-left: 4px solid var(--medical-teal);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(24, 57, 71, 0.06);
+}
+
+.department-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.35rem;
+    color: var(--medical-teal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+}
+
+.department-page-heading h1 {
+    margin: 0;
+    color: var(--medical-dark);
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+.department-page-heading p {
+    margin: 0.35rem 0 0;
+    color: #71818a;
+}
+
+.department-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid #e3ebef;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(24, 57, 71, 0.04);
+}
+
+.department-stat-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    border-radius: 12px;
+    background: #f0f5f7;
+    font-size: 1.1rem;
+}
+
+.department-stat-card strong,
+.department-stat-card span:not(.department-stat-icon) {
+    display: block;
+}
+
+.department-stat-card strong {
+    color: var(--medical-dark);
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+
+.department-stat-card div span {
+    margin-top: 0.2rem;
+    color: #71818a;
+    font-size: 0.88rem;
+}
+
+.department-table-card,
+.department-form-card {
+    border: 1px solid #e3ebef;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(24, 57, 71, 0.05);
+}
+
+.department-table-card {
+    overflow: hidden;
+}
+
+.department-form-card {
+    overflow: visible;
+}
+
+.department-table-card > .card-header,
+.department-form-card > .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.35rem;
+    border-bottom: 1px solid #e9eef1;
+    background: #fff;
+}
+
+.department-table-card .card-header h2,
+.department-form-card .card-header h2 {
+    margin: 0;
+    color: var(--medical-dark);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.department-table-card .card-header p,
+.department-form-card .card-header p {
+    margin: 0.25rem 0 0;
+    color: #71818a;
+    font-size: 0.87rem;
+}
+
+.department-result-count {
+    color: #71818a;
+    font-size: 0.87rem;
+    white-space: nowrap;
+}
+
+.department-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+}
+
+.department-search {
+    position: relative;
+    flex: 1 1 20rem;
+}
+
+.department-search > i {
+    position: absolute;
+    top: 50%;
+    left: 0.85rem;
+    color: #88979e;
+    transform: translateY(-50%);
+}
+
+.department-search input {
+    padding-left: 2.4rem;
+}
+
+.department-table {
+    margin-bottom: 0;
+}
+
+.department-table thead th {
+    padding: 0.8rem 0.75rem;
+    border-bottom-color: #e4ebee;
+    color: #657780;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.department-table tbody td {
+    padding: 0.9rem 0.75rem;
+    color: #344951;
+}
+
+.department-name {
+    color: var(--medical-dark);
+    font-weight: 700;
+}
+
+.department-description {
+    max-width: 28rem;
+    margin-top: 0.2rem;
+    color: #71818a;
+    font-size: 0.86rem;
+}
+
+.department-empty-state {
+    padding: 3rem 1rem;
+    color: #71818a;
+    text-align: center;
+}
+
+.department-empty-state > i {
+    margin-bottom: 0.75rem;
+    color: #91a6af;
+    font-size: 2rem;
+}
+
+.department-empty-state h3 {
+    color: var(--medical-dark);
+    font-size: 1.1rem;
+}
+
+.department-empty-state p {
+    margin-bottom: 1rem;
+}
+
+.department-form-card {
+    width: 100%;
+}
+
+.department-form-card .card-body {
+    padding: 1.5rem;
+}
+
+.department-form-card .form-label {
+    color: var(--medical-dark);
+    font-weight: 600;
+}
+
+.department-head-picker {
+    position: relative;
+}
+
+.department-head-picker.is-enhanced .department-native-select {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.department-head-custom[hidden],
+.department-head-menu[hidden],
+.department-head-option[hidden],
+.department-head-no-results[hidden] {
+    display: none !important;
+}
+
+.department-head-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.375rem;
+    background: #fff;
+    color: #344951;
+    text-align: left;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.department-head-toggle:hover,
+.department-head-toggle[aria-expanded="true"] {
+    border-color: var(--medical-teal);
+}
+
+.department-head-toggle:focus-visible {
+    outline: 0;
+    border-color: var(--medical-teal);
+    box-shadow: 0 0 0 0.2rem rgba(42, 139, 145, 0.2);
+}
+
+.department-head-toggle > i {
+    margin-left: 1rem;
+    color: #71818a;
+    font-size: 0.75rem;
+    transition: transform 0.15s ease;
+}
+
+.department-head-toggle[aria-expanded="true"] > i {
+    transform: rotate(180deg);
+}
+
+.department-head-menu {
+    position: absolute;
+    z-index: 1080;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    left: 0;
+    padding: 0.5rem;
+    border: 1px solid #e3ebef;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(24, 57, 71, 0.16);
+    overflow-y: auto;
+}
+
+.department-head-menu.is-open-upward {
+    top: auto;
+    bottom: calc(100% + 0.35rem);
+}
+
+.department-head-search {
+    position: relative;
+    display: block;
+    margin-bottom: 0.4rem;
+}
+
+.department-head-search > i {
+    position: absolute;
+    top: 50%;
+    left: 0.8rem;
+    color: #88979e;
+    transform: translateY(-50%);
+}
+
+.department-head-search input {
+    padding-left: 2.2rem;
+}
+
+.department-head-options {
+    max-height: 15rem;
+    overflow-y: auto;
+}
+
+.department-head-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #344951;
+    text-align: left;
+}
+
+.department-head-option:hover,
+.department-head-option:focus-visible {
+    outline: 0;
+    background: #f0f6f7;
+}
+
+.department-head-option.is-selected {
+    background: #e8f4f3;
+    color: var(--medical-dark);
+}
+
+.department-head-option > span,
+.department-head-option strong,
+.department-head-option small {
+    display: block;
+}
+
+.department-head-option strong {
+    font-weight: 600;
+}
+
+.department-head-option small {
+    margin-top: 0.1rem;
+    color: #71818a;
+    font-size: 0.8rem;
+}
+
+.department-head-option > i {
+    margin-left: 0.75rem;
+    color: var(--medical-teal);
+    opacity: 0;
+}
+
+.department-head-option.is-selected > i {
+    opacity: 1;
+}
+
+.department-head-no-results {
+    margin: 0;
+    padding: 0.8rem;
+    color: #71818a;
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+.department-form-actions {
+    display: flex;
+    gap: 0.65rem;
+    padding-top: 0.25rem;
+}
+
+.department-messages .alert {
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 767.98px) {
+    .department-page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .department-page-heading h1 {
+        font-size: 1.3rem;
+    }
+
+    .department-filters {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .department-table-card > .card-header {
+        align-items: flex-start;
+    }
+
+    .department-result-count {
+        padding-top: 0.15rem;
+    }
+
+    .department-form-card .card-body {
+        padding: 1rem;
+    }
+}
