@@ -30,6 +30,7 @@ Curexa is a full-stack web application that provides an online platform for purc
 
 ### 🩺 Doctor Module
 - Doctor profiles with specialization details
+- Admin-managed clinical departments and specializations, with soft deletion
 - Appointment scheduling with time slots
 - Patient history tracking
 - Telemedicine integration (future scope)
@@ -111,6 +112,7 @@ Curexa is a full-stack web application that provides an online platform for purc
 Curexa/
 ├── apps/
 │   ├── accounts/            # User authentication and role management
+│   ├── admin_panel/         # Admin dashboard and department management
 │   ├── medistore/           # Medicine e-commerce functionality
 │   ├── docbook/             # Appointment scheduling system
 │   ├── doctors/             # Doctor profiles and management
