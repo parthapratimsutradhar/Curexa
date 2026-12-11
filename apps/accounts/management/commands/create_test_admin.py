@@ -16,7 +16,7 @@ class Command(BaseCommand):
             defaults={
                 "first_name": "Test",
                 "last_name": "Admin",
-                "role": Role.SUPERUSER.value,
+                "role": Role.ADMIN.value,
                 "is_staff": True,
                 "is_superuser": True,
             },
@@ -24,7 +24,7 @@ class Command(BaseCommand):
 
         user.first_name = "Test"
         user.last_name = "Admin"
-        user.role = Role.SUPERUSER.value
+        user.role = Role.ADMIN.value
         user.is_active = True
         user.is_staff = True
         user.is_superuser = True
