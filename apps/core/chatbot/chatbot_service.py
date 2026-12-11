@@ -132,7 +132,8 @@ def get_doctors_by_department(department_name: str):
     dept = _normalize_clinician_label(department_name)
 
     department = Department.objects.filter(
-        name__iexact=dept
+        name__iexact=dept,
+        is_active=True,
     ).first()
 
     if not department:
