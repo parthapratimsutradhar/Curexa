@@ -12,7 +12,6 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
         unique=True,
         editable=False,
         db_index=True,
-        null=True,
         blank=True
     )
 
@@ -40,13 +39,9 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs):
         is_new = self.pk is None
 
-        # First save → get ID
-        super().save(*args, **kwargs)
-
-        # Second save → generate public_id
         if is_new and not self.public_id:
             self.public_id = generate_user_ids(self.id, self.role)
-            super().save(update_fields=["public_id"])
+        super().save(*args, **kwargs)
 
     def get_full_name(self):
         return " ".join(filter(None, [self.first_name, self.middle_name, self.last_name]))
