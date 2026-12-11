@@ -4,6 +4,69 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/medication_list.css' %}" />
+<style>
+  .pagination-toolbar {
+    width: 100%;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: #fff;
+    border: 1px solid #dde6eb;
+    border-radius: 12px;
+    box-shadow: 0 5px 18px rgba(26, 95, 122, 0.08);
+    padding: 14px 16px;
+  }
+  .medical-pagination,
+  .pagination-numbers {
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+  }
+  .pagination-nav-btn,
+  .pagination-page-btn {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    border: 2px solid #2d8c8c !important;
+    color: #2d8c8c !important;
+    background: #fff !important;
+    border-radius: 8px !important;
+    min-height: 38px;
+    font-family: inherit;
+    font-weight: 700;
+    line-height: 1;
+    padding: 7px 12px;
+  }
+  .pagination-page-btn {
+    min-width: 38px;
+    padding: 7px 8px;
+  }
+  .pagination-nav-btn:hover:not(:disabled),
+  .pagination-page-btn:hover,
+  .pagination-page-btn.active {
+    background: #2d8c8c !important;
+    color: #fff !important;
+  }
+  .pagination-nav-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .pagination-ellipsis {
+    color: #6c757d;
+    padding: 0 2px;
+  }
+  @media (max-width: 768px) {
+    .pagination-toolbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .medical-pagination {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+</style>
 {% endblock %}
 
 {% block page_header %}
@@ -37,13 +100,13 @@
 {% block content %}
   <!-- Filters and Search -->
   <div class="row mb-4">
-    <div class="col-md-4 mb-3">
+    <div class="col-md-3 mb-3">
       <div class="medical-input-group">
         <span class="input-group-text"><i class="fas fa-search"></i></span>
         <input type="text" id="search" class="form-control" placeholder="Search by name, SKU or brand...">
       </div>
     </div>
-    <div class="col-md-3 mb-3">
+    <div class="col-md-2 mb-3">
       <div class="medical-input-group">
         <span class="input-group-text"><i class="fas fa-filter"></i></span>
         <select id="filterCategory" class="form-select">
@@ -55,7 +118,7 @@
         </select>
       </div>
     </div>
-    <div class="col-md-3 mb-3">
+    <div class="col-md-2 mb-3">
       <div class="medical-input-group">
         <span class="input-group-text"><i class="fas fa-sort"></i></span>
         <select id="sortBy" class="form-select">
@@ -68,7 +131,19 @@
         </select>
       </div>
     </div>
-    <div class="col-md-2 mb-3 d-flex">
+    <div class="col-md-2 mb-3">
+      <div class="medical-input-group">
+        <span class="input-group-text"><i class="fas fa-list-ol"></i></span>
+        <select id="perPage" class="form-select" aria-label="Items per page">
+          <option value="10">10 per page</option>
+          <option value="25">25 per page</option>
+          <option value="50">50 per page</option>
+          <option value="100">100 per page</option>
+          <option value="200">200 per page</option>
+        </select>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3 d-flex">
       <button id="exportCsv" class="btn medical-btn-outline flex-fill">
         <i class="fas fa-download me-2"></i> Export CSV
       </button>
@@ -104,7 +179,7 @@
             <i class="fas fa-exclamation-triangle fs-1" style="color: var(--medical-warning); opacity: 0.7;"></i>
           </div>
           <div class="mt-3">
-            <small class="text-muted"><i class="fas fa-info-circle me-1"></i> Stock &lt; 10 units</small>
+            <small class="text-muted"><i class="fas fa-info-circle me-1"></i> Below configured alert level</small>
           </div>
         </div>
       </div>
@@ -159,23 +234,18 @@
   </div>
 
   <!-- Pagination -->
-  <div class="d-flex justify-content-between align-items-center mt-4">
-    <div id="pageInfo" class="page-info">Page 1 of 1</div>
-    <div class="medical-pagination">
-      <button id="prevPage" class="btn btn-outline-primary btn-sm me-2">
+  <div class="pagination-toolbar mt-4 mb-2">
+    <div id="pageInfo" class="page-info" aria-live="polite">Page 1 of 1</div>
+    <nav class="medical-pagination" aria-label="Medicine pagination">
+      <button id="prevPage" class="pagination-nav-btn" type="button" aria-label="Previous page">
         <i class="fas fa-chevron-left me-1"></i> Previous
       </button>
-      <button id="nextPage" class="btn btn-outline-primary btn-sm">
+      <div id="pageNumbers" class="pagination-numbers"></div>
+      <button id="nextPage" class="pagination-nav-btn" type="button" aria-label="Next page">
         Next <i class="fas fa-chevron-right ms-1"></i>
       </button>
-    </div>
+    </nav>
   </div>
-</div>
-
-<!-- Floating Add Button -->
-<a href="{% url 'medicine_add' %}" class="floating-add-btn">
-  <i class="fas fa-plus"></i>
-</a>
 
 <script>
 const els = {
@@ -184,8 +254,10 @@ const els = {
   search: document.getElementById('search'),
   filter: document.getElementById('filterCategory'),
   sort: document.getElementById('sortBy'),
+  perPage: document.getElementById('perPage'),
   prev: document.getElementById('prevPage'),
   next: document.getElementById('nextPage'),
+  pageNumbers: document.getElementById('pageNumbers'),
   pageInfo: document.getElementById('pageInfo'),
   statTotal: document.getElementById('statTotal'),
   statLow: document.getElementById('statLow'),
@@ -205,25 +277,30 @@ const state = {
 const currency = (n) => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Compute stats cards
-function computeStats(list) {
-  els.statTotal.textContent = list.length;
-  els.statLow.textContent = list.filter(m => m.stock > 0 && m.stock < 10).length;
-  els.statActive.textContent = list.filter(m => m.active).length;
+function computeStats(list, totalCount) {
+  els.statTotal.textContent = totalCount ?? list.length;
+  els.statLow.textContent = list.filter(m =>
+    m.stockStatus === 'LOW_STOCK' ||
+    (m.stockStatus == null && m.stock > 0 && m.stock <= m.stockAlert)
+  ).length;
+  els.statActive.textContent = totalCount ?? list.filter(m => m.active).length;
   els.statDisabled.textContent = list.filter(m => !m.active).length;
 }
 
 // Status badges
 function getStatusBadge(m) {
   if (!m.active) return '<span class="badge badge-disabled status-badge">Disabled</span>';
-  if (m.stock === 0) return '<span class="badge badge-out-stock status-badge">Out of stock</span>';
-  if (m.stock < 10) return '<span class="badge badge-low-stock status-badge">Low stock</span>';
+  if (m.stockStatus === 'OUT_OF_STOCK' || m.stock === 0) return '<span class="badge badge-out-stock status-badge">Out of stock</span>';
+  if (m.stockStatus === 'LOW_STOCK' || (m.stock <= m.stockAlert)) return '<span class="badge badge-low-stock status-badge">Low stock</span>';
   return '<span class="badge badge-in-stock status-badge">In stock</span>';
 }
 
 // Category badges
 function getCategoryBadge(category){
   const map = {medicine:'Medicine', supplement:'Supplement', equipment:'Equipment', 'personal-care':'Personal Care'};
-  return `<span class="badge badge-category badge-${category}">${map[category]||category}</span>`;
+  const normalized = String(category || 'other').toLowerCase().replace(/\s+/g, '-');
+  const label = map[normalized] || category || 'Other';
+  return `<span class="badge badge-category badge-${escapeHtml(normalized)}">${escapeHtml(label)}</span>`;
 }
 
 // Client-side filtering and sorting
@@ -254,21 +331,67 @@ function getFilteredSorted(list){
 }
 
 // Pagination
-function paginate(list){
-  const start = (state.page-1)*state.perPage;
-  const totalPages = Math.max(1, Math.ceil(list.length/state.perPage));
-  state.page = Math.min(state.page,totalPages);
-  const slice = list.slice(start,start+state.perPage);
-  els.pageInfo.textContent = `Page ${state.page} of ${totalPages}`;
+function paginate(list, totalCount){
+  const totalPages = Math.max(1, state.totalPages || 1);
+  state.page = Math.min(state.page, totalPages);
+  const count = Number(totalCount || 0);
+  const start = count === 0 ? 0 : ((state.page - 1) * state.perPage) + 1;
+  const end = count === 0 ? 0 : Math.min(state.page * state.perPage, count);
+  els.pageInfo.textContent = count
+    ? `Showing ${start}-${end} of ${count}`
+    : 'No results';
   els.prev.disabled = state.page===1;
   els.next.disabled = state.page===totalPages;
-  return slice;
+
+  els.pageNumbers.innerHTML = '';
+  const visiblePages = [];
+  if (totalPages <= 7) {
+    for (let page = 1; page <= totalPages; page++) visiblePages.push(page);
+  } else {
+    [1, state.page - 1, state.page, state.page + 1, totalPages].forEach(page => {
+      if (page >= 1 && page <= totalPages && !visiblePages.includes(page)) visiblePages.push(page);
+    });
+    visiblePages.sort((a, b) => a - b);
+  }
+
+  let previousPage = 0;
+  visiblePages.forEach(page => {
+    if (previousPage && page - previousPage > 1) {
+      const ellipsis = document.createElement('span');
+      ellipsis.className = 'pagination-ellipsis';
+      ellipsis.textContent = '...';
+      els.pageNumbers.appendChild(ellipsis);
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `pagination-page-btn${page === state.page ? ' active' : ''}`;
+    button.textContent = page;
+    button.setAttribute('aria-label', `Page ${page}`);
+    if (page === state.page) button.setAttribute('aria-current', 'page');
+    button.addEventListener('click', () => {
+      state.page = page;
+      fetchMedicines();
+    });
+    els.pageNumbers.appendChild(button);
+    previousPage = page;
+  });
+  return list;
 }
 
 // Render medicines grid
-function renderGrid(list){
-  const pageItems = paginate(list);
-  computeStats(list);
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+function renderGrid(list, totalCount){
+  const pageItems = paginate(list, totalCount);
+  computeStats(list, totalCount);
 
   if(list.length === 0){
     els.grid.classList.add('d-none');
@@ -285,18 +408,18 @@ function renderGrid(list){
     col.innerHTML=`
       <div class="card medicine-card h-100">
         <div class="card-img-container position-relative">
-          <img src="${m.image}" class="card-img-top" alt="${m.name}">
-          <span class="sku-badge">${m.sku}</span>
+          <img src="${escapeHtml(m.image)}" class="card-img-top" alt="${escapeHtml(m.name)}" onerror="this.onerror=null;this.src='/static/images/default_pic.jpg';">
+          <span class="sku-badge">${escapeHtml(m.sku)}</span>
           ${getStatusBadge(m)}
         </div>
         <div class="card-body d-flex flex-column">
           <div class="mb-2">${getCategoryBadge(m.category)}</div>
-          <h5 class="card-title mb-2">${m.name}</h5>
-          <p class="card-text text-muted small mb-3">${m.brand}</p>
+          <h5 class="card-title mb-2">${escapeHtml(m.name)}</h5>
+          <p class="card-text text-muted small mb-3">${escapeHtml(m.brand)}</p>
           <div class="mt-auto">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="medicine-price">${currency(m.retail_price)}</span>
-              <span class="text-muted small"><i class="fas fa-box me-1"></i> ${m.stock} units</span>
+              <span class="text-muted small inventory-quantity"><i class="fas fa-box me-1"></i> ${m.stock} in stock</span>
             </div>
             <div class="d-grid gap-2">
               <a href="/admin/medicines/${m.id}/edit/" class="btn btn-sm btn-medical-primary">
@@ -342,15 +465,17 @@ async function fetchMedicines(){
       category: m.category?.name || 'Other',
       retail_price: m.retail_price,
       stock: m.inventory ? m.inventory.quantity : 0,
+      stockAlert: m.inventory ? (m.inventory.stock_alert_level || 0) : 0,
+      stockStatus: m.stock_status || null,
       active: m.is_active,
       description: m.description || '',
       brand: m.manufacturer || 'Generic',
       image: (m.medicine_images && m.medicine_images.length > 0)
         ? m.medicine_images[0]
-        : '/static/images/placeholder.png'
+        : '/static/images/default_pic.jpg'
     }));
     state.totalPages = Math.ceil(data.count / state.perPage);
-    renderGrid(getFilteredSorted(state.medicines));
+    renderGrid(getFilteredSorted(state.medicines), data.count);
   } catch(err){
     console.error('Error fetching medicines:', err);
   }
@@ -361,7 +486,8 @@ function exportCSV(){
   const headers=['SKU','Name','Brand','Category','Price (₹)','Stock','Status','Active'];
   const rows=state.medicines.map(m=>[
     m.sku,m.name,m.brand||'',m.category,m.retail_price,m.stock,
-    m.stock===0?'Out of stock':m.stock<10?'Low stock':'In stock',
+    m.stockStatus==='OUT_OF_STOCK'||m.stock===0?'Out of stock':
+      m.stockStatus==='LOW_STOCK'||m.stock<=m.stockAlert?'Low stock':'In stock',
     m.active?'Yes':'No'
   ]);
   const csv=[headers,...rows].map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
@@ -389,6 +515,7 @@ function clearFilters(){
 els.search.addEventListener('input',()=>{state.page=1; fetchMedicines();});
 els.filter.addEventListener('change',()=>{state.page=1; fetchMedicines();});
 els.sort.addEventListener('change',()=>{state.page=1; fetchMedicines();});
+els.perPage.addEventListener('change',()=>{state.page=1; state.perPage=Math.min(200,parseInt(els.perPage.value,10)||10); fetchMedicines();});
 els.prev.addEventListener('click',()=>{state.page=Math.max(1,state.page-1); fetchMedicines();});
 els.next.addEventListener('click',()=>{state.page=Math.min(state.totalPages,state.page+1); fetchMedicines();});
 els.exportCsv.addEventListener('click',exportCSV);
