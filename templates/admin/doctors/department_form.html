@@ -1,0 +1,289 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Department - Curexa Admin{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/department_management.css' %}">
+{% endblock %}
+
+{% block page_header %}
+<div class="breadcrumb-above-title">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'department_list' %}">Departments</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{% if is_edit %}Edit department{% else %}Add department{% endif %}</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="department-page">
+    <section class="department-page-heading">
+        <div>
+            <span class="department-eyebrow">MEDICAL STAFF</span>
+            <h1>
+                <i class="fas {% if is_edit %}fa-edit{% else %}fa-plus-circle{% endif %} me-2" aria-hidden="true"></i>
+                {% if is_edit %}Edit Department{% else %}Add Department{% endif %}
+            </h1>
+            <p>Department names are unique and can be linked to doctor specializations.</p>
+        </div>
+    </section>
+
+    <section class="card department-form-card">
+        <div class="card-header">
+            <h2>Department details</h2>
+            <p>Fields marked required must be completed.</p>
+        </div>
+        <div class="card-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="mb-4">
+                    <label class="form-label" for="{{ form.name.id_for_label }}">Department name <span class="text-danger">*</span></label>
+                    {{ form.name }}
+                    {% for error in form.name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    <div class="form-text">Use a clear, distinct name such as Cardiology or Pediatrics.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+                    {{ form.description }}
+                    {% for error in form.description.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label d-block" id="department-head-label"
+                           for="{{ form.head.id_for_label }}">{{ form.head.label }}</label>
+                    <div class="department-head-picker" data-department-head-picker>
+                        {{ form.head }}
+                        <div class="department-head-custom" data-department-head-custom hidden>
+                            <button class="department-head-toggle" type="button"
+                                    aria-haspopup="listbox" aria-expanded="false"
+                                    aria-controls="department-head-options"
+                                    aria-labelledby="department-head-label"
+                                    data-department-head-toggle>
+                                <span data-department-head-selected>Select a department head</span>
+                                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                            </button>
+                            <div class="department-head-menu" data-department-head-menu hidden>
+                                <label class="department-head-search">
+                                    <i class="fas fa-search" aria-hidden="true"></i>
+                                    <input type="search" class="form-control"
+                                           placeholder="Search doctors..."
+                                           aria-label="Search department head options"
+                                           autocomplete="off"
+                                           data-department-head-search>
+                                </label>
+                                <div class="department-head-options" id="department-head-options"
+                                     role="listbox" aria-labelledby="department-head-label">
+                                    <button class="department-head-option" type="button" role="option"
+                                            aria-selected="false" data-value=""
+                                            data-search-text="no department head">
+                                        <span><strong>No department head</strong><small>Leave unassigned</small></span>
+                                        <i class="fas fa-check" aria-hidden="true"></i>
+                                    </button>
+                                    {% for option in form.head_options %}
+                                        <button class="department-head-option" type="button" role="option"
+                                                aria-selected="false" data-value="{{ option.value }}"
+                                                data-search-text="{{ option.label|lower }}">
+                                            <span>
+                                                <strong>{{ option.name }}</strong>
+                                                <small>{{ option.specialization|default:"No specialization assigned" }}</small>
+                                            </span>
+                                            <i class="fas fa-check" aria-hidden="true"></i>
+                                        </button>
+                                    {% endfor %}
+                                    <p class="department-head-no-results" data-department-head-empty hidden>
+                                        No matching doctors found.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for error in form.head.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    <div class="form-text">Only active doctor accounts are available to assign.</div>
+                </div>
+
+                <div class="department-form-actions">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-save me-1" aria-hidden="true"></i>
+                        {% if is_edit %}Save changes{% else %}Create department{% endif %}
+                    </button>
+                    <a class="btn btn-outline-secondary" href="{% url 'department_list' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const picker = document.querySelector("[data-department-head-picker]");
+        if (!picker) return;
+
+        const nativeSelect = picker.querySelector(".department-native-select");
+        const customPicker = picker.querySelector("[data-department-head-custom]");
+        const toggle = picker.querySelector("[data-department-head-toggle]");
+        const menu = picker.querySelector("[data-department-head-menu]");
+        const search = picker.querySelector("[data-department-head-search]");
+        const optionsList = picker.querySelector(".department-head-options");
+        const selectedLabel = picker.querySelector("[data-department-head-selected]");
+        const emptyState = picker.querySelector("[data-department-head-empty]");
+        const options = Array.from(picker.querySelectorAll("[role='option']"));
+
+        function visibleOptions() {
+            return options.filter(function (option) {
+                return !option.hidden;
+            });
+        }
+
+        function closeMenu() {
+            menu.hidden = true;
+            menu.classList.remove("is-open-upward");
+            menu.style.maxHeight = "";
+            optionsList.style.maxHeight = "";
+            toggle.setAttribute("aria-expanded", "false");
+        }
+
+        function positionMenu() {
+            const viewportGap = 8;
+            const toggleBounds = toggle.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - toggleBounds.bottom - viewportGap;
+            const spaceAbove = toggleBounds.top - viewportGap;
+            const menuHeight = menu.scrollHeight;
+            const openUpward = spaceBelow < menuHeight && spaceAbove > spaceBelow;
+            const availableHeight = Math.max(0, openUpward ? spaceAbove : spaceBelow);
+            const menuChromeHeight = menu.offsetHeight - optionsList.offsetHeight;
+            const preferredOptionsHeight = parseFloat(
+                window.getComputedStyle(optionsList).maxHeight
+            );
+
+            menu.classList.toggle("is-open-upward", openUpward);
+            menu.style.maxHeight = availableHeight + "px";
+            optionsList.style.maxHeight = Math.max(
+                0,
+                Math.min(preferredOptionsHeight, availableHeight - menuChromeHeight)
+            ) + "px";
+        }
+
+        function openMenu() {
+            menu.hidden = false;
+            toggle.setAttribute("aria-expanded", "true");
+            search.value = "";
+            filterOptions();
+            positionMenu();
+            search.focus();
+        }
+
+        function filterOptions() {
+            const query = search.value.trim().toLowerCase();
+            let visibleCount = 0;
+            options.forEach(function (option) {
+                option.hidden = !option.dataset.searchText.includes(query);
+                if (!option.hidden) visibleCount += 1;
+            });
+            emptyState.hidden = visibleCount > 0;
+        }
+
+        function updateSelection() {
+            const selectedOption = nativeSelect.options[nativeSelect.selectedIndex];
+            selectedLabel.textContent = selectedOption
+                ? selectedOption.textContent.trim()
+                : "Select a department head";
+
+            options.forEach(function (option) {
+                const isSelected = option.dataset.value === nativeSelect.value;
+                option.setAttribute("aria-selected", String(isSelected));
+                option.classList.toggle("is-selected", isSelected);
+            });
+        }
+
+        customPicker.hidden = false;
+        picker.classList.add("is-enhanced");
+        nativeSelect.setAttribute("aria-hidden", "true");
+        nativeSelect.tabIndex = -1;
+        updateSelection();
+
+        toggle.addEventListener("click", function () {
+            if (menu.hidden) {
+                openMenu();
+            } else {
+                closeMenu();
+            }
+        });
+
+        toggle.addEventListener("keydown", function (event) {
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                openMenu();
+            }
+        });
+
+        search.addEventListener("input", filterOptions);
+        search.addEventListener("keydown", function (event) {
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                const firstOption = visibleOptions()[0];
+                if (firstOption) firstOption.focus();
+            } else if (event.key === "Escape") {
+                closeMenu();
+                toggle.focus();
+            }
+        });
+
+        options.forEach(function (option) {
+            option.addEventListener("click", function () {
+                nativeSelect.value = option.dataset.value;
+                nativeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                updateSelection();
+                closeMenu();
+                toggle.focus();
+            });
+
+            option.addEventListener("keydown", function (event) {
+                const availableOptions = visibleOptions();
+                const currentIndex = availableOptions.indexOf(option);
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    const direction = event.key === "ArrowDown" ? 1 : -1;
+                    const nextIndex = (currentIndex + direction + availableOptions.length)
+                        % availableOptions.length;
+                    availableOptions[nextIndex].focus();
+                } else if (event.key === "Escape") {
+                    closeMenu();
+                    toggle.focus();
+                } else if (event.key === "Home") {
+                    event.preventDefault();
+                    availableOptions[0].focus();
+                } else if (event.key === "End") {
+                    event.preventDefault();
+                    availableOptions[availableOptions.length - 1].focus();
+                }
+            });
+        });
+
+        nativeSelect.addEventListener("change", updateSelection);
+        document.addEventListener("click", function (event) {
+            if (!picker.contains(event.target)) closeMenu();
+        });
+        window.addEventListener("resize", function () {
+            if (!menu.hidden) positionMenu();
+        });
+        picker.addEventListener("focusout", function () {
+            setTimeout(function () {
+                if (!picker.contains(document.activeElement)) closeMenu();
+            }, 0);
+        });
+    });
+</script>
+{% endblock %}

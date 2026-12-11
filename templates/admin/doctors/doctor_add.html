@@ -3,6 +3,10 @@
 
 {% block title %}Add Doctor - Curexa Admin{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/doctor_add.css' %}">
+{% endblock %}
+
 {% block page_header %}
 <div class="breadcrumb-above-title">
   <nav aria-label="breadcrumb">
@@ -17,22 +21,27 @@
 {% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        <div class="page-title-section">
-            <h2><i class="fas fa-user-plus me-2"></i>Add New Doctor</h2>
+<div class="doctor-create-page">
+    <header class="doctor-create-heading">
+        <div>
+            <span class="doctor-create-eyebrow">MEDICAL STAFF</span>
+            <h1><i class="fas fa-user-plus" aria-hidden="true"></i> Add a doctor</h1>
+            <p>Create a doctor profile with verified contact and professional details.</p>
         </div>
-    </div>
-</div>
+        <span class="doctor-required-note"><span aria-hidden="true">*</span> Required fields</span>
+    </header>
 
-<div class="row mt-4">
-    <div class="col-lg-8">
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Doctor Information</h5>
+    <div class="doctor-create-grid">
+        <section class="card doctor-create-card doctor-create-main">
+            <div class="doctor-create-card-header">
+                <span class="doctor-create-section-icon"><i class="fas fa-user-md" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Doctor information</h2>
+                    <p>Personal, contact, and professional details</p>
+                </div>
             </div>
             <div class="card-body">
-                <form id="addDoctorForm" method="post" enctype="multipart/form-data">
+                <form id="addDoctorForm" class="doctor-create-form" method="post" enctype="multipart/form-data">
                     {% csrf_token %}
                     <!-- Name -->
                     <div class="row">
@@ -124,7 +133,7 @@
                     <hr>
 
                     <!-- Professional Details -->
-                    <h5 class="mb-3"><i class="fas fa-graduation-cap me-2"></i>Professional Details</h5>
+                    <h3 class="doctor-form-subheading"><i class="fas fa-graduation-cap me-2" aria-hidden="true"></i>Professional details</h3>
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="licenseNumber" class="form-label">Medical License Number <span class="text-danger">*</span></label>
@@ -159,90 +168,75 @@
                         <textarea class="form-control" id="bio" name="bio" rows="3" placeholder="Brief professional background, education, achievements..."></textarea>
                     </div>
 
-                        <input
-        type="file"
-        id="profilePhoto"
-        name="profile_photo"
-        accept="image/*"
-        style="display: none;"
-    >
-
-                    <div class="d-flex justify-content-end mt-4">
-                        <a href="{% url 'doctor-list' %}" class="btn btn-secondary me-2">Cancel</a>
-                        <button type="submit" class="btn btn-primary">Add Doctor</button>
+                    <div class="doctor-create-actions">
+                        <a href="{% url 'doctor-list' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-user-plus me-2" aria-hidden="true"></i>Create doctor
+                        </button>
                     </div>
                 </form>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <!-- Right Panel -->
-    <div class="col-lg-4">
-        <!-- Profile Photo -->
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-image me-2"></i>Profile Photo</h5>
-            </div>
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <img src="{% static 'images/default-doctor.jpg' %}" id="profilePreview" class="rounded-circle" width="150" height="150" alt="Profile Preview">
+        <aside class="doctor-create-sidebar" aria-label="Profile setup">
+            <section class="card doctor-create-card doctor-photo-card">
+                <div class="doctor-create-card-header">
+                    <span class="doctor-create-section-icon"><i class="fas fa-image" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Profile photo</h2>
+                        <p>Help staff recognize this doctor</p>
+                    </div>
                 </div>
-                <div class="mb-3">                    
-                    <button class="btn btn-outline-light" type="button" onclick="document.getElementById('profilePhoto').click()">
-                        <i class="fas fa-upload me-1"></i> Upload Photo
-                    </button>
+                <div class="card-body doctor-photo-body">
+                    <img src="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
+                         id="profilePreview" class="doctor-profile-preview"
+                         alt="Doctor profile preview">
+                    <input type="file" id="profilePhoto" name="profile_photo"
+                           form="addDoctorForm" accept=".jpg,.jpeg,.png,.gif"
+                           class="doctor-photo-input">
+                    <label class="btn btn-outline-primary doctor-photo-upload" for="profilePhoto">
+                        <i class="fas fa-upload me-2" aria-hidden="true"></i>Upload photo
+                    </label>
+                    <small class="doctor-photo-hint">JPG, PNG, or GIF · Max 2 MB</small>
                 </div>
-                <small class="text-muted">JPG, PNG or GIF. Max size 2MB.</small>
-            </div>
-        </div>
+            </section>
 
-        <!-- Doctor ID -->
-        <div class="card medical-border mt-4">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-id-card me-2"></i>Doctor ID</h5>
-            </div>
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <div id="doctorIdDisplay" class="fw-bold fs-5">
+            <section class="card doctor-create-card doctor-id-card">
+                <div class="doctor-create-card-header">
+                        <span class="doctor-create-section-icon"><i class="fas fa-id-card" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Doctor ID</h2>
+                            <p>Generated for this new profile</p>
+                        </div>
+                </div>
+                <div class="card-body">
+                    <div id="doctorIdDisplay" class="doctor-id-display">
                         <span id="doctorId">Generating...</span>
                     </div>
-                    <small class="text-muted">This ID will be assigned to the doctor</small>
+                    <p class="doctor-id-note">The final ID is assigned when the doctor is created.</p>
                 </div>
-            </div>
-        </div>
+            </section>
 
-        <!-- Quick Tips -->
-        <div class="card medical-border mt-4">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Tips</h5>
-            </div>
-            <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item bg-transparent text-light border-light">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Ensure all required fields are filled</small>
-                    </li>
-                    <li class="list-group-item bg-transparent text-light border-light">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Verify contact information accuracy</small>
-                    </li>
-                    <li class="list-group-item bg-transparent text-light border-light">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Upload a professional profile photo</small>
-                    </li>
-                    <li class="list-group-item bg-transparent text-light border-light">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Double-check license information</small>
-                    </li>
-                </ul>
-            </div>
-        </div>
+            <section class="card doctor-create-card doctor-tips-card">
+                <div class="doctor-create-card-header">
+                    <span class="doctor-create-section-icon"><i class="fas fa-lightbulb" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Before you save</h2>
+                        <p>A few checks for a complete profile</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <ul class="doctor-quick-tips">
+                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Complete all required fields</span></li>
+                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Verify the doctor's contact details</span></li>
+                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Use the exact medical license information</span></li>
+                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Add a clear, professional photo</span></li>
+                    </ul>
+                </div>
+            </section>
+        </aside>
     </div>
 </div>
-
-<style>
-    .form-label { font-weight: 500; margin-bottom: 0.5rem; }
-    .card { border: none; box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15); }
-    .card-header { background: rgba(42,107,156,0.2); border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .list-group-item { padding: 0.5rem 0; background: transparent; }
-    .text-danger { color: #e74c3c !important; }
-</style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

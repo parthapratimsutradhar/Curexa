@@ -5,7 +5,7 @@
 {% block title %}Doctor Schedules - Curexa Admin{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/doctor_schedules.css' %}" />
+<link rel="stylesheet" href="{% static 'css/doctor_schedules.css' %}?v=20261209-3" />
 {% endblock %}
 
 
@@ -28,6 +28,7 @@
 {% endblock %}
 
 {% block content %}
+<div class="schedule-page">
 <div class="row">
     <div class="col-12">
         <div class="page-title-section">
@@ -44,175 +45,60 @@
 
 
 
-<!-- Quick Stats Row -->
-<div class="row mt-4">
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card medical-border h-100">
-            <div class="card-body">
-                <div class="row align-items-center">
-                    <div class="col-8">
-                        <h5 class="card-title stats-number">{{todays_appointments}}</h5>
-                        <p class="card-text stats-label">Today's Appointments</p>
-                    </div>
-                    <div class="col-4 text-end">
-                        <i class="fas fa-calendar-day card-icon text-primary"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card medical-border h-100">
-            <div class="card-body">
-                <div class="row align-items-center">
-                    <div class="col-8">
-                        <h5 class="card-title stats-number">{{doctor_on_duty}}</h5>
-                        <p class="card-text stats-label">Doctors On Duty</p>
-                    </div>
-                    <div class="col-4 text-end">
-                        <i class="fas fa-user-md card-icon text-success"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card medical-border h-100">
-            <div class="card-body">
-                <div class="row align-items-center">
-                    <div class="col-8">
-                        <h5 class="card-title stats-number">{{available_time_slots}}</h5>
-                        <p class="card-text stats-label">Available Time Slots</p>
-                    </div>
-                    <div class="col-4 text-end">
-                        <i class="fas fa-clock card-icon text-info"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card medical-border h-100">
-            <div class="card-body">
-                <div class="row align-items-center">
-                    <div class="col-8">
-                        <h5 class="card-title stats-number">{{emergency_cases}}</h5>
-                        <p class="card-text stats-label">Emergency Cases</p>
-                    </div>
-                    <div class="col-4 text-end">
-                        <i class="fas fa-ambulance card-icon text-danger"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Controls Row -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="d-flex">
-            {% if doctor %}
-                <select class="form-select me-2" id="doctorFilter" disabled>
-                    {% for d in doctors %}
-                        <option value="{{ d.id }}" selected>Dr. {{ d.doctor__first_name }} - {{ d.specialization__name }}</option>
-                    {% endfor %}
-                </select>
-            {% else %}
-                <select class="form-select me-2" id="doctorFilter">
-                    <option value="all" selected>All Doctors</option>
-                    {% for doctor in doctors %}
-                        <option value="{{ doctor.id }}">{{ doctor.doctor__first_name }} - {{ doctor.specialization__name }}</option>
-                    {% endfor %}
-                </select>
-            {% endif %}
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="d-flex">
-            <input type="date" class="form-control me-2" id="datePicker" value="{{ selected_date|date:'Y-m-d' }}">
-            <div class="btn-group">
-                <button class="btn btn-outline-light" id="todayBtn">Today</button>
-                <button class="btn btn-outline-light" id="nextDay">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
-                <button class="btn btn-outline-light" id="nextWeek">
-                    Next Week <i class="fas fa-chevron-right ms-1"></i>
-                </button>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="dropdown">
-            <button class="btn btn-outline-light dropdown-toggle w-100" type="button" id="viewTypeDropdown" data-bs-toggle="dropdown">
-                <i class="fas fa-eye me-1"></i> View Type
-            </button>
-            <ul class="dropdown-menu">
-                <li><a class="dropdown-item active" href="#" data-view="daily">Daily</a></li>
-                <li><a class="dropdown-item" href="#" data-view="weekly">Weekly</a></li>
-                <li><a class="dropdown-item" href="#" data-view="monthly">Monthly</a></li>
-            </ul>
-        </div>
-    </div>
-    <div class="col-md-3 text-end">
-        <button type="button" class="btn btn-success" id="newScheduleBtn">
-            <i class="fas fa-plus me-1"></i> New Schedule
+<div class="schedule-toolbar mb-3">
+    <div class="date-navigation">
+        <button type="button" class="btn schedule-icon-btn" id="previousDay" title="Previous day" aria-label="Previous day">
+            <i class="fas fa-chevron-left"></i>
         </button>
-        <div class="btn-group ms-2">
-            <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                <i class="fas fa-download"></i> Export
-            </button>
-            <!-- Import & Export Dropdown -->
-            <ul class="dropdown-menu">
-                <li><a class="dropdown-item export-btn" href="#" data-format="pdf"><i class="fas fa-file-pdf me-2"></i>PDF</a></li>
-                <li><a class="dropdown-item export-btn" href="#" data-format="excel"><i class="fas fa-file-excel me-2"></i>Excel</a></li>
-                <li><a class="dropdown-item export-btn" href="#" data-format="csv"><i class="fas fa-file-csv me-2"></i>CSV</a></li>
-                <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="#" id="importSchedule"><i class="fas fa-file-import me-2"></i>Import</a></li>
-            </ul>
+        <input type="hidden" id="datePicker" value="{{ selected_date|date:'Y-m-d' }}">
+        <button type="button" class="custom-date-button" id="datePickerButton" aria-haspopup="dialog" aria-expanded="false">
+            <span id="datePickerLabel">{{ selected_date|date:"d-m-Y" }}</span>
+            <i class="far fa-calendar-alt"></i>
+        </button>
+        <div class="custom-calendar" id="customCalendar" role="dialog" aria-label="Choose schedule date" hidden>
+            <div class="calendar-header">
+                <button type="button" class="calendar-nav" id="previousMonth" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+                <strong id="calendarMonthLabel"></strong>
+                <button type="button" class="calendar-nav" id="nextMonth" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div class="calendar-weekdays">
+                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+            </div>
+            <div class="calendar-days" id="calendarDays"></div>
         </div>
-        <button class="btn btn-outline-light ms-2" id="printSchedule">
+        <button type="button" class="btn schedule-icon-btn" id="nextDay" title="Next day" aria-label="Next day">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+    <div class="schedule-actions">
+        {% if doctor %}
+            <select class="form-select schedule-doctor-filter" id="doctorFilter" disabled>
+                {% for d in doctors %}
+                    <option value="{{ d.id }}" selected>Dr. {{ d.doctor__first_name }} {{ d.doctor__last_name }}</option>
+                {% endfor %}
+            </select>
+        {% else %}
+            <select class="form-select schedule-department-filter" id="departmentFilter" aria-label="Filter by department">
+                <option value="all" selected>All departments</option>
+                {% for department in departments %}
+                    <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+            </select>
+            <select class="form-select schedule-doctor-filter" id="doctorFilter" aria-label="Filter by doctor">
+                <option value="all" selected>All doctors</option>
+                {% for doctor in doctors %}
+                    <option value="{{ doctor.id }}" data-department-id="{{ doctor.specialization__department__id }}">
+                        Dr. {{ doctor.doctor__first_name }} {{ doctor.doctor__last_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <button type="button" class="btn btn-primary schedule-primary-btn" id="newScheduleBtn">
+            <i class="fas fa-plus me-1"></i> Add availability
+        </button>
+        <button type="button" class="btn schedule-icon-btn" id="printSchedule" title="Print" aria-label="Print schedule">
             <i class="fas fa-print"></i>
         </button>
-    </div>
-</div>
-
-<!-- Filters Row -->
-<div class="row mb-3">
-    <div class="col-12">
-        <div class="card medical-border">
-            <div class="card-body py-2">
-                <div class="row g-2">
-                    <div class="col-md-3">
-                        <select class="form-select form-select-sm" id="departmentFilter">
-                            <option value="">All Departments</option>
-                            {% for department in departments %}
-                                <option value="{{ department.id }}">{{ department.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select class="form-select form-select-sm" id="appointmentTypeFilter">
-                            <option value="">All Appointment Types</option>
-                            {% for type in appointment_types %}
-                                <option value="{{ type.value }}">{{ type.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select class="form-select form-select-sm" id="statusFilter">
-                            <option value="">All Status</option>
-                            {% for status in appointment_status %}
-                                <option value="{{ status.value }}">{{ status.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <input type="text" class="form-control form-control-sm" id="searchPatient" placeholder="Search patient...">
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -220,27 +106,11 @@
     <div class="col-12">
         <div class="card medical-border">
             <div class="card-body">
-                <h4 class="mb-3" id="scheduleDate"></h4>
                 <!-- Schedule View Tabs -->
                 <ul class="nav nav-tabs" id="scheduleTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="daily-tab" data-bs-toggle="tab" data-bs-target="#daily" type="button" role="tab" aria-controls="daily" aria-selected="true">
-                            <i class="fas fa-calendar-day me-1"></i> Daily View
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="weekly-tab" data-bs-toggle="tab" data-bs-target="#weekly" type="button" role="tab" aria-controls="weekly" aria-selected="false">
-                            <i class="fas fa-calendar-week me-1"></i> Weekly View
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="doctors-tab" data-bs-toggle="tab" data-bs-target="#doctors" type="button" role="tab" aria-controls="doctors" aria-selected="false">
-                            <i class="fas fa-user-md me-1"></i> By Doctor
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="grid-tab" data-bs-toggle="tab" data-bs-target="#grid" type="button" role="tab" aria-controls="grid" aria-selected="false">
-                            <i class="fas fa-th me-1"></i> Grid View
+                            <i class="fas fa-calendar-day me-1"></i> Schedule
                         </button>
                     </li>
                 </ul>
@@ -248,6 +118,28 @@
                 <div class="tab-content mt-3" id="scheduleTabContent">
                     <!-- Daily View with Horizontal Scroll for Many Doctors -->
                     <div class="tab-pane fade show active" id="daily" role="tabpanel" aria-labelledby="daily-tab">
+                        <div class="schedule-heading">
+                            <div>
+                                <h4 class="mb-1" id="scheduleDate"></h4>
+                                <span class="schedule-count">Showing {{ doctors|length }} doctor{{ doctors|length|pluralize }}</span>
+                            </div>
+                            <div class="schedule-legend" aria-label="Schedule status legend">
+                                <span><i class="legend-dot available"></i> Available</span>
+                                <span><i class="legend-dot booked"></i> Booked</span>
+                            </div>
+                        </div>
+                        <div class="schedule-grid-toolbar">
+                            <span class="schedule-grid-label">Doctors</span>
+                            <div class="doctor-pagination">
+                                <button type="button" class="btn schedule-icon-btn" id="previousDoctors" aria-label="Previous doctors">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <span id="doctorPageLabel">1-8 of {{ doctors|length }}</span>
+                                <button type="button" class="btn schedule-icon-btn" id="nextDoctors" aria-label="Next doctors">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
                         <div class="table-responsive">
                             <div class="doctor-scroll-container">
                                 <table class="table table-hover" id="dailySchedule">
@@ -256,7 +148,10 @@
                                         <th class="time-column">Time</th>
 
                                         {% for doctor in doctors %}
-                                            <th class="doctor-column">
+                                            <th class="doctor-column"
+                                                data-doctor-index="{{ forloop.counter0 }}"
+                                                data-doctor-id="{{ doctor.id }}"
+                                                data-department-id="{{ doctor.specialization__department__id }}">
                                                 <div class="doctor-header">
                                                     {% if doctor.profile_picture %}
                                                         <img src="{{ doctor.profile_picture.0 }}"
@@ -271,7 +166,7 @@
                                                             Dr. {{ doctor.doctor__first_name }} {{ doctor.doctor__last_name }}
                                                         </div>
                                                         <small class="text-muted">
-                                                            {{ doctor.specialization__name|default:"Department" }}
+                                                            {{ doctor.specialization__department__name|default:"General" }}
                                                         </small>
                                                     </div>
                                                 </div>
@@ -293,7 +188,8 @@
                                                 {% with appt=schedule_lookup|get_item:doctor.id|get_item:time %}
                                                     <td class="schedule-cell"
                                                         data-time="{{ time|time:'H:i' }}"
-                                                        data-doctor="{{ doctor.id }}">
+                                                        data-doctor="{{ doctor.id }}"
+                                                        data-doctor-index="{{ forloop.counter0 }}">
 
                                                         {% if appt %}
                                                             <div class="appointment booked">
@@ -624,7 +520,7 @@
 
 <!-- Availability Slot Modal -->
 <div class="modal fade" id="slotModal" tabindex="-1" aria-labelledby="slotModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="slotForm">
                 <div class="modal-header">
@@ -636,23 +532,69 @@
                     <div class="mb-3">
                         <label class="form-label" for="slotDoctor">Doctor</label>
                         <select class="form-select" id="slotDoctor" required>
+                            <option value="">Choose a doctor</option>
                             {% for doctor in all_doctors %}
-                                <option value="{{ doctor.id }}">Dr. {{ doctor.doctor__first_name }} {{ doctor.doctor__last_name }} - {{ doctor.specialization__name|default:"General" }}</option>
+                                <option value="{{ doctor.id }}">Dr. {{ doctor.doctor__first_name }} {{ doctor.doctor__last_name }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="slotDate">Date</label>
-                        <input type="date" class="form-control" id="slotDate" required>
+                        <label class="form-label" for="slotDateButton">Date</label>
+                        <input type="hidden" id="slotDate" required>
+                        <div class="slot-date-picker">
+                            <button type="button" class="date-picker-button" id="slotDateButton" aria-haspopup="dialog" aria-expanded="false">
+                                <span id="slotDateLabel">Choose a date</span>
+                                <i class="far fa-calendar-alt"></i>
+                            </button>
+                            <div class="custom-calendar slot-date-calendar" id="slotDateCalendar" role="dialog" aria-label="Choose availability date" hidden>
+                                <div class="calendar-header">
+                                    <button type="button" class="calendar-nav" id="slotPreviousMonth" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+                                    <strong id="slotCalendarMonthLabel"></strong>
+                                    <button type="button" class="calendar-nav" id="slotNextMonth" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
+                                </div>
+                                <div class="calendar-weekdays">
+                                    <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+                                </div>
+                                <div class="calendar-days" id="slotCalendarDays"></div>
+                            </div>
+                        </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label" for="slotStart">Start Time</label>
-                            <input type="time" class="form-control" id="slotStart" step="1800" required>
+                            <label class="form-label">Start Time</label>
+                            <input type="hidden" id="slotStart" required>
+                            <div class="time-picker">
+                                <button type="button" class="time-picker-trigger" data-time-picker="slotStart" aria-label="Choose start time" aria-expanded="false">
+                                    <span class="time-picker-value">Select time</span><i class="far fa-clock"></i>
+                                </button>
+                                <div class="time-picker-popover" hidden>
+                                    <div class="time-picker-fields">
+                                        <label>Hour<select class="form-select time-hour"></select></label>
+                                        <span class="time-separator">:</span>
+                                        <label>Minute<select class="form-select time-minute"><option value="00">00</option><option value="30">30</option></select></label>
+                                        <label>Period<select class="form-select time-period"><option value="AM">AM</option><option value="PM">PM</option></select></label>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm time-picker-done">Done</button>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label" for="slotEnd">End Time</label>
-                            <input type="time" class="form-control" id="slotEnd" step="1800" required>
+                            <label class="form-label">End Time</label>
+                            <input type="hidden" id="slotEnd" required>
+                            <div class="time-picker">
+                                <button type="button" class="time-picker-trigger" data-time-picker="slotEnd" aria-label="Choose end time" aria-expanded="false">
+                                    <span class="time-picker-value">Select time</span><i class="far fa-clock"></i>
+                                </button>
+                                <div class="time-picker-popover" hidden>
+                                    <div class="time-picker-fields">
+                                        <label>Hour<select class="form-select time-hour"></select></label>
+                                        <span class="time-separator">:</span>
+                                        <label>Minute<select class="form-select time-minute"><option value="00">00</option><option value="30">30</option></select></label>
+                                        <label>Period<select class="form-select time-period"><option value="AM">AM</option><option value="PM">PM</option></select></label>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm time-picker-done">Done</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="form-check">
@@ -738,12 +680,13 @@ function selectedDoctorId() {
 
 function setScheduleTitle(dateValue) {
   const date = dateValue ? new Date(`${dateValue}T00:00:00`) : new Date();
-  document.getElementById("scheduleDate").textContent = date.toLocaleDateString("en-US", {
+  const title = date.toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric"
   });
+  document.getElementById("scheduleDate").textContent = title;
 }
 
 function normalizeTime(value) {
@@ -754,6 +697,187 @@ function addMinutes(timeValue, minutes) {
   const [hours, mins] = timeValue.split(":").map(Number);
   const date = new Date(2000, 0, 1, hours, mins + minutes);
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function parseDateValue(value) {
+  const [year, month, day] = (value || "").split("-").map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
+}
+
+function formatDateValue(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function formatDateLabel(value) {
+  const date = parseDateValue(value);
+  return [
+    String(date.getDate()).padStart(2, "0"),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    date.getFullYear()
+  ].join("-");
+}
+
+let calendarCursor = parseDateValue(document.getElementById("datePicker").value);
+let slotCalendarCursor = parseDateValue(
+  document.getElementById("slotDate").value || document.getElementById("datePicker").value
+);
+
+function renderCalendarDays(days, monthLabel, cursor, selectedValue) {
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  monthLabel.textContent = cursor.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric"
+  });
+  const firstDay = new Date(year, month, 1);
+  const mondayOffset = (firstDay.getDay() + 6) % 7;
+  const gridStart = new Date(year, month, 1 - mondayOffset);
+  days.innerHTML = "";
+
+  for (let index = 0; index < 42; index += 1) {
+    const date = new Date(gridStart);
+    date.setDate(gridStart.getDate() + index);
+    const value = formatDateValue(date);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "calendar-day";
+    button.textContent = date.getDate();
+    button.dataset.date = value;
+    if (date.getMonth() !== month) button.classList.add("muted");
+    if (value === selectedValue) button.classList.add("selected");
+    days.appendChild(button);
+  }
+}
+
+function renderCustomCalendar() {
+  renderCalendarDays(
+    document.getElementById("calendarDays"),
+    document.getElementById("calendarMonthLabel"),
+    calendarCursor,
+    document.getElementById("datePicker").value
+  );
+}
+
+function renderSlotDateCalendar() {
+  renderCalendarDays(
+    document.getElementById("slotCalendarDays"),
+    document.getElementById("slotCalendarMonthLabel"),
+    slotCalendarCursor,
+    document.getElementById("slotDate").value
+  );
+}
+
+function closeCustomCalendar() {
+  document.getElementById("customCalendar").hidden = true;
+  document.getElementById("datePickerButton").setAttribute("aria-expanded", "false");
+}
+
+function closeSlotDateCalendar() {
+  document.getElementById("slotDateCalendar").hidden = true;
+  document.getElementById("slotDateButton").setAttribute("aria-expanded", "false");
+}
+
+function setSlotDate(value) {
+  document.getElementById("slotDate").value = value;
+  document.getElementById("slotDateLabel").textContent = formatDateLabel(value);
+  slotCalendarCursor = parseDateValue(value);
+  closeSlotDateCalendar();
+  renderSlotDateCalendar();
+}
+
+function setTimePickerValue(inputId, timeValue) {
+  const input = document.getElementById(inputId);
+  const picker = input.nextElementSibling;
+  const [hours24, minutes] = normalizeTime(timeValue || "09:00").split(":").map(Number);
+  const period = hours24 >= 12 ? "PM" : "AM";
+  const hours12 = hours24 % 12 || 12;
+
+  input.value = `${String(hours24).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  picker.querySelector(".time-hour").value = String(hours12);
+  picker.querySelector(".time-minute").value = String(minutes).padStart(2, "0");
+  picker.querySelector(".time-period").value = period;
+  picker.querySelector(".time-picker-value").textContent =
+    `${hours12}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+function updateTimePicker(input) {
+  const picker = input.nextElementSibling;
+  const hour = Number(picker.querySelector(".time-hour").value);
+  const minute = Number(picker.querySelector(".time-minute").value);
+  const period = picker.querySelector(".time-period").value;
+  const hours24 = (hour % 12) + (period === "PM" ? 12 : 0);
+
+  input.value = `${String(hours24).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  picker.querySelector(".time-picker-value").textContent =
+    `${hour}:${String(minute).padStart(2, "0")} ${period}`;
+}
+
+function closeTimePickers(except = null) {
+  document.querySelectorAll(".time-picker-popover").forEach(popover => {
+    if (popover === except) return;
+    popover.hidden = true;
+    popover.parentElement.querySelector(".time-picker-trigger").setAttribute("aria-expanded", "false");
+  });
+}
+
+function setSelectedDate(value) {
+  document.getElementById("datePicker").value = value;
+  document.getElementById("datePickerLabel").textContent = formatDateLabel(value);
+  calendarCursor = parseDateValue(value);
+  closeCustomCalendar();
+  renderCustomCalendar();
+  fetchScheduleData();
+}
+
+let scheduleDoctorPage = 0;
+const doctorPageSize = 8;
+
+function applyDoctorPagination() {
+  const headers = Array.from(document.querySelectorAll("#dailySchedule thead th.doctor-column"));
+  if (!headers.length) return;
+
+  const filteredDoctorId = selectedDoctorId();
+  const departmentFilter = document.getElementById("departmentFilter");
+  const departmentId = departmentFilter ? departmentFilter.value : "all";
+  let visibleHeaders = headers;
+
+  if (filteredDoctorId) {
+    visibleHeaders = visibleHeaders.filter(header => header.dataset.doctorId === filteredDoctorId);
+  }
+  if (departmentId !== "all") {
+    visibleHeaders = visibleHeaders.filter(header => header.dataset.departmentId === departmentId);
+  }
+
+  if (visibleHeaders.length <= doctorPageSize) {
+    scheduleDoctorPage = 0;
+  }
+
+  const start = scheduleDoctorPage * doctorPageSize;
+  const end = start + doctorPageSize;
+  const visibleIndexes = new Set(visibleHeaders.slice(start, end).map(header => header.dataset.doctorIndex));
+
+  headers.forEach(header => {
+    const visible = visibleIndexes.has(header.dataset.doctorIndex);
+    header.style.display = visible ? "" : "none";
+  });
+  document.querySelectorAll("#dailySchedule tbody td.schedule-cell").forEach(cell => {
+    cell.style.display = visibleIndexes.has(cell.dataset.doctorIndex) ? "" : "none";
+  });
+
+  const label = document.getElementById("doctorPageLabel");
+  if (label) {
+    if (!visibleHeaders.length) {
+      label.textContent = "0 doctors";
+    } else {
+      label.textContent = `${start + 1}-${Math.min(end, visibleHeaders.length)} of ${visibleHeaders.length}`;
+    }
+  }
+  document.getElementById("previousDoctors").disabled = start === 0;
+  document.getElementById("nextDoctors").disabled = end >= visibleHeaders.length;
 }
 
 function renderScheduleCells() {
@@ -794,6 +918,7 @@ function renderScheduleCells() {
         <i class="bi bi-plus-circle"></i>
       </button>`;
   });
+  applyDoctorPagination();
 }
 
 async function fetchScheduleData() {
@@ -818,8 +943,12 @@ function openSlotModal({ slot = null, doctor = "", date = "", start = "" } = {})
   document.getElementById("slotId").value = slot?.id || "";
   document.getElementById("slotDoctor").value = slot?.doctor_id || doctor || selectedDoctorId();
   document.getElementById("slotDate").value = slot?.date || date || document.getElementById("datePicker").value;
-  document.getElementById("slotStart").value = normalizeTime(slot?.start_time || start);
-  document.getElementById("slotEnd").value = normalizeTime(slot?.end_time || addMinutes(start || "09:00", 30));
+  document.getElementById("slotDateLabel").textContent =
+    formatDateLabel(document.getElementById("slotDate").value);
+  slotCalendarCursor = parseDateValue(document.getElementById("slotDate").value);
+  renderSlotDateCalendar();
+  setTimePickerValue("slotStart", slot?.start_time || start || "09:00");
+  setTimePickerValue("slotEnd", slot?.end_time || addMinutes(start || "09:00", 30));
   document.getElementById("slotAvailable").checked = slot ? Boolean(slot.is_available) : true;
 
   const booked = Boolean(slot?.has_appointment);
@@ -951,31 +1080,145 @@ document.addEventListener("click", event => {
 
 document.getElementById("slotForm").addEventListener("submit", saveSlot);
 document.getElementById("deleteSlotBtn").addEventListener("click", () => deleteSlot(document.getElementById("slotId").value));
-document.getElementById("doctorFilter").addEventListener("change", fetchScheduleData);
-document.getElementById("datePicker").addEventListener("change", fetchScheduleData);
+document.querySelectorAll(".time-picker").forEach(picker => {
+  const hourSelect = picker.querySelector(".time-hour");
+  for (let hour = 1; hour <= 12; hour += 1) {
+    const option = document.createElement("option");
+    option.value = String(hour);
+    option.textContent = String(hour).padStart(2, "0");
+    hourSelect.appendChild(option);
+  }
+});
+document.addEventListener("click", event => {
+  const trigger = event.target.closest(".time-picker-trigger");
+  if (trigger) {
+    const input = document.getElementById(trigger.dataset.timePicker);
+    const popover = input.nextElementSibling.querySelector(".time-picker-popover");
+    const opening = popover.hidden;
+    closeTimePickers(popover);
+    popover.hidden = !opening;
+    trigger.setAttribute("aria-expanded", String(opening));
+    return;
+  }
+
+  const done = event.target.closest(".time-picker-done");
+  if (done) {
+    const picker = done.closest(".time-picker");
+    picker.querySelector(".time-picker-popover").hidden = true;
+    picker.querySelector(".time-picker-trigger").setAttribute("aria-expanded", "false");
+    return;
+  }
+
+  if (
+    !event.target.closest(".time-picker")
+    && !event.target.closest(".curexa-select-menu")
+  ) {
+    closeTimePickers();
+  }
+});
+document.getElementById("slotModal").addEventListener("change", event => {
+  const picker = event.target.closest(".time-picker");
+  if (!picker || !event.target.matches(".time-hour, .time-minute, .time-period")) return;
+  const input = picker.previousElementSibling;
+  updateTimePicker(input);
+});
+document.getElementById("doctorFilter").addEventListener("change", () => {
+  scheduleDoctorPage = 0;
+  fetchScheduleData();
+});
+const departmentFilter = document.getElementById("departmentFilter");
+if (departmentFilter) {
+  departmentFilter.addEventListener("change", () => {
+    const doctorFilter = document.getElementById("doctorFilter");
+    doctorFilter.value = "all";
+    Array.from(doctorFilter.options).forEach(option => {
+      if (!option.value || option.value === "all") {
+        option.hidden = false;
+        return;
+      }
+      option.hidden = departmentFilter.value !== "all"
+        && option.dataset.departmentId !== departmentFilter.value;
+    });
+    scheduleDoctorPage = 0;
+    applyDoctorPagination();
+  });
+}
 document.getElementById("newScheduleBtn").addEventListener("click", () => openSlotModal());
 document.getElementById("printSchedule").addEventListener("click", () => window.print());
-document.getElementById("todayBtn").addEventListener("click", () => {
-  document.getElementById("datePicker").value = new Date().toISOString().slice(0, 10);
-  fetchScheduleData();
+document.getElementById("datePickerButton").addEventListener("click", () => {
+  const calendar = document.getElementById("customCalendar");
+  const opening = calendar.hidden;
+  calendar.hidden = !opening;
+  document.getElementById("datePickerButton").setAttribute("aria-expanded", String(opening));
+  if (opening) renderCustomCalendar();
+});
+document.getElementById("previousMonth").addEventListener("click", () => {
+  calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
+  renderCustomCalendar();
+});
+document.getElementById("nextMonth").addEventListener("click", () => {
+  calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
+  renderCustomCalendar();
+});
+document.getElementById("calendarDays").addEventListener("click", event => {
+  const day = event.target.closest(".calendar-day");
+  if (day) setSelectedDate(day.dataset.date);
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".date-navigation")) closeCustomCalendar();
+});
+document.getElementById("slotDateButton").addEventListener("click", () => {
+  const calendar = document.getElementById("slotDateCalendar");
+  const opening = calendar.hidden;
+  calendar.hidden = !opening;
+  document.getElementById("slotDateButton").setAttribute("aria-expanded", String(opening));
+  if (opening) renderSlotDateCalendar();
+});
+document.getElementById("slotPreviousMonth").addEventListener("click", () => {
+  slotCalendarCursor = new Date(
+    slotCalendarCursor.getFullYear(),
+    slotCalendarCursor.getMonth() - 1,
+    1
+  );
+  renderSlotDateCalendar();
+});
+document.getElementById("slotNextMonth").addEventListener("click", () => {
+  slotCalendarCursor = new Date(
+    slotCalendarCursor.getFullYear(),
+    slotCalendarCursor.getMonth() + 1,
+    1
+  );
+  renderSlotDateCalendar();
+});
+document.getElementById("slotCalendarDays").addEventListener("click", event => {
+  const day = event.target.closest(".calendar-day");
+  if (day) setSlotDate(day.dataset.date);
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".slot-date-picker")) closeSlotDateCalendar();
+});
+document.getElementById("previousDoctors").addEventListener("click", () => {
+  scheduleDoctorPage = Math.max(0, scheduleDoctorPage - 1);
+  applyDoctorPagination();
+});
+document.getElementById("nextDoctors").addEventListener("click", () => {
+  scheduleDoctorPage += 1;
+  applyDoctorPagination();
 });
 document.getElementById("nextDay").addEventListener("click", () => {
-  const current = new Date(`${document.getElementById("datePicker").value}T00:00:00`);
+  const current = parseDateValue(document.getElementById("datePicker").value);
   current.setDate(current.getDate() + 1);
-  document.getElementById("datePicker").value = current.toISOString().slice(0, 10);
-  fetchScheduleData();
+  setSelectedDate(formatDateValue(current));
 });
-document.getElementById("nextWeek").addEventListener("click", () => {
-  const current = new Date(`${document.getElementById("datePicker").value}T00:00:00`);
-  current.setDate(current.getDate() + 7);
-  document.getElementById("datePicker").value = current.toISOString().slice(0, 10);
-  fetchScheduleData();
+document.getElementById("previousDay").addEventListener("click", () => {
+  const current = parseDateValue(document.getElementById("datePicker").value);
+  current.setDate(current.getDate() - 1);
+  setSelectedDate(formatDateValue(current));
 });
 
 window.adminRefreshData = fetchScheduleData;
 document.addEventListener("DOMContentLoaded", fetchScheduleData);
 </script>
-
-
+ </div>
 
 {% endblock %}

@@ -1,0 +1,174 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}Departments - Curexa Admin{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/department_management.css' %}">
+{% endblock %}
+
+{% block page_header %}
+<div class="breadcrumb-above-title">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'doctor-list' %}">Medical Staff</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Departments</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="department-page">
+    <section class="department-page-heading">
+        <div>
+            <span class="department-eyebrow">MEDICAL STAFF</span>
+            <h1><i class="fas fa-hospital-alt me-2" aria-hidden="true"></i>Department Management</h1>
+            <p>Organize clinical departments and the specializations assigned to each one.</p>
+        </div>
+        <a class="btn btn-success" href="{% url 'department_add' %}">
+            <i class="fas fa-plus me-1" aria-hidden="true"></i> Add Department
+        </a>
+    </section>
+
+    {% if messages %}
+        <div class="department-messages" aria-live="polite">
+            {% for message in messages %}
+                <div class="alert {% if 'error' in message.tags %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <section class="row g-3 mb-4" aria-label="Department summary">
+        <div class="col-sm-6">
+            <div class="department-stat-card">
+                <span class="department-stat-icon text-primary"><i class="fas fa-sitemap" aria-hidden="true"></i></span>
+                <div><strong>{{ department_counts.active }}</strong><span>Active departments</span></div>
+            </div>
+        </div>
+        <div class="col-sm-6">
+            <div class="department-stat-card">
+                <span class="department-stat-icon text-info"><i class="fas fa-stethoscope" aria-hidden="true"></i></span>
+                <div><strong>{{ department_counts.specializations }}</strong><span>Active specializations</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card department-table-card">
+        <div class="card-header">
+            <div>
+                <h2><i class="fas fa-list me-2" aria-hidden="true"></i>Departments</h2>
+                <p>Deleted departments are hidden from active workflows; linked records are preserved.</p>
+            </div>
+            <span class="department-result-count">{{ departments.paginator.count }} results</span>
+        </div>
+
+        <div class="card-body">
+            <form method="get" class="department-filters" role="search">
+                <label class="visually-hidden" for="department-search">Search departments</label>
+                <div class="department-search">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input id="department-search" name="q" type="search" class="form-control"
+                           value="{{ query }}" placeholder="Search name or description">
+                </div>
+                <button class="btn btn-primary" type="submit">
+                    <i class="fas fa-search me-1" aria-hidden="true"></i> Search
+                </button>
+                {% if query %}
+                    <a class="btn btn-outline-secondary" href="{% url 'department_list' %}">Reset</a>
+                {% endif %}
+            </form>
+
+            <div class="table-responsive">
+                <table class="table align-middle department-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Department</th>
+                            <th scope="col">Department head</th>
+                            <th scope="col">Specializations</th>
+                            <th scope="col">Last updated</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for department in departments %}
+                            <tr>
+                                <td>
+                                    <div class="department-name">{{ department.name }}</div>
+                                    <div class="department-description">
+                                        {{ department.description|default:"No description provided."|truncatechars:100 }}
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if department.head %}
+                                        {{ department.head.doctor.get_full_name }}
+                                    {% else %}
+                                        <span class="text-muted">Not assigned</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ department.active_specialization_count }}</td>
+                                <td>{{ department.updated_at|date:"M j, Y" }}</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       href="{% url 'department_edit' department.pk %}"
+                                       aria-label="Edit {{ department.name }}" title="Edit department">
+                                        <i class="fas fa-edit" aria-hidden="true"></i>
+                                    </a>
+                                    <form method="post" action="{% url 'department_delete' department.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                type="submit"
+                                                aria-label="Delete {{ department.name }}"
+                                                title="Delete department">
+                                            <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">
+                                    <div class="department-empty-state">
+                                        <i class="fas fa-sitemap" aria-hidden="true"></i>
+                                        <h3>No departments found</h3>
+                                        <p>Try changing the search or status filter, or create a department.</p>
+                                        <a class="btn btn-primary" href="{% url 'department_add' %}">Add Department</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if departments.has_other_pages %}
+                <nav aria-label="Department pages">
+                    <ul class="pagination justify-content-end mb-0">
+                        {% if departments.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query|urlencode }}&amp;page={{ departments.previous_page_number }}">Previous</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Page {{ departments.number }} of {{ departments.paginator.num_pages }}</span>
+                        </li>
+                        {% if departments.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query|urlencode }}&amp;page={{ departments.next_page_number }}">Next</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

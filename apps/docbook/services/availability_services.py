@@ -25,6 +25,15 @@ def today_active_doctors_count():
     return Availability.objects.filter(
         is_available=True,
         is_active=True,
+        is_leave=False,
+        date=timezone.localdate()
+    ).values('doctor').distinct().count()
+
+
+def today_on_leave_doctors_count():
+    return Availability.objects.filter(
+        is_active=True,
+        is_leave=True,
         date=timezone.localdate()
     ).values('doctor').distinct().count()
 

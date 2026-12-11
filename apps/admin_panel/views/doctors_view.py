@@ -12,6 +12,7 @@ class DoctorListView(View):
         specializations= specialization_services.get_all_specializations()
         total_doctors=doctor_services.total_doctors_count()
         active_doctors=availability_services.today_active_doctors_count()
+        on_leave_doctors=availability_services.today_on_leave_doctors_count()
         specialized_doctors=doctor_services.specialized_doctors_count()
 
         context = {
@@ -19,7 +20,7 @@ class DoctorListView(View):
             "total_doctors": total_doctors,
             "specialized_doctors": specialized_doctors,
             "active_doctors": active_doctors,
-            "inactive_doctors_today": total_doctors - active_doctors,
+            "on_leave_doctors": on_leave_doctors,
         }
 
         return render(request, "admin/doctors/doctors_list.html", context)

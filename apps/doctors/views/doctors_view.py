@@ -54,6 +54,11 @@ from django.utils.timezone import localdate
 def doctor_list_api(request):
     date = request.GET.get("date")
     doctor_id = request.GET.get("doctor_id")
+    try:
+        per_page = int(request.GET.get("limit", 8))
+    except (TypeError, ValueError):
+        per_page = 8
+    per_page = max(1, min(per_page, 200))
 
     qs = doctor_services.doctor_queryset(
         date=date,
@@ -77,9 +82,14 @@ def doctor_list_api(request):
     if doctor_status == "active":
         qs = qs.filter(is_available_today=True)
     elif doctor_status == "on_leave":
-        qs = qs.filter(is_available_today=False)
+        qs = qs.filter(is_on_leave_today=True)
+    elif doctor_status == "not_scheduled":
+        qs = qs.filter(
+            is_available_today=False,
+            is_on_leave_today=False,
+        )
 
-    paginator = Paginator(qs, 8)
+    paginator = Paginator(qs, per_page)
     page_obj = paginator.get_page(request.GET.get("page", 1))
 
     return JsonResponse({
@@ -89,4 +99,6 @@ def doctor_list_api(request):
         "pages": paginator.num_pages,
         "has_next": page_obj.has_next(),
         "has_prev": page_obj.has_previous(),
+        "limit": per_page,
+        "total": paginator.count,
     })

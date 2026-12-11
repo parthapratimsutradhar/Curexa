@@ -62,7 +62,16 @@ def doctor_queryset(date=None, doctor_id=None):
                 doctor=OuterRef("pk"),
                 date=selected_date,
                 is_active=True,
+                is_available=True,
                 is_leave=False,
+            )
+        ),
+        is_on_leave_today=Exists(
+            Availability.objects.filter(
+                doctor=OuterRef("pk"),
+                date=selected_date,
+                is_active=True,
+                is_leave=True,
             )
         ),
         appointment_today=appointment_services.todays_appointments_count_by_doctor_ref(
@@ -117,6 +126,7 @@ def doctor_list_data(qs):
             "age": util_services.age_from_dob(obj.dob),
 
             "is_available": obj.is_available_today,
+            "is_on_leave": obj.is_on_leave_today,
             "appointment_count": obj.appointment_today or 0,
             "active_appointment_count": obj.active_appointment_today or 0,
 
@@ -159,7 +169,9 @@ def get_all_doctors():
         'doctor__middle_name',
         'doctor__last_name',
         'profile_picture',
-        'specialization__name'
+        'specialization__name',
+        'specialization__department__id',
+        'specialization__department__name'
     )
 
 def get_doctor_details(doctor):

@@ -19,6 +19,10 @@ urlpatterns = [
     path("admin/doctors/<int:pk>/delete/", views.DoctorDeleteView.as_view(), name="doctor_delete"),
     path("admin/doctors/schedules/", views.DoctorsSchedulesView.as_view(), name="doctors_schedules"),
     path("admin/doctors/<int:pk>/schedules/", views.DoctorSchedulesView.as_view(), name="doctor_schedules"),
+    path("admin/departments/", views.DepartmentListView.as_view(), name="department_list"),
+    path("admin/departments/add/", views.DepartmentCreateView.as_view(), name="department_add"),
+    path("admin/departments/<int:pk>/edit/", views.DepartmentUpdateView.as_view(), name="department_edit"),
+    path("admin/departments/<int:pk>/delete/", views.DepartmentDeleteView.as_view(), name="department_delete"),
     
     # Patients
     path("admin/patients/", views.PatientListView.as_view(), name="patient_list"),
