@@ -39,9 +39,9 @@ class MedicineDetailsView(View):
 
 
 class MedicinePagination(PageNumberPagination):
-    page_size = 9
+    page_size = 10
     page_size_query_param = "page_size"
-    max_page_size = 50
+    max_page_size = 200
     page_query_param = "page"
 
 
@@ -136,9 +136,5 @@ class MedicineListAPIView(ListAPIView):
                 )
             elif status == "OUT_OF_STOCK":
                 queryset = queryset.filter(inventory__quantity__lte=0)
-
-        for obj in queryset:
-            print(obj)
-
 
         return queryset

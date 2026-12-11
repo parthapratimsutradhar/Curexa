@@ -62,6 +62,7 @@ def doctor_list_api(request):
 
     search = request.GET.get("search", "").strip()
     specialization = request.GET.get("specialization", "")
+    doctor_status = request.GET.get("status", "")
 
     if search:
         qs = qs.filter(
@@ -72,6 +73,11 @@ def doctor_list_api(request):
 
     if specialization:
         qs = qs.filter(specialization__name=specialization)
+
+    if doctor_status == "active":
+        qs = qs.filter(is_available_today=True)
+    elif doctor_status == "on_leave":
+        qs = qs.filter(is_available_today=False)
 
     paginator = Paginator(qs, 8)
     page_obj = paginator.get_page(request.GET.get("page", 1))

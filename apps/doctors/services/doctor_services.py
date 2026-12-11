@@ -1,18 +1,21 @@
 from apps.doctors.models.doctorprofile_model import DoctorProfile
 from apps.doctors.models.qualification_model import Qualification
-from apps.docbook.services import appointment_services
+from apps.docbook.services import appointment_services, availability_services
 from django.db.models import Exists, OuterRef, Prefetch
 from apps.docbook.models.availability_model import Availability
+from apps.docbook.models.appointment_model import Appointment
 from django.utils.timezone import localdate
 from django.shortcuts import get_object_or_404
 from apps.core.services import util_services
 from django.utils.dateparse import parse_date
 from apps.core.utilities.cloudinary_utils import cloudinary_upload_files
 from apps.core.constants.default_values import Role
+from apps.accounts.models.users_model import User
 
 
 def get_doctor_by_id(pk):
     return get_object_or_404(DoctorProfile, id=pk)
+
 
 def doctor_queryset(date=None, doctor_id=None):
     selected_date = parse_date(date) if date else localdate()
@@ -38,14 +41,18 @@ def doctor_queryset(date=None, doctor_id=None):
                 is_active=True,
                 is_available=True,
                 is_leave=False,
-            ).select_related(
-                "fk_availability_appointment_availability_id"
+            ).annotate(
+                slot_has_appointment=Exists(
+                    Appointment.objects.filter(
+                        availability=OuterRef("pk"),
+                        is_active=True,
+                    )
+                )
             ).only(
                 "id",
                 "start_time",
                 "end_time",
                 "is_available",
-                "fk_availability_appointment_availability_id",
             ),
             to_attr="selected_date_slots",
         )
@@ -82,17 +89,13 @@ def doctor_list_data(qs):
         slots = []
         for slot in getattr(obj, "selected_date_slots", []):
             # ✅ SAFE access for reverse relation
-            appointment = getattr(
-                slot,
-                "fk_availability_appointment_availability_id",
-                None
-            )
+            appointment = getattr(slot, "slot_has_appointment", False)
 
             slots.append({
                 "availability_id": slot.id,
                 "start_time": slot.start_time,
                 "end_time": slot.end_time,
-                "is_available": slot.is_available and appointment is None
+                "is_available": slot.is_available and not appointment
             })
 
         result.append({
@@ -160,6 +163,19 @@ def get_all_doctors():
     )
 
 def get_doctor_details(doctor):
+    if isinstance(doctor, DoctorProfile):
+        doctor_profile_obj = doctor
+        profile_id = doctor.id
+    elif isinstance(doctor, User):
+        doctor_profile_obj = DoctorProfile.objects.filter(doctor=doctor).first()
+        profile_id = doctor_profile_obj.id if doctor_profile_obj else None
+    else:
+        doctor_profile_obj = DoctorProfile.objects.filter(id=doctor).first()
+        profile_id = doctor
+
+    if not doctor_profile_obj:
+        return None
+
     data = (
         DoctorProfile.objects
         .select_related(
@@ -167,7 +183,7 @@ def get_doctor_details(doctor):
             "specialization",
             "specialization__department"
         )
-        .filter(doctor=doctor.doctor.id)
+        .filter(id=doctor_profile_obj.id)
         .values(
             "id",
             "doctor__public_id",
@@ -220,8 +236,8 @@ def get_doctor_details(doctor):
         "license_expiry": data["license_expiry"],
         "consultation_fee": data["consultation_fee"],
         "dob": data["dob"],
-        "age":util_services.age_from_dob(data["dob"]),
-        "is_available_today": not appointment_services.is_doctor_on_leave(doctor, localdate()),
+        "age": util_services.age_from_dob(data["dob"]),
+        "is_available_today": not availability_services.is_doctor_on_leave(doctor_profile_obj, localdate()),
         "pin_code": data["pin_code"],
         "state": data["state"],
         "city": data["city"],

@@ -62,12 +62,15 @@ def ensure_user_profile(user):
 
 
 def delete_doctor(doctor_profile_id: int):
-    updated = User.objects.filter(
-        fk_doctor_doctor_profile_user_id__id=doctor_profile_id,
-        role=Role.DOCTOR.value
-    ).update(is_active=False)
-
-    if not updated:
+    try:
+        doctor_profile = DoctorProfile.objects.select_related("doctor").get(
+            id=doctor_profile_id,
+            doctor__role=Role.DOCTOR.value
+        )
+        doctor_profile.doctor.is_active = False
+        doctor_profile.doctor.save(update_fields=["is_active"])
+        return doctor_profile
+    except DoctorProfile.DoesNotExist:
         raise Http404("Doctor not found")
 
     

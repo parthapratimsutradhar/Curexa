@@ -11,7 +11,9 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
         max_length=35,
         unique=True,
         editable=False,
-        db_index=True
+        db_index=True,
+        null=True,
+        blank=True
     )
 
     email = models.EmailField(unique=True)

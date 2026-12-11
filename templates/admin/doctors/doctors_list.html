@@ -425,6 +425,7 @@ document.getElementById("confirmDeleteBtn").addEventListener("click", function (
 
 // ─── Initial load ────────────────────────────────────────────────────────────
 
+window.adminRefreshData = fetchDoctors;
 document.addEventListener("DOMContentLoaded", fetchDoctors);
 </script>
 {% endblock %}

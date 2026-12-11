@@ -12,5 +12,5 @@ class Cart(BaseModel):
         db_table = 'carts'
 
     def __str__(self):
-        return f"{self.id} | User: {self.owner.get_full_name()}"
+        return f"{self.id} | User: {self.owner.patient.get_full_name() if hasattr(self.owner, 'patient') else self.owner}"
 

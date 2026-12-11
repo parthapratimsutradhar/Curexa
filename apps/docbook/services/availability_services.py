@@ -1,6 +1,8 @@
 from apps.docbook.models.availability_model import Availability
 from django.utils import timezone
 from datetime import timedelta
+from apps.docbook.models.appointment_model import Appointment
+from django.db.models import Exists, OuterRef
 
 
 def check_doctor_availability(doctor, date, start_time):
@@ -143,3 +145,83 @@ def is_doctor_on_leave(doctor, date):
         date=date,
         is_leave=True
     ).exists()
+
+
+def get_availability_slots(*, doctor_id=None, date=None):
+    qs = Availability.objects.select_related(
+        "doctor",
+        "doctor__doctor",
+        "doctor__specialization",
+    ).filter(is_active=True).annotate(
+        has_appointment=Exists(
+            Appointment.objects.filter(
+                availability=OuterRef("pk"),
+                is_active=True,
+            )
+        )
+    )
+
+    if doctor_id:
+        qs = qs.filter(doctor_id=doctor_id)
+    if date:
+        qs = qs.filter(date=date)
+
+    return qs.order_by("date", "start_time")
+
+
+def availability_display_data(slots):
+    data = []
+    for slot in slots:
+        data.append({
+            "id": slot.id,
+            "doctor_id": slot.doctor_id,
+            "doctor_name": slot.doctor.doctor.get_full_name(),
+            "specialization": slot.doctor.specialization.name if slot.doctor.specialization else "",
+            "date": slot.date.isoformat(),
+            "start_time": slot.start_time.strftime("%H:%M") if slot.start_time else "",
+            "end_time": slot.end_time.strftime("%H:%M") if slot.end_time else "",
+            "is_available": slot.is_available,
+            "is_leave": slot.is_leave,
+            "has_appointment": getattr(slot, "has_appointment", False),
+        })
+    return data
+
+
+@transaction.atomic
+def update_availability_slot(*, availability_id, date, start_time, end_time, is_available=True):
+    slot = Availability.objects.select_for_update().get(id=availability_id, is_active=True)
+
+    if getattr(slot, "has_appointment", False) or Appointment.objects.filter(availability=slot, is_active=True).exists():
+        raise ValidationError("Booked slots cannot be edited. Cancel the appointment first.")
+
+    overlap_exists = Availability.objects.filter(
+        doctor=slot.doctor,
+        date=date,
+        start_time__lt=end_time,
+        end_time__gt=start_time,
+        is_active=True,
+        is_leave=False,
+    ).exclude(id=slot.id).exists()
+
+    if overlap_exists:
+        raise ValidationError("Availability overlaps with an existing slot.")
+
+    slot.date = date
+    slot.start_time = start_time
+    slot.end_time = end_time
+    slot.is_available = is_available
+    slot.is_leave = False
+    slot.save(update_fields=["date", "start_time", "end_time", "is_available", "is_leave", "updated_at"])
+    return slot
+
+
+@transaction.atomic
+def delete_availability_slot(availability_id):
+    slot = Availability.objects.select_for_update().get(id=availability_id, is_active=True)
+
+    if Appointment.objects.filter(availability=slot, is_active=True).exists():
+        raise ValidationError("Booked slots cannot be deleted. Cancel the appointment first.")
+
+    slot.is_active = False
+    slot.save(update_fields=["is_active", "updated_at"])
+    return slot

@@ -27,12 +27,16 @@ def razorpay_webhook(request):
     if event == "payment.captured":
         razorpay_order_id = data["payload"]["payment"]["entity"]["order_id"]
 
-        payment = Payment.objects.get(transaction_id=razorpay_order_id)
-        payment.status = PaymentStatus.SUCCESS.value
-        payment.save()
+        try:
+            payment = Payment.objects.get(transaction_id=razorpay_order_id)
+            payment.status = PaymentStatus.SUCCESS.value
+            payment.save()
 
-        invoice = payment.invoice
-        invoice.is_paid = True
-        invoice.save()
+            invoice = payment.invoice
+            if invoice:
+                invoice.is_paid = True
+                invoice.save()
+        except Payment.DoesNotExist:
+            return JsonResponse({"error": "Payment not found"}, status=404)
 
     return JsonResponse({"status": "ok"})

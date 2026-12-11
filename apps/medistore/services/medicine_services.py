@@ -3,10 +3,12 @@ from django.db.models import Count
 from apps.core.constants.default_values import AGE_GROUP, DosageForm
 from apps.core.services.util_services import enum_name
 from django.shortcuts import get_object_or_404
-from django.db.models import F, Case, When, Value,CharField
+from django.http import Http404
+from django.db.models import F, Case, When, Value, CharField
 
 def get_all_medicines():
     return Medicine.objects.all()
+
 
 def add_new_medicine(
     *,
@@ -98,7 +100,7 @@ def get_medicine_details_id(medicine_id):
     )
     medicine = medicine_qs.first()
     if not medicine:
-        raise None
+        raise Http404("Medicine not found")
      # Calculate discount % safely
     if medicine.original_price and medicine.original_price > medicine.retail_price:
         medicine.discount = round(
@@ -106,8 +108,8 @@ def get_medicine_details_id(medicine_id):
         )
     else:
         medicine.discount = 0
-    medicine.dosage_form=enum_name(DosageForm, medicine.dosage_form).capitalize()
-    medicine.age_group=enum_name(AGE_GROUP, medicine.age_group).capitalize()
+    medicine.dosage_form = (enum_name(DosageForm, medicine.dosage_form) or "").capitalize()
+    medicine.age_group = (enum_name(AGE_GROUP, medicine.age_group) or "").capitalize()
     return medicine
 
 def get_medicine(medicine_id):

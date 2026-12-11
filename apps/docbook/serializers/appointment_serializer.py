@@ -50,7 +50,7 @@ class AppointmentCreateSerializer(serializers.ModelSerializer):
                     {"availability": "This slot is not available."}
                 )
 
-            if hasattr(availability, 'appointment'):
+            if Appointment.objects.filter(availability=availability, is_active=True).exists():
                 raise serializers.ValidationError(
                     {"availability": "This slot is already booked."}
                 )

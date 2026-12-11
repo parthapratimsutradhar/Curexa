@@ -394,6 +394,7 @@ els.next.addEventListener('click',()=>{state.page=Math.min(state.totalPages,stat
 els.exportCsv.addEventListener('click',exportCSV);
 
 // Initial fetch
+window.adminRefreshData = fetchMedicines;
 document.addEventListener('DOMContentLoaded', () => {
   fetchMedicines();
 });

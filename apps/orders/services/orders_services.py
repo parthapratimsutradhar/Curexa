@@ -29,7 +29,7 @@ def bulk_create_order_items(order, items):
             order=order,
             medicine_id=item["medicine_id"],
             quantity=item["quantity"],
-            price=Decimal(item["retail_price"])
+            unit_price=Decimal(item["retail_price"])
         ))
     
     # Bulk create all items in one query
@@ -38,7 +38,7 @@ def bulk_create_order_items(order, items):
     
     
 from django.db import transaction
-from apps.orders.services import create_invoice
+from apps.orders.services.invoice_services import create_invoice
 from apps.orders.services.payment_service import create_razorpay_order
 
 

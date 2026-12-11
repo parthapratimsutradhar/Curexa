@@ -10,14 +10,17 @@ from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 def auth_required(login_url="/login/"):
     """
     Restrict access to logged-in users.
-    Example:
-        @auth_required(login_url="/custom_login/")
+    Supports session authentication and JWT cookie authentication.
     """
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
-            if not request.user.is_authenticated:
-                return redirect(login_url)
+            if not getattr(request.user, "is_authenticated", False):
+                jwt_user = get_user_from_jwt(request)
+                if jwt_user:
+                    request.user = jwt_user
+                else:
+                    return redirect(login_url)
             return view_func(request, *args, **kwargs)
         return _wrapped_view
     return _adapt_decorator(decorator)
@@ -27,13 +30,16 @@ def anonymous_required(redirect_url="/"):
     """    
     Restrict access to non-logged-in users.
     If a logged-in user tries to access the view, redirect them.    
-    Example:
-        @anonymous_required(redirect_url="/dashboard/")
     """
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
-            if request.user.is_authenticated:
+            if not getattr(request.user, "is_authenticated", False):
+                jwt_user = get_user_from_jwt(request)
+                if jwt_user:
+                    request.user = jwt_user
+
+            if getattr(request.user, "is_authenticated", False):
                 return redirect(redirect_url)
             return view_func(request, *args, **kwargs)
         return _wrapped_view
@@ -43,13 +49,15 @@ def anonymous_required(redirect_url="/"):
 def role_required(*allowed_roles):
     """
     Restrict access based on user role(s).
-    Example:
-        @role_required(Role.ADMIN)
-        @role_required(Role.DOCTOR, Role.ADMIN)
     """
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
+            if not getattr(request.user, "is_authenticated", False):
+                jwt_user = get_user_from_jwt(request)
+                if jwt_user:
+                    request.user = jwt_user
+
             user_role = getattr(request.user, "role", None)
 
             if user_role in [r.value for r in allowed_roles]:
@@ -73,10 +81,6 @@ def _adapt_decorator(decorator_func):
 
 
 # Specific role-based decorators
-# Examples:
-    # @patient_required(login_url="/custom_login/")
-    # @doctor_required(login_url="/custom_login/")
-    # @admin_required(login_url="/custom_login/")    
 
 def patient_required(view_or_func=None, *, login_url="/login/"):
     decorator = role_required(Role.PATIENT)
@@ -92,7 +96,7 @@ def doctor_required(view_or_func=None, *, login_url="/login/"):
     return lambda view: auth_required(login_url=login_url)(decorator(view))
 
 
-def admin_required(view_or_func=None, *, login_url="admin/login/"):
+def admin_required(view_or_func=None, *, login_url="/admin/login/"):
     decorator = role_required(Role.ADMIN)
     if view_or_func:
         return auth_required(login_url=login_url)(decorator(view_or_func))

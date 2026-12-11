@@ -660,6 +660,16 @@
             <span id="currentDateTime" style="font-size: 0.85rem"></span>
           </div>
 
+          <button
+            class="btn btn-outline-light me-2"
+            id="adminRefreshButton"
+            type="button"
+            title="Refresh current data"
+            aria-label="Refresh current data"
+          >
+            <i class="fas fa-sync-alt"></i>
+          </button>
+
           <!-- Notifications -->
 
           <!-- User Profile & Theme Toggle -->
@@ -810,7 +820,7 @@
             <a href="{% url 'patient_add' %}"
               ><i class="fas fa-user-plus me-2"></i>Add Patient</a
             >
-            <a href="{% url 'patient_medical_records' 8 %}"
+            <a href="{% url 'appointment_history' %}"
               ><i class="fas fa-file-medical me-2"></i>Medical Records</a
             >
           </div>
@@ -955,6 +965,20 @@
             }
           }
         });
+      });
+
+      document.getElementById("adminRefreshButton")?.addEventListener("click", async function () {
+        const icon = this.querySelector("i");
+        icon?.classList.add("fa-spin");
+        try {
+          if (typeof window.adminRefreshData === "function") {
+            await window.adminRefreshData();
+          } else {
+            window.location.reload();
+          }
+        } finally {
+          icon?.classList.remove("fa-spin");
+        }
       });
     </script>
   </body>

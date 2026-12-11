@@ -16,7 +16,12 @@
     <ol class="breadcrumb mb-0">
       <li class="breadcrumb-item"> <a href="{% url 'admin_dashboard' %}">Dashboard</a> </li>
       <li class="breadcrumb-item"> <a href="{% url 'doctor-list' %}" >Doctors </a> </li>
-      <li class="breadcrumb-item active" aria-current="page">Schedules</li>
+      {% if doctor %}
+        <li class="breadcrumb-item"><a href="{% url 'doctor_detail' doctor.id %}">Dr. {{ doctor.doctor.get_full_name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Schedules</li>
+      {% else %}
+        <li class="breadcrumb-item active" aria-current="page">Schedules</li>
+      {% endif %}
     </ol>
   </nav>
 </div>
@@ -26,8 +31,13 @@
 <div class="row">
     <div class="col-12">
         <div class="page-title-section">
-            <h2><i class="fas fa-calendar-alt me-2"></i>Doctor Schedules</h2>
-            <p class="text-muted mb-0">Manage and view doctor appointments and availability</p>
+            {% if doctor %}
+                <h2><i class="fas fa-calendar-alt me-2"></i>Dr. {{ doctor.doctor.get_full_name }}'s Schedule</h2>
+                <p class="text-muted mb-0">{{ doctor.specialization.name|default:"General" }} — Manage appointments and availability</p>
+            {% else %}
+                <h2><i class="fas fa-calendar-alt me-2"></i>Doctor Schedules</h2>
+                <p class="text-muted mb-0">Manage and view doctor appointments and availability</p>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -102,17 +112,25 @@
 <div class="row mb-4">
     <div class="col-md-3">
         <div class="d-flex">
-            <select class="form-select me-2" id="doctorFilter">
-                <option value="all" selected>All Doctors</option>
-                {% for doctor in doctors %}
-                    <option value="{{ doctor.id }}">{{ doctor.doctor__first_name }} - {{ doctor.specialization__name }}</option>
-                {% endfor %}
-            </select>
+            {% if doctor %}
+                <select class="form-select me-2" id="doctorFilter" disabled>
+                    {% for d in doctors %}
+                        <option value="{{ d.id }}" selected>Dr. {{ d.doctor__first_name }} - {{ d.specialization__name }}</option>
+                    {% endfor %}
+                </select>
+            {% else %}
+                <select class="form-select me-2" id="doctorFilter">
+                    <option value="all" selected>All Doctors</option>
+                    {% for doctor in doctors %}
+                        <option value="{{ doctor.id }}">{{ doctor.doctor__first_name }} - {{ doctor.specialization__name }}</option>
+                    {% endfor %}
+                </select>
+            {% endif %}
         </div>
     </div>
     <div class="col-md-4">
         <div class="d-flex">
-            <input type="date" class="form-control me-2" id="datePicker" value="2024-01-21">
+            <input type="date" class="form-control me-2" id="datePicker" value="{{ selected_date|date:'Y-m-d' }}">
             <div class="btn-group">
                 <button class="btn btn-outline-light" id="todayBtn">Today</button>
                 <button class="btn btn-outline-light" id="nextDay">
@@ -137,9 +155,9 @@
         </div>
     </div>
     <div class="col-md-3 text-end">
-        <a href="#" class="btn btn-success" id="newScheduleBtn">
+        <button type="button" class="btn btn-success" id="newScheduleBtn">
             <i class="fas fa-plus me-1"></i> New Schedule
-        </a>
+        </button>
         <div class="btn-group ms-2">
             <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
                 <i class="fas fa-download"></i> Export
@@ -241,7 +259,7 @@
                                             <th class="doctor-column">
                                                 <div class="doctor-header">
                                                     {% if doctor.profile_picture %}
-                                                        <img src="{{ doctor.profile_picture }}"
+                                                        <img src="{{ doctor.profile_picture.0 }}"
                                                             class="rounded-circle me-2" width="24" height="24">
                                                     {% else %}
                                                         <img src="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
@@ -274,20 +292,14 @@
                                             {% for doctor in doctors %}
                                                 {% with appt=schedule_lookup|get_item:doctor.id|get_item:time %}
                                                     <td class="schedule-cell"
-                                                        data-time="{{ time }}"
+                                                        data-time="{{ time|time:'H:i' }}"
                                                         data-doctor="{{ doctor.id }}">
 
                                                         {% if appt %}
                                                             <div class="appointment booked">
                                                                 <small class="d-block">{{ appt.patient_name }}</small>
 
-                                                                <small class="badge badge-sm type-badge">
-                                                                    {% for t in appointment_types %}
-                                                                        {% if t.value == appt.appt_type %}
-                                                                            {{ t.name }}
-                                                                        {% endif %}
-                                                                    {% endfor %}
-                                                                </small>
+                                                                <small class="badge badge-sm type-badge">{{ appt.appt_type|title }}</small>
                                                             </div>
                                                         {% else %}
                                                             <div class="appointment available">
@@ -313,7 +325,7 @@
                                 <span class="badge bg-info me-2"><i class="fas fa-square"></i> Follow-up</span>
                             </div>
                             <div class="text-muted">
-                                Showing 6 doctors for Jan 21, 2024
+                                Showing {{ doctors|length }} doctors for {{ selected_date|date:"M d, Y" }}
                             </div>
                         </div>
                     </div>
@@ -453,16 +465,20 @@
                     <div class="tab-pane fade" id="doctors" role="tabpanel" aria-labelledby="doctors-tab">
                         <div class="row" id="doctorCardsContainer">
                             {% for item in doctors_today %}
-                                <div class="col-lg-4 col-md-6 mb-4 doctor-card" data-department="{{ item.doctor.department.slug }}">
+                                <div class="col-lg-4 col-md-6 mb-4 doctor-card" data-department="{{ item.doctor.specialization.department.name|default:'' }}">
                                     <div class="card medical-border h-100">
 
                                         <!-- HEADER -->
                                         <div class="card-header">
                                             <div class="d-flex align-items-center">
-                                                <img src="{{ item.doctor.avatar.url }}" alt="Dr. {{ item.doctor.full_name }}" class="rounded-circle me-2" width="40" height="40">
+                                                {% if item.doctor.profile_picture %}
+                                                    <img src="{{ item.doctor.profile_picture.0 }}" alt="Dr. {{ item.doctor.doctor.get_full_name }}" class="rounded-circle me-2" width="40" height="40">
+                                                {% else %}
+                                                    <img src="{% static 'images/doctor_profiles/default-doctor.jpg' %}" alt="Doctor" class="rounded-circle me-2" width="40" height="40">
+                                                {% endif %}
                                                 <div>
-                                                    <h5 class="card-title mb-0">Dr. {{ item.doctor.full_name }}</h5>
-                                                    <small class="text-muted">{{ item.doctor.department.name }}</small>
+                                                    <h5 class="card-title mb-0">Dr. {{ item.doctor.doctor.get_full_name }}</h5>
+                                                    <small class="text-muted">{{ item.doctor.specialization.name|default:"General" }}</small>
                                                 </div>
                                                 <div class="ms-auto">
                                                     <span class="badge bg-{{ item.status.css }}">{{ item.status.label }}</span>
@@ -508,8 +524,8 @@
                                         <!-- FOOTER -->
                                         <div class="card-footer bg-transparent">
                                             <small class="text-muted">
-                                                <i class="fas fa-phone me-1"></i> {{ item.doctor.phone }} |
-                                                <i class="fas fa-envelope me-1 ms-2"></i> {{ item.doctor.email|truncatechars:12 }}
+                                                <i class="fas fa-phone me-1"></i> {{ item.doctor.contact_number|default:"No phone" }} |
+                                                <i class="fas fa-envelope me-1 ms-2"></i> {{ item.doctor.doctor.email|truncatechars:18 }}
                                             </small>
                                         </div>
 
@@ -526,9 +542,13 @@
                                 <div class="col-xl-3 col-lg-4 col-md-6">
                                     <div class="card medical-border h-100">
                                         <div class="card-body text-center">
-                                            <img src="{{ item.doctor.avatar.url }}" alt="Dr. {{ item.doctor.full_name }}" class="rounded-circle mb-3" width="80" height="80">
-                                            <h5>Dr. {{ item.doctor.full_name }}</h5>
-                                            <p class="text-muted">{{ item.doctor.department.name }}</p>
+                                            {% if item.doctor.profile_picture %}
+                                                <img src="{{ item.doctor.profile_picture.0 }}" alt="Dr. {{ item.doctor.doctor.get_full_name }}" class="rounded-circle mb-3" width="80" height="80">
+                                            {% else %}
+                                                <img src="{% static 'images/doctor_profiles/default-doctor.jpg' %}" alt="Doctor" class="rounded-circle mb-3" width="80" height="80">
+                                            {% endif %}
+                                            <h5>Dr. {{ item.doctor.doctor.get_full_name }}</h5>
+                                            <p class="text-muted">{{ item.doctor.specialization.name|default:"General" }}</p>
 
                                             <div class="doctor-stats mb-3">
                                                 <div class="row text-center">
@@ -602,6 +622,59 @@
     </div>
 </div>
 
+<!-- Availability Slot Modal -->
+<div class="modal fade" id="slotModal" tabindex="-1" aria-labelledby="slotModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="slotForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="slotModalLabel">Availability Slot</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="slotId">
+                    <div class="mb-3">
+                        <label class="form-label" for="slotDoctor">Doctor</label>
+                        <select class="form-select" id="slotDoctor" required>
+                            {% for doctor in all_doctors %}
+                                <option value="{{ doctor.id }}">Dr. {{ doctor.doctor__first_name }} {{ doctor.doctor__last_name }} - {{ doctor.specialization__name|default:"General" }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="slotDate">Date</label>
+                        <input type="date" class="form-control" id="slotDate" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="slotStart">Start Time</label>
+                            <input type="time" class="form-control" id="slotStart" step="1800" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="slotEnd">End Time</label>
+                            <input type="time" class="form-control" id="slotEnd" step="1800" required>
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="slotAvailable" checked>
+                        <label class="form-check-label" for="slotAvailable">Available for booking</label>
+                    </div>
+                    <div class="alert alert-warning mt-3 d-none" id="slotBookedWarning">
+                        Booked slots cannot be edited or deleted. Cancel the appointment first.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-danger me-auto d-none" id="deleteSlotBtn">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveSlotBtn">Save Slot</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Import Modal -->
 <div class="modal fade" id="importModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
@@ -649,23 +722,258 @@
 
 
 <script>
-  const scheduleDate = document.getElementById("scheduleDate");
+const scheduleState = {
+  slots: [],
+  appointments: [],
+  selectedSlot: null
+};
 
-  const today = new Date();
-  const options = {
+const slotModal = new bootstrap.Modal(document.getElementById("slotModal"));
+const csrfToken = "{{ csrf_token }}";
+
+function selectedDoctorId() {
+  const value = document.getElementById("doctorFilter").value;
+  return value === "all" ? "" : value;
+}
+
+function setScheduleTitle(dateValue) {
+  const date = dateValue ? new Date(`${dateValue}T00:00:00`) : new Date();
+  document.getElementById("scheduleDate").textContent = date.toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric"
+  });
+}
+
+function normalizeTime(value) {
+  return (value || "").slice(0, 5);
+}
+
+function addMinutes(timeValue, minutes) {
+  const [hours, mins] = timeValue.split(":").map(Number);
+  const date = new Date(2000, 0, 1, hours, mins + minutes);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function renderScheduleCells() {
+  const dateValue = document.getElementById("datePicker").value;
+  document.querySelectorAll(".schedule-cell").forEach(cell => {
+    const doctorId = Number(cell.dataset.doctor);
+    const time = normalizeTime(cell.dataset.time);
+    const appointment = scheduleState.appointments.find(item => Number(item.doctor_id) === doctorId && normalizeTime(item.start_time) === time);
+    const slot = scheduleState.slots.find(item => Number(item.doctor_id) === doctorId && normalizeTime(item.start_time) === time);
+
+    if (appointment) {
+      cell.innerHTML = `
+        <div class="appointment booked" data-appointment-id="${appointment.id}">
+          <small class="d-block">${appointment.patient_name}</small>
+          <small class="badge badge-sm type-badge">${appointment.appt_type}</small>
+          <div class="mt-1">
+            <button type="button" class="btn btn-sm btn-outline-success appointment-status-btn" data-id="${appointment.id}" data-status="4" title="Complete"><i class="bi bi-check2"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger appointment-delete-btn" data-id="${appointment.id}" title="Cancel"><i class="bi bi-x"></i></button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (slot) {
+      cell.innerHTML = `
+        <div class="appointment ${slot.is_available ? "available" : "break"}">
+          <small>${slot.is_available ? "Available" : "Unavailable"}</small>
+          <div class="mt-1">
+            <button type="button" class="btn btn-sm btn-outline-warning slot-edit-btn" data-id="${slot.id}" title="Edit slot"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger slot-delete-btn" data-id="${slot.id}" title="Delete slot"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    cell.innerHTML = `
+      <button type="button" class="btn btn-sm btn-outline-success slot-add-btn" data-doctor="${doctorId}" data-date="${dateValue}" data-start="${time}">
+        <i class="bi bi-plus-circle"></i>
+      </button>`;
+  });
+}
+
+async function fetchScheduleData() {
+  const params = new URLSearchParams({
+    date: document.getElementById("datePicker").value
+  });
+  const doctor = selectedDoctorId();
+  if (doctor) params.set("doctor", doctor);
+
+  const response = await fetch(`/api/admin/schedule/?${params.toString()}`, {
+    headers: { "Accept": "application/json" }
+  });
+  const data = await response.json();
+  scheduleState.slots = data.slots || [];
+  scheduleState.appointments = data.appointments || [];
+  setScheduleTitle(data.date);
+  renderScheduleCells();
+}
+
+function openSlotModal({ slot = null, doctor = "", date = "", start = "" } = {}) {
+  scheduleState.selectedSlot = slot;
+  document.getElementById("slotId").value = slot?.id || "";
+  document.getElementById("slotDoctor").value = slot?.doctor_id || doctor || selectedDoctorId();
+  document.getElementById("slotDate").value = slot?.date || date || document.getElementById("datePicker").value;
+  document.getElementById("slotStart").value = normalizeTime(slot?.start_time || start);
+  document.getElementById("slotEnd").value = normalizeTime(slot?.end_time || addMinutes(start || "09:00", 30));
+  document.getElementById("slotAvailable").checked = slot ? Boolean(slot.is_available) : true;
+
+  const booked = Boolean(slot?.has_appointment);
+  document.getElementById("slotBookedWarning").classList.toggle("d-none", !booked);
+  document.getElementById("saveSlotBtn").disabled = booked;
+  document.getElementById("deleteSlotBtn").classList.toggle("d-none", !slot || booked);
+  document.getElementById("slotDoctor").disabled = Boolean(slot);
+  slotModal.show();
+}
+
+async function saveSlot(event) {
+  event.preventDefault();
+  const slotId = document.getElementById("slotId").value;
+  const payload = {
+    doctor: document.getElementById("slotDoctor").value,
+    date: document.getElementById("slotDate").value,
+    start_time: document.getElementById("slotStart").value,
+    end_time: document.getElementById("slotEnd").value,
+    is_available: document.getElementById("slotAvailable").checked
   };
 
-  scheduleDate.textContent = today.toLocaleDateString("en-US", options);
-</script>
+  const response = await fetch(slotId ? `/api/admin/availability-slots/${slotId}/` : "/api/admin/availability-slots/", {
+    method: slotId ? "PUT" : "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!data.success) {
+    alert(data.message || "Unable to save slot.");
+    return;
+  }
+  slotModal.hide();
+  await fetchScheduleData();
+}
 
-<script>
+async function deleteSlot(slotId) {
+  if (!confirm("Delete this availability slot?")) return;
+  const response = await fetch(`/api/admin/availability-slots/${slotId}/`, {
+    method: "DELETE",
+    headers: { "X-CSRFToken": csrfToken }
+  });
+  const data = await response.json();
+  if (!data.success) {
+    alert(data.message || "Unable to delete slot.");
+    return;
+  }
+  slotModal.hide();
+  await fetchScheduleData();
+}
 
+async function updateAppointmentStatus(appointmentId, status) {
+  const response = await fetch(`/api/admin/appointments/${appointmentId}/`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken
+    },
+    body: JSON.stringify({ appointment_status: status })
+  });
+  const data = await response.json();
+  if (!data.success) {
+    alert(data.message || "Unable to update appointment.");
+    return;
+  }
+  await fetchScheduleData();
+}
 
+async function deleteAppointment(appointmentId) {
+  if (!confirm("Cancel this appointment and reopen the slot?")) return;
+  const response = await fetch(`/api/admin/appointments/${appointmentId}/`, {
+    method: "DELETE",
+    headers: { "X-CSRFToken": csrfToken }
+  });
+  const data = await response.json();
+  if (!data.success) {
+    alert(data.message || "Unable to cancel appointment.");
+    return;
+  }
+  await fetchScheduleData();
+}
 
+document.addEventListener("click", event => {
+  const addBtn = event.target.closest(".slot-add-btn");
+  if (addBtn) {
+    openSlotModal({ doctor: addBtn.dataset.doctor, date: addBtn.dataset.date, start: addBtn.dataset.start });
+    return;
+  }
+
+  const editBtn = event.target.closest(".slot-edit-btn");
+  if (editBtn) {
+    const slot = scheduleState.slots.find(item => String(item.id) === editBtn.dataset.id);
+    openSlotModal({ slot });
+    return;
+  }
+
+  const deleteBtn = event.target.closest(".slot-delete-btn");
+  if (deleteBtn) {
+    deleteSlot(deleteBtn.dataset.id);
+    return;
+  }
+
+  const statusBtn = event.target.closest(".appointment-status-btn");
+  if (statusBtn) {
+    updateAppointmentStatus(statusBtn.dataset.id, statusBtn.dataset.status);
+    return;
+  }
+
+  const apptDeleteBtn = event.target.closest(".appointment-delete-btn");
+  if (apptDeleteBtn) {
+    deleteAppointment(apptDeleteBtn.dataset.id);
+    return;
+  }
+
+  const viewScheduleBtn = event.target.closest(".view-schedule-btn");
+  if (viewScheduleBtn) {
+    window.location.href = `/admin/doctors/${viewScheduleBtn.dataset.doctor}/schedules/`;
+    return;
+  }
+
+  const scheduleBtn = event.target.closest(".schedule-btn");
+  if (scheduleBtn) {
+    openSlotModal({ doctor: scheduleBtn.dataset.doctor });
+    return;
+  }
+});
+
+document.getElementById("slotForm").addEventListener("submit", saveSlot);
+document.getElementById("deleteSlotBtn").addEventListener("click", () => deleteSlot(document.getElementById("slotId").value));
+document.getElementById("doctorFilter").addEventListener("change", fetchScheduleData);
+document.getElementById("datePicker").addEventListener("change", fetchScheduleData);
+document.getElementById("newScheduleBtn").addEventListener("click", () => openSlotModal());
+document.getElementById("printSchedule").addEventListener("click", () => window.print());
+document.getElementById("todayBtn").addEventListener("click", () => {
+  document.getElementById("datePicker").value = new Date().toISOString().slice(0, 10);
+  fetchScheduleData();
+});
+document.getElementById("nextDay").addEventListener("click", () => {
+  const current = new Date(`${document.getElementById("datePicker").value}T00:00:00`);
+  current.setDate(current.getDate() + 1);
+  document.getElementById("datePicker").value = current.toISOString().slice(0, 10);
+  fetchScheduleData();
+});
+document.getElementById("nextWeek").addEventListener("click", () => {
+  const current = new Date(`${document.getElementById("datePicker").value}T00:00:00`);
+  current.setDate(current.getDate() + 7);
+  document.getElementById("datePicker").value = current.toISOString().slice(0, 10);
+  fetchScheduleData();
+});
+
+window.adminRefreshData = fetchScheduleData;
+document.addEventListener("DOMContentLoaded", fetchScheduleData);
 </script>
 
 

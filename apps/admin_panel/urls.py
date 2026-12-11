@@ -18,7 +18,7 @@ urlpatterns = [
     path("admin/doctors/<int:pk>/edit/", views.DoctorEditView.as_view(), name="doctor_edit"),
     path("admin/doctors/<int:pk>/delete/", views.DoctorDeleteView.as_view(), name="doctor_delete"),
     path("admin/doctors/schedules/", views.DoctorsSchedulesView.as_view(), name="doctors_schedules"),
-    path("admin/doctor/<int:pk>/schedules/", views.DoctorSchedulesView.as_view(), name="doctor_schedules"),
+    path("admin/doctors/<int:pk>/schedules/", views.DoctorSchedulesView.as_view(), name="doctor_schedules"),
     
     # Patients
     path("admin/patients/", views.PatientListView.as_view(), name="patient_list"),
@@ -29,6 +29,7 @@ urlpatterns = [
     path("admin/appointments/", views.AppointmentListView.as_view(), name="appointment_list"),
     path("admin/appointments/appointment-history/", views.AppointmentHistoryView.as_view(), name="appointment_history"),
     path("admin/appointments/add/", views.AppointmentAddView.as_view(), name="appointment_add"),
+    path("admin/appointments/<int:pk>/status/", views.AppointmentStatusUpdateView.as_view(), name="appointment_status_update"),
 
     # Medicines
     path("admin/medicines/", views.MedicineListView.as_view(), name="medicine_list"),

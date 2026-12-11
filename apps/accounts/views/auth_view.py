@@ -14,7 +14,10 @@ class LoginView(View):
 class LogoutView(View):
     def get(self, request):
         logout(request)
-        return redirect('home')
+        response = redirect('home')
+        response.delete_cookie('access_token')
+        response.delete_cookie('refresh_token')
+        return response
 
 
 def send_otp_view(request):
@@ -35,10 +38,10 @@ def verify_otp_view(request):
         if not contact or not otp_code:
             return JsonResponse({"status": "error", "message": "Missing fields"}, status=400)
 
-        if verify_otp_code(contact, otp_code, purpose="login"):
-
+        is_valid, err_msg = verify_otp_code(contact, otp_code, purpose="login")
+        if is_valid:
             # OTP verified successfully
             return JsonResponse({"status": "success", "message": "OTP verified"})
         else:
-            return JsonResponse({"status": "error", "message": "Invalid or expired OTP"}, status=400)
+            return JsonResponse({"status": "error", "message": err_msg or "Invalid or expired OTP"}, status=400)
 

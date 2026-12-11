@@ -51,7 +51,7 @@ def get_cart_details(patient):
                 "images": med.medicine_images,
                 "pack_size": med.pack_size,
                 "total_units": total_units,
-                "dosage_name": enum_name(DosageForm, med.dosage_form).capitalize(),
+                "dosage_name": (enum_name(DosageForm, med.dosage_form) or "").capitalize(),
                 "manufacturer": med.manufacturer,
                 "expiry_date": med.expiry_date,
                 "is_prescription_required": med.is_prescription_required,

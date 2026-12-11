@@ -26,4 +26,5 @@ class TestBooking(BaseModel):
         ordering = ['-booking_date']
 
     def __str__(self):
-        return f"{self.patient.get_full_name()} - {self.test.name} on {self.booking_date}"
+        patient_name = self.patient.patient.get_full_name() if hasattr(self.patient, 'patient') else self.patient
+        return f"{patient_name} - {self.test.name} on {self.booking_date}"

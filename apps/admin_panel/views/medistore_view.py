@@ -18,7 +18,7 @@ class MedicineEditView(View):
     def post(self, request, pk):
         # Logic for saving the edited medication
         # This would typically involve form processing and saving to the database
-        return redirect('medication_list')    
+        return redirect('medicine_list')    
 
 
 class MedicineAddView(View):
