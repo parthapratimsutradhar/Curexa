@@ -22,9 +22,6 @@ Thumbs.db
 # python Environment file
 .env
 
-# Ignore all migration files completely
-**/migrations/
-
 # Media Files
 static/images/Medicines
 
