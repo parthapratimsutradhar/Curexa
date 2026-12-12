@@ -1,0 +1,372 @@
+{% extends 'admin/base.html' %}
+{% load static %}
+
+{% block title %}Edit Patient - Curexa Admin{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/patient_add.css' %}?v=20261212-1">
+{% endblock %}
+
+{% block content %}
+<div class="patient-add-page">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-section">
+                <h2><i class="fas fa-user-edit me-2"></i>Edit Patient</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-lg-8">
+            <div class="card medical-border">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Patient Information</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="firstName">First Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="firstName" name="first_name"
+                                       value="{{ profile.patient.first_name }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="lastName">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="lastName" name="last_name"
+                                       value="{{ profile.patient.last_name }}" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="email">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ profile.patient.email }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="phone">Mobile Number <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" id="phone" name="phone"
+                                       value="{{ profile.phone_number }}" maxlength="10" pattern="[0-9]{10}"
+                                       inputmode="numeric" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="dob">Date of Birth <span class="text-danger">*</span></label>
+                                <div class="patient-dob-picker">
+                                    <input type="text" class="form-control" id="dob"
+                                           value="{% if profile.dob %}{{ profile.dob|date:'d/m/Y' }}{% endif %}"
+                                           readonly placeholder="DD/MM/YYYY" required>
+                                    <input type="hidden" id="dobIso" name="dob"
+                                           value="{{ profile.dob|date:'Y-m-d' }}">
+                                    <button type="button" class="patient-dob-button" id="dobCalendarButton"
+                                            aria-label="Open date of birth calendar" aria-expanded="false">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </button>
+                                    <div class="patient-dob-calendar" id="dobCalendar" role="dialog"
+                                         aria-label="Choose date of birth" hidden>
+                                        <div class="patient-dob-calendar-header">
+                                            <button type="button" id="dobPrevMonth" aria-label="Previous month">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </button>
+                                            <div class="patient-dob-selectors">
+                                                <select class="form-select" id="dobMonthSelect" aria-label="Birth month">
+                                                    <option value="0">January</option>
+                                                    <option value="1">February</option>
+                                                    <option value="2">March</option>
+                                                    <option value="3">April</option>
+                                                    <option value="4">May</option>
+                                                    <option value="5">June</option>
+                                                    <option value="6">July</option>
+                                                    <option value="7">August</option>
+                                                    <option value="8">September</option>
+                                                    <option value="9">October</option>
+                                                    <option value="10">November</option>
+                                                    <option value="11">December</option>
+                                                </select>
+                                                <select class="form-select" id="dobYearSelect" aria-label="Birth year">
+                                                    {% for year in birth_years %}
+                                                    <option value="{{ year }}">{{ year }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <button type="button" id="dobNextMonth" aria-label="Next month">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </button>
+                                        </div>
+                                        <div class="patient-dob-weekdays">
+                                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span>
+                                            <span>Th</span><span>Fr</span><span>Sa</span>
+                                        </div>
+                                        <div class="patient-dob-days" id="dobCalendarDays"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="gender">Gender <span class="text-danger">*</span></label>
+                                <select class="form-select" id="gender" name="gender" required>
+                                    <option value="">Select Gender</option>
+                                    {% for label, value in gender_choices %}
+                                    <option value="{{ label }}" {% if profile.gender == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="bloodGroup">Blood Group</label>
+                                <select class="form-select" id="bloodGroup" name="blood_group">
+                                    <option value="">Select Blood Group</option>
+                                    <option value="A+" {% if profile.blood_group == "A+" %}selected{% endif %}>A+</option>
+                                    <option value="A-" {% if profile.blood_group == "A-" %}selected{% endif %}>A-</option>
+                                    <option value="B+" {% if profile.blood_group == "B+" %}selected{% endif %}>B+</option>
+                                    <option value="B-" {% if profile.blood_group == "B-" %}selected{% endif %}>B-</option>
+                                    <option value="AB+" {% if profile.blood_group == "AB+" %}selected{% endif %}>AB+</option>
+                                    <option value="AB-" {% if profile.blood_group == "AB-" %}selected{% endif %}>AB-</option>
+                                    <option value="O+" {% if profile.blood_group == "O+" %}selected{% endif %}>O+</option>
+                                    <option value="O-" {% if profile.blood_group == "O-" %}selected{% endif %}>O-</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="address">Address <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="address" name="address" rows="2" required>{{ profile.street }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="city">City <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="city" name="city" value="{{ profile.city }}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="state">State <span class="text-danger">*</span></label>
+                                <select class="form-select" id="state" name="state" data-visible-options="5" required>
+                                    <option value="">Select State</option>
+                                    {% for state in indian_states %}
+                                    <option value="{{ state }}" {% if profile.state == state %}selected{% endif %}>{{ state }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="pinCode">PIN Code <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="pinCode" name="pin_code"
+                                       value="{{ profile.pin_code }}" maxlength="6" pattern="[0-9]{6}"
+                                       inputmode="numeric" required>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h5 class="mb-3"><i class="fas fa-stethoscope me-2"></i>Medical Information</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="height">Height (cm)</label>
+                                <input type="number" class="form-control" id="height" name="height"
+                                       value="{{ profile.height_cm|default:'' }}" min="1">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="weight">Weight (kg)</label>
+                                <input type="number" class="form-control" id="weight" name="weight"
+                                       value="{{ profile.weight_kg|default:'' }}" min="1">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="allergies">Allergies</label>
+                            <textarea class="form-control" id="allergies" name="allergies" rows="2"
+                                      placeholder="List any known allergies">{{ profile.allergies|default:'' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="medicalHistory">Medical History</label>
+                            <textarea class="form-control" id="medicalHistory" name="medical_history" rows="3"
+                                      placeholder="Previous medical conditions, surgeries, etc.">{{ medical_history|default:'' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="currentMedications">Current Medications</label>
+                            <textarea class="form-control" id="currentMedications" name="current_medications" rows="2"
+                                      placeholder="List any current medications">{{ current_medications|default:'' }}</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end mt-4">
+                            <a href="{% url 'patient_list' %}" class="btn btn-secondary me-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card medical-border mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-image me-2"></i>Profile Photo</h5>
+                </div>
+                <div class="card-body text-center">
+                    {% if profile.profile_picture %}
+                    <img src="{{ profile.profile_picture }}" id="profilePreview"
+                         class="rounded-circle mb-3" width="130" height="130" style="object-fit: cover;">
+                    {% else %}
+                    <div class="edit-profile-avatar mx-auto mb-3" id="profilePreviewInitial">
+                        {{ profile.patient.first_name|slice:":1"|upper }}
+                    </div>
+                    {% endif %}
+                    <input type="file" class="form-control d-none" id="profilePhoto" name="profile_photo" accept="image/*">
+                    <label for="profilePhoto" class="btn btn-outline-primary">
+                        <i class="fas fa-upload me-1"></i> Upload Photo
+                    </label>
+                </div>
+            </div>
+            <div class="card medical-border">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-qrcode me-2"></i>Patient ID</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="fw-bold fs-5 text-dark">{{ profile.patient.short_public_id }}</div>
+                    <small class="text-muted">This public ID cannot be changed</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const phone = document.getElementById('phone');
+    const pin = document.getElementById('pinCode');
+    [phone, pin].forEach(function(input) {
+        input.addEventListener('input', function() {
+            input.value = input.value.replace(/\D/g, '').slice(0, input === phone ? 10 : 6);
+        });
+    });
+
+    const profilePhoto = document.getElementById('profilePhoto');
+    profilePhoto.addEventListener('change', function() {
+        if (!profilePhoto.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            let preview = document.getElementById('profilePreview');
+            if (!preview || preview.tagName !== 'IMG') {
+                const initial = document.getElementById('profilePreviewInitial');
+                if (initial) initial.remove();
+                preview = document.createElement('img');
+                preview.id = 'profilePreview';
+                preview.className = 'rounded-circle mb-3';
+                preview.width = 130;
+                preview.height = 130;
+                preview.style.objectFit = 'cover';
+                profilePhoto.parentElement.insertBefore(preview, profilePhoto);
+            }
+            preview.src = event.target.result;
+        };
+        reader.readAsDataURL(profilePhoto.files[0]);
+    });
+
+    const dobInput = document.getElementById('dob');
+    const dobIsoInput = document.getElementById('dobIso');
+    const calendarButton = document.getElementById('dobCalendarButton');
+    const calendar = document.getElementById('dobCalendar');
+    const monthSelect = document.getElementById('dobMonthSelect');
+    const yearSelect = document.getElementById('dobYearSelect');
+    const days = document.getElementById('dobCalendarDays');
+    const prevMonth = document.getElementById('dobPrevMonth');
+    const nextMonth = document.getElementById('dobNextMonth');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const minimumDate = new Date(1900, 0, 1);
+    let viewDate = dobIsoInput.value
+        ? new Date(dobIsoInput.value + 'T00:00:00')
+        : new Date(2000, 0, 1);
+    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+    let selectedDate = dobIsoInput.value || null;
+
+    function iso(date) {
+        return date.getFullYear() + '-' +
+            String(date.getMonth() + 1).padStart(2, '0') + '-' +
+            String(date.getDate()).padStart(2, '0');
+    }
+
+    function displayDate(date) {
+        return String(date.getDate()).padStart(2, '0') + '/' +
+            String(date.getMonth() + 1).padStart(2, '0') + '/' +
+            date.getFullYear();
+    }
+
+    function renderCalendar() {
+        monthSelect.value = String(viewDate.getMonth());
+        yearSelect.value = String(viewDate.getFullYear());
+        days.replaceChildren();
+        const first = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+        const gridStart = new Date(first);
+        gridStart.setDate(first.getDate() - first.getDay());
+
+        for (let i = 0; i < 42; i++) {
+            const date = new Date(gridStart);
+            date.setDate(gridStart.getDate() + i);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = date.getDate();
+            if (date.getMonth() !== viewDate.getMonth()) button.classList.add('is-outside');
+            if (iso(date) === selectedDate) button.classList.add('is-selected');
+            if (date > today || date < minimumDate) button.disabled = true;
+            button.addEventListener('click', function() {
+                selectedDate = iso(date);
+                dobInput.value = displayDate(date);
+                dobIsoInput.value = selectedDate;
+                calendar.hidden = true;
+                calendarButton.setAttribute('aria-expanded', 'false');
+            });
+            days.appendChild(button);
+        }
+        prevMonth.disabled = viewDate <= new Date(1900, 0, 1);
+        nextMonth.disabled = viewDate.getFullYear() === today.getFullYear() && viewDate.getMonth() >= today.getMonth();
+    }
+
+    monthSelect.addEventListener('change', function() {
+        let month = Number(monthSelect.value);
+        const year = Number(yearSelect.value);
+        if (year === today.getFullYear() && month > today.getMonth()) {
+            month = today.getMonth();
+        }
+        viewDate = new Date(year, month, 1);
+        renderCalendar();
+    });
+    yearSelect.addEventListener('change', function() {
+        let month = Number(monthSelect.value);
+        const year = Number(yearSelect.value);
+        if (year === today.getFullYear() && month > today.getMonth()) {
+            month = today.getMonth();
+        }
+        viewDate = new Date(year, month, 1);
+        renderCalendar();
+    });
+    prevMonth.addEventListener('click', function() {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+        renderCalendar();
+    });
+    nextMonth.addEventListener('click', function() {
+        const next = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+        if (next <= new Date(today.getFullYear(), today.getMonth(), 1)) {
+            viewDate = next;
+            renderCalendar();
+        }
+    });
+    calendarButton.addEventListener('click', function() {
+        calendar.hidden = !calendar.hidden;
+        calendarButton.setAttribute('aria-expanded', String(!calendar.hidden));
+        if (!calendar.hidden) renderCalendar();
+    });
+    document.addEventListener('click', function(event) {
+        if (
+            !event.target.closest('.patient-dob-picker') &&
+            !event.target.closest('.curexa-select-menu.is-dob-selector')
+        ) {
+            calendar.hidden = true;
+            calendarButton.setAttribute('aria-expanded', 'false');
+        }
+    });
+});
+</script>
+{% endblock %}

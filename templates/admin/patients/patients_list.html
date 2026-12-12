@@ -53,26 +53,48 @@
                     <table class="table table-hover table" id="patientsTable">
                         <thead>
                             <tr>
-                                <th>ID</th>
+                                <th>SL No.</th>
+                                <th>Public ID</th>
                                 <th>Name</th>
                                 <th>Contact</th>
                                 <th>Age</th>
                                 <th>Gender</th>
                                 <th>Last Visit</th>
-                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                             <tbody>
                             {% for p in patients %}
-                            <tr>
-                                <td>PT{{ forloop.counter|stringformat:"03d" }}</td>
+                            <tr class="patient-row"
+                                data-profile-id="{{ p.id }}"
+                                data-public-id="{{ p.short_public_id }}"
+                                data-name="{{ p.patient_name|default:'' }}"
+                                data-email="{{ p.patient__email|default:'' }}"
+                                data-phone="{{ p.phone_number|default:'' }}"
+                                data-age="{{ p.age|default:'' }}"
+                                data-gender="{% if p.gender == 1 %}Male{% elif p.gender == 2 %}Female{% elif p.gender == 3 %}Other{% else %}{% endif %}"
+                                data-dob="{{ p.dob|date:'Y-m-d'|default:'' }}"
+                                data-blood="{{ p.blood_group|default:'' }}"
+                                data-address="{{ p.street|default:'' }}"
+                                data-city="{{ p.city|default:'' }}"
+                                data-state="{{ p.state|default:'' }}"
+                                data-pin="{{ p.pin_code|default:'' }}">
+                                <td>{{ forloop.counter }}</td>
+                                <td><strong>{{ p.short_public_id|default:"—" }}</strong></td>
 
                                 <td>
                                     <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/default-user.png' %}"
-                                            class="rounded-circle me-2"
-                                            width="35" height="35">
+                                        {% if p.profile_picture %}
+                                        <img src="{{ p.profile_picture }}"
+                                            class="patient-list-avatar me-2"
+                                            width="38" height="38" alt="{{ p.patient_name }}">
+                                        {% else %}
+                                        <span class="patient-list-avatar patient-list-avatar-initial me-2"
+                                              title="{{ p.patient_name|default:'Patient' }}"
+                                              aria-label="{{ p.patient_name|default:'Patient' }}">
+                                            {{ p.patient_name|default:"P"|slice:":1"|upper }}
+                                        </span>
+                                        {% endif %}
                                         <div>{{ p.patient_name|default:"N/A" }}</div>
                                     </div>
                                 </td>
@@ -100,25 +122,21 @@
                                 </td>
 
                                 <td>
-                                    <span class="badge bg-success">Active</span>
-                                </td>
-
-                                <td>
                                     <div class="btn-group">
-                                        <a href="#" class="btn btn-sm btn-outline-info" title="View">
+                                        <button type="button" class="btn btn-sm btn-outline-info patient-view-btn" title="View">
                                             <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a href="#" class="btn btn-sm btn-outline-warning" title="Edit">
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-warning patient-edit-btn" title="Edit">
                                             <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a href="#" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger patient-delete-btn" title="Deactivate">
                                             <i class="bi bi-trash"></i>
-                                        </a>
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr>
+                            <tr class="patient-empty-row">
                                 <td colspan="8" class="text-center text-muted">
                                     No patients found
                                 </td>
@@ -129,26 +147,235 @@
                 </div>
                 
                 <!-- Pagination -->
-                <nav aria-label="Patient pagination">
-                    <ul class="pagination justify-content-center">
-                        <li class="page-item disabled">
-                            <a class="page-link" href="#" tabindex="-1">Previous</a>
-                        </li>
-                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
-                        <li class="page-item"><a class="page-link" href="#">2</a></li>
-                        <li class="page-item"><a class="page-link" href="#">3</a></li>
-                        <li class="page-item">
-                            <a class="page-link" href="#">Next</a>
-                        </li>
-                    </ul>
-                </nav>
+                {% if patients %}
+                <div class="patient-pagination-row" id="patientPagination">
+                    <div class="patient-page-limit">
+                        <label for="patientPageLimit">Rows per page</label>
+                        <select id="patientPageLimit" class="form-select form-select-sm">
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                    <nav aria-label="Patient pagination">
+                        <ul class="pagination justify-content-center mb-0" id="patientPaginationList"></ul>
+                    </nav>
+                    <span class="patient-pagination-summary" id="patientPaginationSummary"></span>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
     
 </div>
 
+<div class="modal fade" id="patientViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-user me-2"></i>Patient Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><div class="patient-detail-item"><small>Public ID</small><div class="fw-bold" id="viewPatientPublicId"></div></div></div>
+                    <div class="col-md-6"><div class="patient-detail-item"><small>Name</small><div class="fw-bold" id="viewPatientName"></div></div></div>
+                    <div class="col-md-6"><div class="patient-detail-item"><small>Email</small><div id="viewPatientEmail"></div></div></div>
+                    <div class="col-md-6"><div class="patient-detail-item"><small>Phone</small><div id="viewPatientPhone"></div></div></div>
+                    <div class="col-md-4"><div class="patient-detail-item"><small>Date of Birth</small><div id="viewPatientDob"></div></div></div>
+                    <div class="col-md-4"><div class="patient-detail-item"><small>Gender</small><div id="viewPatientGender"></div></div></div>
+                    <div class="col-md-4"><div class="patient-detail-item"><small>Blood Group</small><div id="viewPatientBlood"></div></div></div>
+                    <div class="col-12"><div class="patient-detail-item"><small>Address</small><div id="viewPatientAddress"></div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="patientEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-user-edit me-2"></i>Edit Patient</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="patientEditForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" id="editPatientProfileId">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" id="editPatientName" name="name" required></div>
+                        <div class="col-md-6"><label class="form-label">Email</label><input type="email" class="form-control" id="editPatientEmail" name="email" required></div>
+                        <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" id="editPatientPhone" name="phone" maxlength="10"></div>
+                        <div class="col-md-6"><label class="form-label">Date of Birth</label><input type="date" class="form-control" id="editPatientDob" name="dob"></div>
+                        <div class="col-md-4"><label class="form-label">Gender</label><select class="form-select" id="editPatientGender" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+                        <div class="col-md-4"><label class="form-label">Blood Group</label><input class="form-control" id="editPatientBlood" name="blood_group"></div>
+                        <div class="col-md-4"><label class="form-label">PIN Code</label><input class="form-control" id="editPatientPin" name="pin_code" maxlength="6"></div>
+                        <div class="col-12"><label class="form-label">Address</label><input class="form-control" id="editPatientAddress" name="address"></div>
+                        <div class="col-md-6"><label class="form-label">City</label><input class="form-control" id="editPatientCity" name="city"></div>
+                        <div class="col-md-6"><label class="form-label">State</label><input class="form-control" id="editPatientState" name="state"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="patientDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="fas fa-user-slash me-2"></i>Deactivate Patient</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Are you sure you want to deactivate <strong id="deletePatientName"></strong>?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmPatientDelete">Deactivate Patient</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <style>
+    .patient-list-avatar {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .patient-list-avatar-initial {
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid #b9d7ee;
+        background: linear-gradient(135deg, #dceeff 0%, #9bc6e8 100%);
+        color: #1f5d8a;
+        font-size: 0.95rem;
+        font-weight: 750;
+        text-transform: uppercase;
+    }
+
+    .patient-pagination-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .patient-page-limit {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #718096;
+        font-size: 0.875rem;
+    }
+
+    .patient-page-limit label {
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .patient-page-limit .form-select {
+        width: 4.75rem;
+    }
+
+    .patient-pagination-summary {
+        justify-self: end;
+        color: #718096;
+        font-size: 0.875rem;
+    }
+
+    #patientsTable th,
+    #patientsTable td {
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    #patientViewModal .modal-content,
+    #patientEditModal .modal-content,
+    #patientDeleteModal .modal-content {
+        border: 1px solid #dfe8ef;
+        border-radius: 16px;
+        box-shadow: 0 18px 50px rgba(20, 48, 71, 0.24);
+        overflow: hidden;
+    }
+
+    #patientViewModal .modal-dialog {
+        max-width: 520px;
+    }
+
+    #patientViewModal .modal-header,
+    #patientEditModal .modal-header,
+    #patientDeleteModal .modal-header {
+        border-bottom: 1px solid #e8eff4;
+        background: #f7fafc;
+        color: #17324d;
+    }
+
+    #patientViewModal .modal-header {
+        min-height: 68px;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        border-bottom: 0;
+        background: linear-gradient(135deg, #17324d 0%, #267da9 100%);
+        color: #fff;
+    }
+
+    #patientViewModal .modal-title {
+        display: flex;
+        align-items: center;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    #patientViewModal .btn-close {
+        filter: invert(1) grayscale(1) brightness(200%);
+        opacity: 0.9;
+    }
+
+    #patientViewModal .modal-body {
+        padding: 1.25rem;
+        background: #f5f8fb;
+    }
+
+    #patientViewModal .modal-body small {
+        display: block;
+        margin-bottom: 0.25rem;
+        color: #718096;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+    }
+
+    #patientViewModal .patient-detail-item {
+        min-height: 68px;
+        padding: 0.75rem 0.85rem;
+        border: 1px solid #e3ebf1;
+        border-radius: 10px;
+        background: #fff;
+        color: #26384a;
+        box-shadow: 0 3px 10px rgba(35, 74, 104, 0.05);
+    }
+
+    #patientViewModal .patient-detail-item .fw-bold {
+        color: #17324d;
+    }
+
+    #patientDeleteModal .modal-body {
+        padding: 1.5rem;
+        color: #526779;
+    }
+
     .table th {
         border-top: none;
         border-bottom: 1px solid var(--med-primary);
@@ -168,51 +395,181 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Search functionality
         const searchInput = document.getElementById('searchInput');
         const searchButton = document.getElementById('searchButton');
         const table = document.getElementById('patientsTable');
-        const rows = table.getElementsByTagName('tr');
-        
-        function performSearch() {
-            const searchText = searchInput.value.toLowerCase();
-            
-            for (let i = 1; i < rows.length; i++) {
-                const row = rows[i];
-                let found = false;
-                
-                for (let j = 0; j < row.cells.length; j++) {
-                    const cellText = row.cells[j].textContent.toLowerCase();
-                    if (cellText.includes(searchText)) {
-                        found = true;
-                        break;
+        const tbody = table.querySelector('tbody');
+        const pageLimitSelect = document.getElementById('patientPageLimit');
+        const paginationList = document.getElementById('patientPaginationList');
+        const paginationSummary = document.getElementById('patientPaginationSummary');
+        const pagination = document.getElementById('patientPagination');
+        const patientRows = Array.from(tbody.querySelectorAll('.patient-row'));
+        const emptyRow = tbody.querySelector('.patient-empty-row');
+
+        const allowedLimits = [5, 10, 25, 50];
+        const savedLimit = parseInt(localStorage.getItem('patientPageLimit'), 10);
+        let pageLimit = allowedLimits.includes(savedLimit) ? savedLimit : 5;
+        let currentPage = 1;
+        if (pageLimitSelect) {
+            pageLimitSelect.value = String(pageLimit);
+        }
+
+        function getFilteredRows() {
+            const query = searchInput.value.trim().toLowerCase();
+            if (!query) return patientRows;
+            return patientRows.filter(function(row) {
+                return row.textContent.toLowerCase().includes(query);
+            });
+        }
+
+        function renderPatients() {
+            const filteredRows = getFilteredRows();
+            const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageLimit));
+            currentPage = Math.min(currentPage, pageCount);
+            const start = (currentPage - 1) * pageLimit;
+
+            patientRows.forEach(function(row) {
+                row.hidden = true;
+            });
+
+            filteredRows.slice(start, start + pageLimit).forEach(function(row, index) {
+                row.hidden = false;
+                row.cells[0].textContent = String(start + index + 1);
+            });
+
+            if (emptyRow) {
+                emptyRow.hidden = filteredRows.length !== 0;
+            }
+
+            if (paginationSummary) {
+                paginationSummary.textContent = filteredRows.length
+                    ? `Showing ${start + 1}-${Math.min(start + pageLimit, filteredRows.length)} of ${filteredRows.length}`
+                    : '0 patients';
+            }
+
+            if (paginationList) {
+                paginationList.innerHTML = '';
+                if (filteredRows.length > pageLimit) {
+                    for (let page = 1; page <= pageCount; page++) {
+                        const item = document.createElement('li');
+                        item.className = `page-item ${page === currentPage ? 'active' : ''}`;
+                        item.innerHTML = `<button type="button" class="page-link" data-page="${page}" aria-label="Page ${page}">${page}</button>`;
+                        paginationList.appendChild(item);
                     }
-                }
-                
-                if (found) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
                 }
             }
         }
-        
-        searchButton.addEventListener('click', performSearch);
-        searchInput.addEventListener('keyup', performSearch);
-        
-        // Row click to view patient details
-        const tableRows = table.querySelectorAll('tbody tr');
-        tableRows.forEach(row => {
-            row.addEventListener('click', (e) => {
-                // Don't trigger if clicking on action buttons
-                if (!e.target.closest('.btn-group')) {
-                    const patientId = row.cells[0].textContent;
-                    // In a real application, this would redirect to patient details
-                    console.log(`Viewing patient: ${patientId}`);
-                    // window.location.href = `/patient-details/${patientId}/`;
-                }
+
+        searchInput.addEventListener(searchInput === document.getElementById('searchInput') ? 'input' : 'keyup', function() {
+            currentPage = 1;
+            renderPatients();
+        });
+        searchButton.addEventListener('click', function() {
+            currentPage = 1;
+            renderPatients();
+        });
+
+        if (paginationList) {
+            paginationList.addEventListener('click', function(event) {
+                const button = event.target.closest('[data-page]');
+                if (!button) return;
+                currentPage = Number(button.dataset.page);
+                renderPatients();
+            });
+        }
+
+        if (pageLimitSelect) {
+            pageLimitSelect.addEventListener('change', function() {
+                pageLimit = Number(pageLimitSelect.value);
+                currentPage = 1;
+                localStorage.setItem('patientPageLimit', String(pageLimit));
+                renderPatients();
+            });
+        }
+
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        }
+
+        document.querySelectorAll('.patient-view-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const row = button.closest('.patient-row');
+                document.getElementById('viewPatientPublicId').textContent = row.dataset.publicId || '—';
+                document.getElementById('viewPatientName').textContent = row.dataset.name || '—';
+                document.getElementById('viewPatientEmail').textContent = row.dataset.email || '—';
+                document.getElementById('viewPatientPhone').textContent = row.dataset.phone || '—';
+                const dobParts = (row.dataset.dob || '').split('-');
+                document.getElementById('viewPatientDob').textContent =
+                    dobParts.length === 3
+                        ? dobParts[2] + '/' + dobParts[1] + '/' + dobParts[0]
+                        : '—';
+                document.getElementById('viewPatientGender').textContent = row.dataset.gender || '—';
+                document.getElementById('viewPatientBlood').textContent = row.dataset.blood || '—';
+                document.getElementById('viewPatientAddress').textContent =
+                    [row.dataset.address, row.dataset.city, row.dataset.state, row.dataset.pin].filter(Boolean).join(', ') || '—';
+                new bootstrap.Modal(document.getElementById('patientViewModal')).show();
             });
         });
+
+        document.querySelectorAll('.patient-edit-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const row = button.closest('.patient-row');
+                window.location.href = `/admin/patients/${row.dataset.profileId}/edit/`;
+            });
+        });
+
+        document.getElementById('patientEditForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const profileId = document.getElementById('editPatientProfileId').value;
+            fetch(`/admin/patients/${profileId}/edit/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new FormData(event.currentTarget)
+            }).then(function(response) {
+                if (!response.ok) throw new Error('Update failed');
+                return response.json();
+            }).then(function(result) {
+                bootstrap.Modal.getInstance(document.getElementById('patientEditModal')).hide();
+                Swal.fire({ icon: 'success', title: result.message, timer: 1800, showConfirmButton: false })
+                    .then(function() { window.location.reload(); });
+            }).catch(function() {
+                Swal.fire({ icon: 'error', title: 'Unable to update patient' });
+            });
+        });
+
+        let deleteProfileId = '';
+        document.querySelectorAll('.patient-delete-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const row = button.closest('.patient-row');
+                deleteProfileId = row.dataset.profileId;
+                document.getElementById('deletePatientName').textContent = row.dataset.name || 'this patient';
+                new bootstrap.Modal(document.getElementById('patientDeleteModal')).show();
+            });
+        });
+
+        document.getElementById('confirmPatientDelete').addEventListener('click', function() {
+            fetch(`/admin/patients/${deleteProfileId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }).then(function(response) {
+                if (!response.ok) throw new Error('Deactivation failed');
+                return response.json();
+            }).then(function(result) {
+                bootstrap.Modal.getInstance(document.getElementById('patientDeleteModal')).hide();
+                Swal.fire({ icon: 'success', title: result.message, timer: 1800, showConfirmButton: false })
+                    .then(function() { window.location.reload(); });
+            }).catch(function() {
+                Swal.fire({ icon: 'error', title: 'Unable to deactivate patient' });
+            });
+        });
+
+        renderPatients();
     });
 </script>
 {% endblock %}

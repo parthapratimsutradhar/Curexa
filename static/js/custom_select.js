@@ -73,6 +73,15 @@
         menu.setAttribute("role", "listbox");
         menu.setAttribute("aria-multiselectable", String(select.multiple));
         menu.hidden = true;
+        if (select.closest(".patient-dob-selectors")) {
+            menu.classList.add("is-dob-selector");
+            if (select.id === "dobMonthSelect") {
+                menu.classList.add("is-dob-month");
+            }
+            if (select.id === "dobYearSelect") {
+                menu.classList.add("is-dob-year");
+            }
+        }
         const menuContainer = select.closest(".modal") || document.body;
         menuContainer.appendChild(menu);
 
@@ -233,14 +242,53 @@
         function positionMenu() {
             const bounds = trigger.getBoundingClientRect();
             const margin = 8;
+            if (menu.classList.contains("is-dob-selector")) {
+                const width = Math.min(
+                    Math.max(
+                        bounds.width,
+                        menu.classList.contains("is-dob-month") ? 142 : 96
+                    ),
+                    window.innerWidth - margin * 2
+                );
+                menu.style.width = width + "px";
+                menu.style.left = Math.max(
+                    margin,
+                    Math.min(bounds.left, window.innerWidth - width - margin)
+                ) + "px";
+                menu.style.maxHeight = "180px";
+                menu.style.top = Math.max(
+                    margin,
+                    Math.min(
+                        window.innerHeight - margin - Math.min(menu.scrollHeight, 180),
+                        bounds.bottom + 6
+                    )
+                ) + "px";
+                menu.classList.remove("is-open-above");
+                return;
+            }
             const requestedWidth = select.closest(".time-picker-fields")
                 ? Math.max(bounds.width, 128)
                 : bounds.width;
             const width = Math.min(requestedWidth, window.innerWidth - margin * 2);
+            let desiredMaxHeight = 320;
+            const visibleOptions = Number(select.dataset.visibleOptions);
+            if (visibleOptions > 0 && state.options.length > 0) {
+                const menuStyles = window.getComputedStyle(menu);
+                const paddingY = parseFloat(menuStyles.paddingTop || "0") +
+                    parseFloat(menuStyles.paddingBottom || "0");
+                const borderY = parseFloat(menuStyles.borderTopWidth || "0") +
+                    parseFloat(menuStyles.borderBottomWidth || "0");
+                const sampleOption = state.options.find(function (item) {
+                    return item.element.getAttribute("aria-disabled") !== "true";
+                }) || state.options[0];
+                const optionHeight = sampleOption.element.getBoundingClientRect().height || 41;
+                desiredMaxHeight = Math.ceil(paddingY + borderY + optionHeight * visibleOptions);
+            }
             const spaceBelow = window.innerHeight - bounds.bottom - margin;
             const spaceAbove = bounds.top - margin;
-            const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+            const openAbove = spaceBelow < Math.min(220, desiredMaxHeight) && spaceAbove > spaceBelow;
             const availableHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
+            const clampedMaxHeight = Math.min(desiredMaxHeight, availableHeight);
 
             menu.classList.toggle("is-open-above", openAbove);
             menu.style.width = width + "px";
@@ -248,9 +296,11 @@
                 margin,
                 Math.min(bounds.left, window.innerWidth - width - margin)
             ) + "px";
-            menu.style.maxHeight = Math.min(320, availableHeight) + "px";
+            menu.style.maxHeight = clampedMaxHeight + "px";
+            const renderedHeight = menu.getBoundingClientRect().height ||
+                Math.min(menu.scrollHeight, clampedMaxHeight);
             menu.style.top = openAbove
-                ? Math.max(margin, bounds.top - Math.min(menu.scrollHeight, availableHeight)) + "px"
+                ? Math.max(margin, bounds.top - renderedHeight) + "px"
                 : Math.min(window.innerHeight - margin, bounds.bottom) + "px";
         }
 
@@ -365,8 +415,8 @@
         window.addEventListener("resize", function () {
             if (state.isOpen) positionMenu();
         });
-        window.addEventListener("scroll", function () {
-            if (state.isOpen) positionMenu();
+        window.addEventListener("scroll", function (event) {
+            if (state.isOpen && event.target !== menu) positionMenu();
         }, true);
 
         select.addEventListener("change", function () {
@@ -444,6 +494,7 @@
 
         const observer = new MutationObserver(function () {
             renderOptions();
+            updateDisplay();
         });
         observer.observe(select, {
             attributes: true,
@@ -453,6 +504,7 @@
         });
 
         renderOptions();
+        updateDisplay();
     }
 
     function initialize(root) {

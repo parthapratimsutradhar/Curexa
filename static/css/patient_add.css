@@ -1,0 +1,343 @@
+.patient-add-page {
+    padding-bottom: 1.5rem;
+}
+
+.patient-add-page .page-title-section {
+    margin-bottom: 1.25rem;
+    padding: 1.35rem 1.5rem;
+    border: 1px solid #dce8f1;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fff 0%, #f4f9fc 100%);
+    box-shadow: 0 8px 24px rgba(35, 74, 104, 0.08);
+}
+
+.patient-add-page .page-title-section h2 {
+    margin: 0;
+    color: #17324d;
+    font-weight: 700;
+}
+
+.patient-add-page .card {
+    border: 1px solid #dfe8ef;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(35, 74, 104, 0.08);
+    overflow: hidden;
+}
+
+.patient-add-page .card-header {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid #e8eff4;
+    background: #f7fafc;
+    color: #17324d;
+}
+
+.patient-add-page .card-header .card-title {
+    color: #17324d;
+    font-weight: 700;
+}
+
+.patient-add-page .card-body {
+    padding: 1.25rem;
+}
+
+.patient-add-page .form-label {
+    color: #26384a;
+    font-weight: 600;
+    margin-bottom: 0.45rem;
+}
+
+.patient-add-page .form-control,
+.patient-add-page .form-select {
+    min-height: 44px;
+    border: 1px solid #d9e3ec;
+    border-radius: 9px;
+    background: #fff;
+    color: #26384a;
+}
+
+.patient-add-page textarea.form-control {
+    min-height: 72px;
+}
+
+.patient-dob-picker {
+    position: relative;
+}
+
+.patient-dob-picker .form-control {
+    padding-right: 2.8rem;
+}
+
+.patient-dob-button {
+    position: absolute;
+    top: 50%;
+    right: 0.45rem;
+    width: 34px;
+    height: 34px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 8px;
+    background: #edf7fb;
+    color: #267da9;
+}
+
+.patient-dob-calendar {
+    position: absolute;
+    z-index: 1080;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    width: 312px;
+    max-width: calc(100vw - 2rem);
+    padding: 0.75rem;
+    border: 1px solid #dce5eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(35, 74, 104, 0.18);
+}
+
+.patient-dob-calendar[hidden] {
+    display: none;
+}
+
+.patient-dob-calendar-header {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    align-items: center;
+    margin-bottom: 0.55rem;
+    text-align: center;
+    color: #17324d;
+}
+
+.patient-dob-selectors {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px;
+    gap: 0.35rem;
+    padding: 0 0.35rem;
+}
+
+.curexa-select-menu.is-dob-selector {
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+.curexa-select-menu.is-dob-selector .curexa-select-option {
+    padding: 0.45rem 1.65rem 0.45rem 0.65rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.curexa-select-menu.is-dob-selector .curexa-select-option.is-selected::after {
+    right: 0.55rem;
+}
+
+.patient-dob-selectors select {
+    width: 100%;
+    height: 34px;
+    border: 1px solid #dce5eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #17324d;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.patient-dob-selectors .curexa-select {
+    width: 100%;
+}
+
+.patient-dob-selectors .curexa-select-trigger {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 34px !important;
+    height: 34px;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #dce5eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #17324d;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.patient-dob-selectors .curexa-select-value {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: #17324d;
+    line-height: 1.2;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    visibility: visible;
+    opacity: 1;
+}
+
+.patient-dob-selectors .curexa-select-arrow {
+    flex: 0 0 0.55rem;
+}
+
+.patient-dob-calendar-header > button {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: #edf7fb;
+    color: #267da9;
+}
+
+.patient-dob-weekdays,
+.patient-dob-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+
+.patient-dob-weekdays span {
+    padding: 0.35rem 0;
+    color: #718096;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.patient-dob-days button {
+    width: 34px;
+    height: 34px;
+    justify-self: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #26384a;
+}
+
+.patient-dob-days button:hover,
+.patient-dob-days button.is-selected {
+    background: #267da9;
+    color: #fff;
+}
+
+.patient-dob-days button.is-outside {
+    color: #adb8c2;
+}
+
+.patient-dob-days button:disabled {
+    color: #c9d2d9;
+    cursor: not-allowed;
+}
+
+.patient-field-error {
+    min-height: 1.1rem;
+    margin-top: 0.25rem;
+    color: #dc3545;
+    font-size: 0.78rem;
+}
+
+.patient-add-page .form-control:focus,
+.patient-add-page .form-select:focus {
+    border-color: #3a91c4;
+    box-shadow: 0 0 0 0.2rem rgba(58, 145, 196, 0.12);
+}
+
+.patient-add-page #profilePreview {
+    width: 130px;
+    height: 130px;
+    object-fit: cover;
+    border: 4px solid #eef4f8;
+    box-shadow: 0 8px 20px rgba(35, 74, 104, 0.12);
+}
+
+.edit-profile-avatar {
+    width: 130px;
+    height: 130px;
+    display: grid;
+    place-items: center;
+    border: 4px solid #eef4f8;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #dceeff 0%, #9bc6e8 100%);
+    box-shadow: 0 8px 20px rgba(35, 74, 104, 0.12);
+    color: #1f5d8a;
+    font-size: 2.75rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.patient-add-page #patientIdDisplay {
+    color: #17324d;
+}
+
+.patient-add-page .patient-id-card .card-body {
+    display: flex;
+    min-height: 145px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.patient-add-page .patient-id-card #patientIdDisplay {
+    min-width: 180px;
+    margin: 0 auto 0.25rem;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.patient-add-page .patient-id-card #generateNewId {
+    margin-top: 0.35rem;
+}
+
+.patient-add-page .list-group-item {
+    border: 0;
+    border-bottom: 1px solid #edf2f6;
+    padding: 0.65rem 0;
+    background: transparent;
+    color: #526779;
+}
+
+.patient-add-page .list-group-item:last-child {
+    border-bottom: 0;
+}
+
+.patient-add-page .btn {
+    min-height: 40px;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+    .patient-add-page .col-lg-4 {
+        margin-top: 1.25rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .patient-dob-calendar {
+        width: calc(100vw - 3rem);
+        max-width: 312px;
+        left: 0;
+    }
+
+    .patient-dob-calendar-header {
+        grid-template-columns: 32px minmax(0, 1fr) 32px;
+    }
+
+    .patient-dob-selectors {
+        grid-template-columns: minmax(0, 1fr) 74px;
+        gap: 0.25rem;
+        padding: 0 0.25rem;
+    }
+
+    .patient-dob-calendar-header > button {
+        width: 32px;
+        height: 32px;
+    }
+}
