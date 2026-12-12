@@ -132,7 +132,10 @@
                 <div class="section-title">Professional Details</div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="specialization" class="form-label required">Specialization</label>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label for="specialization" class="form-label required">Specialization</label>
+                            <a href="{% url 'specialization_list' %}" class="small text-decoration-none" target="_blank"><i class="fas fa-cog me-1"></i>Manage</a>
+                        </div>
                         <select class="form-select" id="specialization" name="specialization" required>
                             <option value="">Select Specialization</option>
                             {% for spec in specializations %}

@@ -2,7 +2,7 @@ from django import forms
 from django.db.models import Q
 
 from apps.core.constants.default_values import Role
-from apps.doctors.models import Department, DoctorProfile
+from apps.doctors.models import Department, DoctorProfile, Specialization
 
 
 class DoctorProfileChoiceField(forms.ModelChoiceField):
@@ -94,5 +94,49 @@ class DepartmentForm(forms.ModelForm):
         if duplicates.exists():
             raise forms.ValidationError(
                 "A department with this name already exists."
+            )
+        return name
+
+
+class SpecializationForm(forms.ModelForm):
+    name = forms.CharField(
+        max_length=100,
+        strip=True,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "e.g. Interventional Cardiology",
+            }
+        ),
+    )
+    department = forms.ModelChoiceField(
+        queryset=Department.objects.filter(is_active=True).order_by("name"),
+        required=False,
+        empty_label="No department",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    description = forms.CharField(
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-control",
+                "rows": 4,
+                "placeholder": "Describe this specialization",
+            }
+        ),
+    )
+
+    class Meta:
+        model = Specialization
+        fields = ("name", "department", "description")
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        duplicates = Specialization.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise forms.ValidationError(
+                "A specialization with this name already exists."
             )
         return name
