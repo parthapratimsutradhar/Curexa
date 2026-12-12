@@ -28,6 +28,8 @@ class PatientProfile(AddressModel):
         null=True
     )
     phone_number = models.CharField(max_length=15, blank=True, null=True)
+    height_cm = models.PositiveIntegerField(blank=True, null=True)
+    weight_kg = models.PositiveIntegerField(blank=True, null=True)
 
     class Meta:
         db_table = 'patients'

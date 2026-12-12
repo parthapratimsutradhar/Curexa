@@ -37,14 +37,17 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
         db_table = "users"
 
     def save(self, *args, **kwargs):
-        is_new = self.pk is None
-
-        if is_new and not self.public_id:
+        if not self.public_id:
             self.public_id = generate_user_ids(self.id, self.role)
         super().save(*args, **kwargs)
 
     def get_full_name(self):
         return " ".join(filter(None, [self.first_name, self.middle_name, self.last_name]))
+
+    @property
+    def short_public_id(self):
+        from apps.core.utilities.id_generator import shorten_public_id
+        return shorten_public_id(self.public_id)
 
     def __str__(self):
         return f"{self.public_id} | {self.email}"

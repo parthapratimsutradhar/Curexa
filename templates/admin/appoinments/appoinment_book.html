@@ -26,7 +26,7 @@
               <select class="form-select" id="patient" name="patient" required>
                 <option value="" selected disabled>Select Patient</option>
                 {% for patient in patients %}
-                  <option value="{{ patient.id }}">{{ patient.patient_name }}{% if patient.patient__public_id %} ({{ patient.patient__public_id }}){% endif %}</option>
+                  <option value="{{ patient.id }}">{{ patient.patient_name }}{% if patient.short_public_id %} ({{ patient.short_public_id }}){% endif %}</option>
                 {% endfor %}
               </select>
             </div>

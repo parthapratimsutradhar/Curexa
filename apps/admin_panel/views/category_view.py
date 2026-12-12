@@ -1,6 +1,6 @@
 from django.views import View
 from django.shortcuts import render, redirect
-from django.db.models import Count
+from django.db.models import Count, Prefetch
 from django.utils.text import slugify
 from django.contrib import messages
 from django.db import transaction
@@ -78,6 +78,17 @@ class InventoryListView(View):
         inventories = (
             Inventory.objects
             .select_related("medicine", "medicine__category")
+            .prefetch_related(
+                Prefetch(
+                    "medicine__fk_inventory_logs_medicine_medicine_id",
+                    queryset=(
+                        InventoryLog.objects
+                        .select_related("performed_by")
+                        .order_by("-timestamp")
+                    ),
+                    to_attr="inventory_logs",
+                )
+            )
             .filter(medicine__is_active=True)
         )
         total_medicines = inventories.count()

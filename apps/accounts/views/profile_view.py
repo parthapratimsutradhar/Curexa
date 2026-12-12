@@ -144,7 +144,7 @@ class PatientResolveAPIView(APIView):
                 "status": "success",
                 "is_new_user": created,
                 "user": {
-                    "public_id": user.public_id,
+                    "public_id": user.short_public_id,
                     "name":full_name(user.first_name,user.middle_name,user.last_name),
                     "email": user.email,
                     "role": user.role

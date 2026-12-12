@@ -228,17 +228,26 @@
 }
 
 .doctor-id-card .card-body {
+    display: flex;
+    min-height: 145px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     padding: 1.2rem 1.25rem;
+    text-align: center;
 }
 
 .doctor-id-display {
-    padding: 0.8rem;
+    min-width: 180px;
+    padding: 0.8rem 1rem;
     border: 1px dashed #c7dadd;
     border-radius: 9px;
     background: #f7fbfb;
     color: var(--doctor-primary-dark);
     font-size: 1.05rem;
     font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
     text-align: center;
     overflow-wrap: anywhere;
 }

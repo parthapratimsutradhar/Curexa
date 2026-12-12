@@ -487,7 +487,7 @@ def patient_history_summary():
         data.append({
             "id": patient.id,
             "name": patient.patient.get_full_name(),
-            "public_id": patient.patient.public_id,
+            "public_id": patient.patient.short_public_id,
             "email": patient.patient.email,
             "phone": patient.phone_number,
             "age": age_from_dob(patient.dob),

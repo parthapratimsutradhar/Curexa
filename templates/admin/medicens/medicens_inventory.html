@@ -138,9 +138,9 @@
                                 {% endif %}
                             </td>
                             <td>
-                                <a class="btn btn-sm btn-outline-primary me-1" href="{% url 'medicine_edit' inventory.medicine.id %}" data-bs-toggle="tooltip" title="View Details">
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1 inventory-log-view" data-medicine-id="{{ inventory.medicine.id }}" data-medicine-name="{{ inventory.medicine.name }}" data-current-stock="{{ inventory.quantity }}" data-bs-toggle="modal" data-bs-target="#inventoryLogModal" title="View Inventory Log">
                                     <i class="fas fa-eye"></i>
-                                </a>
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-warning adjust-stock-row" data-medicine-id="{{ inventory.medicine.id }}" data-medicine-name="{{ inventory.medicine.name }}" data-bs-toggle="modal" data-bs-target="#adjustStockModal" title="Adjust Stock">
                                     <i class="fas fa-edit"></i>
                                 </button>
@@ -347,6 +347,75 @@
     </div>
 </div>
 
+<!-- Medicine Inventory Log Modal -->
+<div class="modal fade" id="inventoryLogModal" tabindex="-1" aria-labelledby="inventoryLogModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="inventoryLogModalLabel">
+                        <i class="fas fa-clock-rotate-left me-2"></i>Medicine Inventory Log
+                    </h5>
+                    <div class="inventory-log-medicine-name" id="inventoryLogMedicineName"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="inventory-log-summary">
+                    <span>Current Stock</span>
+                    <strong id="inventoryLogCurrentStock">0 units</strong>
+                </div>
+                <div class="table-responsive">
+                    <table class="table inventory-log-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Quantity Change</th>
+                                <th>Performed By</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryLogModalBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for inventory in inventories %}
+<template id="inventoryLogTemplate-{{ inventory.medicine.id }}">
+    {% for log in inventory.medicine.inventory_logs %}
+    <tr>
+        <td>{{ log.timestamp|date:"d M Y, h:i A" }}</td>
+        <td>
+            {% if log.action == 1 %}
+            <span class="inventory-log-action added">ADDED</span>
+            {% elif log.action == 2 %}
+            <span class="inventory-log-action removed">REMOVED</span>
+            {% elif log.action == 3 %}
+            <span class="inventory-log-action returned">RETURNED</span>
+            {% elif log.action == 4 %}
+            <span class="inventory-log-action damaged">DAMAGED</span>
+            {% else %}
+            <span class="inventory-log-action">{{ log.get_action_display }}</span>
+            {% endif %}
+        </td>
+        <td>{{ log.quantity_change }}</td>
+        <td>{% if log.performed_by %}{{ log.performed_by.email }}{% else %}System{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="4" class="text-center py-4 text-muted">No inventory activity recorded for this medicine.</td>
+    </tr>
+    {% endfor %}
+</template>
+{% endfor %}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Activate the Medicines menu item in sidebar
@@ -375,6 +444,27 @@
         document.querySelectorAll('.adjust-stock-row').forEach(function(button) {
             button.addEventListener('click', function() {
                 document.getElementById('medicineSelect').value = button.dataset.medicineId;
+            });
+        });
+
+        document.querySelectorAll('.inventory-log-view').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const medicineName = button.dataset.medicineName;
+                const currentStock = button.dataset.currentStock;
+                const template = document.getElementById(`inventoryLogTemplate-${button.dataset.medicineId}`);
+                const modalBody = document.getElementById('inventoryLogModalBody');
+
+                document.getElementById('inventoryLogMedicineName').textContent = medicineName;
+                document.getElementById('inventoryLogCurrentStock').textContent = `${currentStock} units`;
+                modalBody.replaceChildren();
+
+                if (template) {
+                    modalBody.append(...template.content.cloneNode(true).querySelectorAll('tr'));
+                } else {
+                    const emptyRow = document.createElement('tr');
+                    emptyRow.innerHTML = '<td colspan="4" class="text-center py-4 text-muted">No inventory activity recorded for this medicine.</td>';
+                    modalBody.appendChild(emptyRow);
+                }
             });
         });
         

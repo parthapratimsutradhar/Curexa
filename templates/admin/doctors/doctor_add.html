@@ -255,18 +255,20 @@ document.addEventListener('DOMContentLoaded', function() {
     // Doctor ID preview
     const doctorIdSpan = document.getElementById("doctorId");
     function generateDoctorPreviewId() {
-        const now = new Date();
-        const ts =
-            now.getFullYear().toString() +
-            String(now.getMonth()+1).padStart(2,'0') +
-            String(now.getDate()).padStart(2,'0') +
-            String(now.getHours()).padStart(2,'0') +
-            String(now.getMinutes()).padStart(2,'0') +
-            String(now.getSeconds()).padStart(2,'0');
-        return `DR-${ts}-AUTO`;
+        const bytes = new Uint8Array(4);
+        if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(bytes);
+        } else {
+            for (let i = 0; i < bytes.length; i++) {
+                bytes[i] = Math.floor(Math.random() * 256);
+            }
+        }
+        const suffix = Array.from(bytes, function(byte) {
+            return byte.toString(16).padStart(2, '0');
+        }).join('').toUpperCase();
+        return `DR-${suffix}`;
     }
     doctorIdSpan.textContent = generateDoctorPreviewId();
-    setInterval(() => doctorIdSpan.textContent = generateDoctorPreviewId(), 1000);
 });
 </script>
 {% endblock %}

@@ -27,6 +27,9 @@ urlpatterns = [
     # Patients
     path("admin/patients/", views.PatientListView.as_view(), name="patient_list"),
     path("admin/patients/add/", views.PatientAddView.as_view(), name="patient_add"),
+    path("admin/patients/<uuid:pk>/view/", views.PatientDetailView.as_view(), name="patient_detail"),
+    path("admin/patients/<uuid:pk>/edit/", views.PatientEditView.as_view(), name="patient_edit"),
+    path("admin/patients/<uuid:pk>/delete/", views.PatientDeleteView.as_view(), name="patient_delete"),
     path("admin/patients/<int:pk>/medical-records/", views.PatientMedicalRecordsView.as_view(), name="patient_medical_records"),
     
     # Appointments

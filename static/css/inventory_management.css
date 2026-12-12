@@ -297,6 +297,61 @@
     box-shadow: 0 18px 50px rgba(20, 48, 71, 0.24);
 }
 
+.inventory-log-medicine-name {
+    margin-top: 0.25rem;
+    color: #718096;
+    font-size: 0.9rem;
+}
+
+.inventory-log-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e5edf4;
+    border-radius: 10px;
+    background: #f8fbfd;
+    color: #718096;
+}
+
+.inventory-log-summary strong {
+    color: #17324d;
+    font-size: 1.05rem;
+}
+
+.inventory-log-table thead th {
+    border-bottom: 1px solid #dfe8ef;
+    background: #f7fafc;
+    color: #6b7d8d;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+}
+
+.inventory-log-action {
+    display: inline-block;
+    min-width: 72px;
+    padding: 0.32rem 0.48rem;
+    border-radius: 999px;
+    background: #edf2f6;
+    color: #526779;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.inventory-log-action.added,
+.inventory-log-action.returned {
+    background: #dcf7e8;
+    color: #16784a;
+}
+
+.inventory-log-action.removed,
+.inventory-log-action.damaged {
+    background: #ffe1e3;
+    color: #b52e38;
+}
+
 @media (max-width: 991.98px) {
     .inventory-toolbar {
         grid-template-columns: repeat(2, minmax(0, 1fr));

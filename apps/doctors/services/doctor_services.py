@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 from apps.core.services import util_services
 from django.utils.dateparse import parse_date
 from apps.core.utilities.cloudinary_utils import cloudinary_upload_files
+from apps.core.utilities.id_generator import shorten_public_id
 from apps.core.constants.default_values import Role
 from apps.accounts.models.users_model import User
 
@@ -227,7 +228,7 @@ def get_doctor_details(doctor):
 
     return {
         "id": data["id"],
-        "public_id": data["doctor__public_id"],
+        "public_id": shorten_public_id(data["doctor__public_id"]),
         "doctor_first_name": data["doctor__first_name"],
         "doctor_middle_name": data["doctor__middle_name"],
         "doctor_last_name": data["doctor__last_name"],
@@ -276,7 +277,7 @@ def doctor_list(limit=None):
     for d in doctors:
         data = {
             "id": d.id,
-            "public_id": d.doctor.public_id,
+            "public_id": shorten_public_id(d.doctor.public_id),
             "doctor_name": util_services.full_name(
                 d.doctor.first_name,
                 d.doctor.middle_name,
