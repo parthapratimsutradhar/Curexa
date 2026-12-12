@@ -23,6 +23,10 @@ urlpatterns = [
     path("admin/departments/add/", views.DepartmentCreateView.as_view(), name="department_add"),
     path("admin/departments/<int:pk>/edit/", views.DepartmentUpdateView.as_view(), name="department_edit"),
     path("admin/departments/<int:pk>/delete/", views.DepartmentDeleteView.as_view(), name="department_delete"),
+    path("admin/specializations/", views.SpecializationListView.as_view(), name="specialization_list"),
+    path("admin/specializations/add/", views.SpecializationCreateView.as_view(), name="specialization_add"),
+    path("admin/specializations/<int:pk>/edit/", views.SpecializationUpdateView.as_view(), name="specialization_edit"),
+    path("admin/specializations/<int:pk>/delete/", views.SpecializationDeleteView.as_view(), name="specialization_delete"),
     
     # Patients
     path("admin/patients/", views.PatientListView.as_view(), name="patient_list"),
@@ -37,6 +41,13 @@ urlpatterns = [
     path("admin/appointments/appointment-history/", views.AppointmentHistoryView.as_view(), name="appointment_history"),
     path("admin/appointments/add/", views.AppointmentAddView.as_view(), name="appointment_add"),
     path("admin/appointments/<int:pk>/status/", views.AppointmentStatusUpdateView.as_view(), name="appointment_status_update"),
+
+    # Lab tests
+    path("admin/lab-tests/", views.LabTestManagementView.as_view(), name="labtest_list"),
+    path("admin/lab-tests/catalog/", views.LabTestCatalogView.as_view(), name="labtest_catalog"),
+    path("admin/lab-tests/categories/", views.LabTestCategoryView.as_view(), name="labtest_categories"),
+    path("admin/lab-tests/bookings/", views.LabTestBookingView.as_view(), name="labtest_bookings"),
+    path("admin/lab-tests/<uuid:pk>/status/", views.LabTestBookingView.as_view(), name="labtest_status_update"),
 
     # Medicines
     path("admin/medicines/", views.MedicineListView.as_view(), name="medicine_list"),

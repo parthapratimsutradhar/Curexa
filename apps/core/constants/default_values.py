@@ -80,13 +80,6 @@ DAYS_OF_WEEK = [
     ('Sunday', 'Sunday'),
 ]    
 
-TEST_CATEGORY = [
-    ('blood', 'Blood Test'),
-    ('urine', 'Urine Test'),
-    ('imaging', 'Imaging'),
-    ('other', 'Other'),
-]
-
 DOCTOR_TIME_SLOTS = [time(h, m) for h in range(9, 18) for m in (0, 30)]
 
 BLOOD_GROUP_CHOICES = [

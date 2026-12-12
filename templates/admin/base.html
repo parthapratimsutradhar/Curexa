@@ -780,6 +780,9 @@
             <a href="{% url 'department_list' %}">
               <i class="fas fa-hospital-alt me-2"></i>Departments</a
             >
+            <a href="{% url 'specialization_list' %}">
+              <i class="fas fa-stethoscope me-2"></i>Specializations</a
+            >
           </div>
         </div>
 
@@ -829,6 +832,28 @@
             >
             <a href="{% url 'appointment_history' %}"
               ><i class="fas fa-file-medical me-2"></i>Medical Records</a
+            >
+          </div>
+        </div>
+
+        <!-- Lab Tests -->
+        <div class="sidebar-dropdown">
+          <a href="{% url 'labtest_catalog' %}" class="list-group-item parent-item">
+            <i class="fas fa-flask sidebar-icon"></i>
+            <span class="sidebar-text">Lab Tests</span>
+            <i class="bi bi-chevron-down sidebar-caret"></i>
+          </a>
+          <div class="submenu">
+            <div class="submenu-header">Lab Tests</div>
+            <hr class="submenu-divider" />
+            <a href="{% url 'labtest_catalog' %}"
+              ><i class="fas fa-vial me-2"></i>Test Catalog</a
+            >
+            <a href="{% url 'labtest_categories' %}"
+              ><i class="fas fa-tags me-2"></i>Test Categories</a
+            >
+            <a href="{% url 'labtest_bookings' %}"
+              ><i class="fas fa-calendar-check me-2"></i>Bookings</a
             >
           </div>
         </div>

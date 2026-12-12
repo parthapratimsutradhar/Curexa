@@ -10,3 +10,5 @@ from .appointments_view import *
 from .reports_view import *
 from .availability_view import *
 from .department_view import *
+from .labtest_view import *
+from .specialization_view import *

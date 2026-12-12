@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}Lab Test Bookings - Curexa Admin{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/labtests.css' %}">{% endblock %}
+{% block content %}
+<div class="lab-management-page">
+  <div class="lab-page-header"><div><p class="lab-eyebrow"><i class="fas fa-calendar-check"></i> Appointments</p><h1>Test Bookings</h1><p>Review patient bookings and update their status.</p></div></div>
+  <div class="lab-stat-grid"><div class="lab-stat-card"><div class="lab-stat-icon lab-stat-green"><i class="fas fa-calendar-check"></i></div><div><span>Total bookings</span><strong>{{ total_bookings }}</strong></div></div><div class="lab-stat-card"><div class="lab-stat-icon lab-stat-orange"><i class="fas fa-indian-rupee-sign"></i></div><div><span>Booking revenue</span><strong>₹{{ booking_revenue }}</strong></div></div></div>
+  <div class="lab-workspace"><div class="lab-panel active"><div class="lab-panel-header"><div><h2>Booking queue</h2><p>Filter by status and update progress.</p></div></div>
+    <form method="get" class="lab-toolbar lab-booking-toolbar"><select name="status" class="lab-select"><option value="">All statuses</option>{% for status in booking_statuses %}<option value="{{ status.value }}" {% if selected_status == status.value|stringformat:"s" %}selected{% endif %}>{{ status.name|title }}</option>{% endfor %}</select><button class="lab-btn lab-btn-secondary" type="submit"><i class="fas fa-filter"></i> Apply</button></form>
+    <div class="lab-table-wrap"><table class="lab-table"><thead><tr><th>Patient</th><th>Test</th><th>Category</th><th>Booking date</th><th>Price</th><th>Status</th><th>Update</th></tr></thead><tbody>
+    {% for booking in bookings %}{% with patient_name=booking.patient.patient.get_full_name %}<tr><td><strong>{{ patient_name|default:booking.patient.patient.username }}</strong></td><td>{{ booking.test.name }}</td><td><span class="lab-category-badge">{{ booking.test.category.name }}</span></td><td>{{ booking.booking_date|date:"d M Y" }}</td><td class="lab-price">₹{{ booking.total_price }}</td><td>{% if booking.status == 2 %}<span class="lab-status lab-status-complete">Completed</span>{% elif booking.status == 3 %}<span class="lab-status lab-status-cancelled">Cancelled</span>{% else %}<span class="lab-status lab-status-pending">Pending</span>{% endif %}</td><td><form method="post" action="{% url 'labtest_status_update' booking.id %}" class="lab-status-form">{% csrf_token %}<select name="status" class="lab-status-select">{% for status in booking_statuses %}<option value="{{ status.value }}" {% if booking.status == status.value %}selected{% endif %}>{{ status.name|title }}</option>{% endfor %}</select><button type="submit" class="lab-btn lab-btn-small">Save</button></form></td></tr>{% endwith %}
+    {% empty %}<tr><td colspan="7"><div class="lab-empty-state"><i class="fas fa-calendar-xmark"></i><strong>No bookings found</strong><span>New lab bookings will appear here.</span></div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></div>
+</div>
+{% endblock %}
