@@ -131,19 +131,7 @@
         </select>
       </div>
     </div>
-    <div class="col-md-2 mb-3">
-      <div class="medical-input-group">
-        <span class="input-group-text"><i class="fas fa-list-ol"></i></span>
-        <select id="perPage" class="form-select" aria-label="Items per page">
-          <option value="10">10 per page</option>
-          <option value="25">25 per page</option>
-          <option value="50">50 per page</option>
-          <option value="100">100 per page</option>
-          <option value="200">200 per page</option>
-        </select>
-      </div>
-    </div>
-    <div class="col-md-3 mb-3 d-flex">
+    <div class="col-md-5 mb-3 d-flex">
       <button id="exportCsv" class="btn medical-btn-outline flex-fill">
         <i class="fas fa-download me-2"></i> Export CSV
       </button>
@@ -152,7 +140,7 @@
 
   <!-- Stats Cards -->
   <div class="row mb-4">
-    <div class="col-md-3 col-sm-6 mb-3">
+    <div class="col-md-6 col-sm-6 mb-3">
       <div class="card stats-card total h-100">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
@@ -168,7 +156,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-3 col-sm-6 mb-3">
+    <div class="col-md-6 col-sm-6 mb-3">
       <div class="card stats-card low h-100">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
@@ -184,38 +172,20 @@
         </div>
       </div>
     </div>
-    <div class="col-md-3 col-sm-6 mb-3">
-      <div class="card stats-card active h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center">
-            <div>
-              <h6 class="card-title text-muted mb-2">Active</h6>
-              <h2 id="statActive" class="card-text fw-bold mb-0">0</h2>
-            </div>
-            <i class="fas fa-check-circle fs-1" style="color: var(--medical-green); opacity: 0.7;"></i>
-          </div>
-          <div class="mt-3">
-            <small class="text-muted"><i class="fas fa-info-circle me-1"></i> Available for sale</small>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-sm-6 mb-3">
-      <div class="card stats-card disabled h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center">
-            <div>
-              <h6 class="card-title text-muted mb-2">Disabled</h6>
-              <h2 id="statDisabled" class="card-text fw-bold mb-0">0</h2>
-            </div>
-            <i class="fas fa-ban fs-1" style="color: var(--medical-alert); opacity: 0.7;"></i>
-          </div>
-          <div class="mt-3">
-            <small class="text-muted"><i class="fas fa-info-circle me-1"></i> Temporarily unavailable</small>
-          </div>
-        </div>
-      </div>
-    </div>
+  </div>
+
+  <div class="medicine-grid-toolbar">
+    <h2 class="medicine-grid-title">Products</h2>
+    <label class="medicine-page-limit" for="perPage">
+      <span>Rows per page</span>
+      <select id="perPage" class="form-select form-select-sm" aria-label="Rows per page">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+        <option value="200">200</option>
+      </select>
+    </label>
   </div>
 
   <!-- Medicine Grid -->
@@ -261,8 +231,6 @@ const els = {
   pageInfo: document.getElementById('pageInfo'),
   statTotal: document.getElementById('statTotal'),
   statLow: document.getElementById('statLow'),
-  statActive: document.getElementById('statActive'),
-  statDisabled: document.getElementById('statDisabled'),
   exportCsv: document.getElementById('exportCsv')
 };
 
@@ -283,13 +251,10 @@ function computeStats(list, totalCount) {
     m.stockStatus === 'LOW_STOCK' ||
     (m.stockStatus == null && m.stock > 0 && m.stock <= m.stockAlert)
   ).length;
-  els.statActive.textContent = totalCount ?? list.filter(m => m.active).length;
-  els.statDisabled.textContent = list.filter(m => !m.active).length;
 }
 
 // Status badges
 function getStatusBadge(m) {
-  if (!m.active) return '<span class="badge badge-disabled status-badge">Disabled</span>';
   if (m.stockStatus === 'OUT_OF_STOCK' || m.stock === 0) return '<span class="badge badge-out-stock status-badge">Out of stock</span>';
   if (m.stockStatus === 'LOW_STOCK' || (m.stock <= m.stockAlert)) return '<span class="badge badge-low-stock status-badge">Low stock</span>';
   return '<span class="badge badge-in-stock status-badge">In stock</span>';
@@ -467,7 +432,6 @@ async function fetchMedicines(){
       stock: m.inventory ? m.inventory.quantity : 0,
       stockAlert: m.inventory ? (m.inventory.stock_alert_level || 0) : 0,
       stockStatus: m.stock_status || null,
-      active: m.is_active,
       description: m.description || '',
       brand: m.manufacturer || 'Generic',
       image: (m.medicine_images && m.medicine_images.length > 0)
@@ -483,12 +447,11 @@ async function fetchMedicines(){
 
 // CSV Export
 function exportCSV(){
-  const headers=['SKU','Name','Brand','Category','Price (₹)','Stock','Status','Active'];
+  const headers=['SKU','Name','Brand','Category','Price (₹)','Stock','Status'];
   const rows=state.medicines.map(m=>[
     m.sku,m.name,m.brand||'',m.category,m.retail_price,m.stock,
     m.stockStatus==='OUT_OF_STOCK'||m.stock===0?'Out of stock':
-      m.stockStatus==='LOW_STOCK'||m.stock<=m.stockAlert?'Low stock':'In stock',
-    m.active?'Yes':'No'
+      m.stockStatus==='LOW_STOCK'||m.stock<=m.stockAlert?'Low stock':'In stock'
   ]);
   const csv=[headers,...rows].map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});

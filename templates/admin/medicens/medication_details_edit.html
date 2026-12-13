@@ -322,14 +322,10 @@
 
       <section class="detail-card">
         <div class="detail-card-header">
-          <h2><i class="fas fa-toggle-on me-2"></i>Status</h2>
+          <h2><i class="fas fa-sliders-h me-2"></i>Product Settings</h2>
         </div>
         <div class="detail-card-body">
           <div class="status-options">
-            <label class="status-option">
-              <input type="checkbox" name="is_active" {% if medicine.is_active %}checked{% endif %}>
-              <span>Available for sale</span>
-            </label>
             <label class="status-option">
               <input type="checkbox" name="is_prescription_required" {% if medicine.is_prescription_required %}checked{% endif %}>
               <span>Prescription required</span>

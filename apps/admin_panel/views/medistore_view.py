@@ -78,7 +78,6 @@ class MedicineEditView(View):
         medicine.retail_price = float(request.POST.get('retail_price') or medicine.retail_price)
         medicine.description = request.POST.get('description') or ''
         medicine.is_prescription_required = request.POST.get('is_prescription_required') == 'on'
-        medicine.is_active = request.POST.get('is_active') == 'on'
         medicine.dosage_form = int(request.POST.get('dosage_form') or medicine.dosage_form)
         medicine.age_group = int(request.POST.get('age_group') or medicine.age_group)
         medicine.salt_composition = request.POST.get('salt_composition') or ''

@@ -116,14 +116,6 @@
     border-top-color: var(--medical-warning);
   }
 
-  .stats-card.active {
-    border-top-color: var(--medical-green);
-  }
-
-  .stats-card.disabled {
-    border-top-color: var(--medical-alert);
-  }
-
   /* Medical Form Controls */
   .medical-input-group {
     border-radius: 8px;
@@ -191,12 +183,6 @@
     background: rgba(255, 107, 107, 0.2);
     color: var(--medical-alert);
     border: 1px solid rgba(255, 107, 107, 0.3);
-  }
-
-  .badge-disabled {
-    background: rgba(108, 117, 125, 0.2);
-    color: var(--medical-gray);
-    border: 1px solid rgba(108, 117, 125, 0.3);
   }
 
   /* Category Badges */
@@ -298,6 +284,38 @@
     font-weight: 500;
   }
 
+  .medicine-grid-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e3ebef;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .medicine-grid-title {
+    margin: 0;
+    color: var(--medical-blue);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .medicine-page-limit {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--medical-gray);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .medicine-page-limit select {
+    width: 82px;
+  }
+
   /* Empty State */
   .empty-state {
     text-align: center;
@@ -326,6 +344,16 @@
       width: 100%;
       flex-wrap: wrap;
       justify-content: center;
+    }
+
+    .medicine-grid-toolbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .medicine-page-limit {
+      width: 100%;
+      justify-content: space-between;
     }
   }
 
