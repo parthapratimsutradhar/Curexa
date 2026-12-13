@@ -59,6 +59,14 @@ urlpatterns = [
     
     # Inventory
     path("admin/inventory/", views.InventoryListView.as_view(), name="inventory_list"),
+
+    # Finance
+    path("admin/finance/orders/", views.FinanceOrdersView.as_view(), name="finance_orders"),
+    path("admin/finance/orders/<uuid:pk>/status/", views.FinanceOrdersView.as_view(), name="finance_order_status"),
+    path("admin/finance/payments/", views.FinancePaymentsView.as_view(), name="finance_payments"),
+    path("admin/finance/payments/<uuid:pk>/status/", views.FinancePaymentsView.as_view(), name="finance_payment_status"),
+    path("admin/finance/invoices/", views.FinanceInvoicesView.as_view(), name="finance_invoices"),
+    path("admin/finance/invoices/<uuid:pk>/status/", views.FinanceInvoicesView.as_view(), name="finance_invoice_status"),
     
     # Reports
     path("admin/reports/sales", views.SalesReportsView.as_view(), name="sales_reports"),

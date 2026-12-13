@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}Payments - Curexa Finance{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/finance_management.css' %}">{% endblock %}
+{% block content %}
+<div class="finance-page">
+  <div class="finance-header"><div><p class="finance-eyebrow">Finance</p><h1>Payments</h1><p>Monitor transactions and reconcile payment status.</p></div></div>
+  <div class="finance-summary"><div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-credit-card"></i></span><div><span>Payments</span><strong>{{ payment_count }}</strong></div></div><div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-indian-rupee-sign"></i></span><div><span>Paid revenue</span><strong>₹{{ paid_revenue }}</strong></div></div></div>
+  <div class="finance-workspace">
+    <form method="get" class="finance-toolbar"><label class="finance-search"><i class="fas fa-search"></i><input type="search" name="search" value="{{ search }}" placeholder="Search transaction or invoice"></label><select name="status" class="finance-select"><option value="">All statuses</option>{% for value,name in payment_statuses %}<option value="{{ value }}" {% if selected_status == value|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><button class="finance-btn" type="submit"><i class="fas fa-filter"></i> Apply</button></form>
+    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Transaction</th><th>Invoice</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Update</th></tr></thead><tbody>
+    {% for payment in payments %}<tr><td><strong>{{ payment.transaction_id }}</strong></td><td>{{ payment.invoice.invoice_number }}</td><td>{{ payment.invoice.patient.patient.get_full_name|default:payment.invoice.patient.patient.username }}</td><td>₹{{ payment.amount }}</td><td>{{ payment.get_payment_method_display }}</td><td>
+      {% if payment.status == 2 %}<span class="finance-status finance-status-green">Success</span>{% elif payment.status == 3 %}<span class="finance-status finance-status-red">Failed</span>{% elif payment.status == 4 %}<span class="finance-status finance-status-gray">Refunded</span>{% else %}<span class="finance-status finance-status-orange">Pending</span>{% endif %}
+    </td><td><form method="post" action="{% url 'finance_payment_status' payment.id %}" class="finance-status-form">{% csrf_token %}<select name="status" class="finance-select">{% for value,name in payment_statuses %}<option value="{{ value }}" {% if payment.status == value %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><button type="submit" class="finance-btn">Save</button></form></td></tr>
+    {% empty %}<tr><td colspan="7"><div class="finance-empty"><i class="fas fa-credit-card"></i><strong>No payments found</strong></div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+{% endblock %}

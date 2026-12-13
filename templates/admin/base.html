@@ -883,6 +883,31 @@
           </div>
         </div>
 
+        <!-- Finance with submenu -->
+        <div class="sidebar-dropdown">
+          <a
+            href="{% url 'finance_orders' %}"
+            class="list-group-item parent-item"
+          >
+            <i class="fas fa-wallet sidebar-icon"></i>
+            <span class="sidebar-text">Finance</span>
+            <i class="bi bi-chevron-down sidebar-caret"></i>
+          </a>
+          <div class="submenu">
+            <div class="submenu-header">Finance</div>
+            <hr class="submenu-divider" />
+            <a href="{% url 'finance_orders' %}"
+              ><i class="fas fa-shopping-cart me-2"></i>Orders</a
+            >
+            <a href="{% url 'finance_payments' %}"
+              ><i class="fas fa-credit-card me-2"></i>Payments</a
+            >
+            <a href="{% url 'finance_invoices' %}"
+              ><i class="fas fa-file-invoice-dollar me-2"></i>Invoices</a
+            >
+          </div>
+        </div>
+
         <!-- Reports with submenu -->
         <div class="sidebar-dropdown">
           <a

@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}Invoices - Curexa Finance{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/finance_management.css' %}">{% endblock %}
+{% block content %}
+<div class="finance-page">
+  <div class="finance-header"><div><p class="finance-eyebrow">Finance</p><h1>Invoices</h1><p>Review issued invoices and payment status.</p></div></div>
+  <div class="finance-summary"><div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-file-invoice-dollar"></i></span><div><span>Invoices</span><strong>{{ invoice_count }}</strong></div></div><div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-indian-rupee-sign"></i></span><div><span>Paid revenue</span><strong>₹{{ paid_revenue }}</strong></div></div></div>
+  <div class="finance-workspace">
+    <form method="get" class="finance-toolbar"><label class="finance-search"><i class="fas fa-search"></i><input type="search" name="search" value="{{ search }}" placeholder="Search invoice or customer"></label><select name="paid" class="finance-select"><option value="">All invoices</option><option value="paid" {% if selected_paid == "paid" %}selected{% endif %}>Paid</option><option value="unpaid" {% if selected_paid == "unpaid" %}selected{% endif %}>Unpaid</option></select><button class="finance-btn" type="submit"><i class="fas fa-filter"></i> Apply</button></form>
+    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Payment</th><th>Update</th></tr></thead><tbody>
+    {% for invoice in invoices %}<tr><td><strong>{{ invoice.invoice_number }}</strong></td><td>{{ invoice.patient.patient.get_full_name|default:invoice.patient.patient.username }}</td><td>{{ invoice.issued_at|date:"d M Y" }}</td><td>₹{{ invoice.subtotal }}</td><td>₹{{ invoice.tax_amount }}</td><td><strong>₹{{ invoice.total_amount }}</strong></td><td>{% if invoice.is_paid %}<span class="finance-status finance-status-green">Paid</span>{% else %}<span class="finance-status finance-status-orange">Unpaid</span>{% endif %}</td><td><form method="post" action="{% url 'finance_invoice_status' invoice.id %}" class="finance-status-form">{% csrf_token %}<select name="is_paid" class="finance-select"><option value="false" {% if not invoice.is_paid %}selected{% endif %}>Unpaid</option><option value="true" {% if invoice.is_paid %}selected{% endif %}>Paid</option></select><button type="submit" class="finance-btn">Save</button></form></td></tr>
+    {% empty %}<tr><td colspan="8"><div class="finance-empty"><i class="fas fa-file-invoice-dollar"></i><strong>No invoices found</strong></div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+{% endblock %}

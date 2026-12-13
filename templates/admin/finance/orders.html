@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}Orders - Curexa Finance{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/finance_management.css' %}">{% endblock %}
+{% block content %}
+<div class="finance-page">
+  <div class="finance-header"><div><p class="finance-eyebrow">Finance</p><h1>Orders</h1><p>Review pharmacy orders and update fulfillment status.</p></div></div>
+  <div class="finance-summary">
+    <div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-shopping-cart"></i></span><div><span>Orders</span><strong>{{ order_count }}</strong></div></div>
+    <div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-file-invoice-dollar"></i></span><div><span>Invoices</span><strong>{{ invoice_count }}</strong></div></div>
+    <div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-credit-card"></i></span><div><span>Payments</span><strong>{{ payment_count }}</strong></div></div>
+    <div class="finance-stat"><span class="finance-stat-icon"><i class="fas fa-indian-rupee-sign"></i></span><div><span>Paid revenue</span><strong>₹{{ paid_revenue }}</strong></div></div>
+  </div>
+  <div class="finance-workspace">
+    <form method="get" class="finance-toolbar">
+      <label class="finance-search"><i class="fas fa-search"></i><input type="search" name="search" value="{{ search }}" placeholder="Search customer"></label>
+      <select name="status" class="finance-select"><option value="">All statuses</option>{% for value,name in order_statuses %}<option value="{{ value }}" {% if selected_status == value|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <button class="finance-btn" type="submit"><i class="fas fa-filter"></i> Apply</button>
+    </form>
+    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Items</th><th>Status</th><th>Update</th></tr></thead><tbody>
+    {% for order in orders %}
+      <tr><td><strong>#{{ order.id|stringformat:"s"|slice:"-8:" }}</strong></td><td>{{ order.patient.patient.get_full_name|default:order.patient.patient.username }}</td><td>{{ order.order_date|date:"d M Y, h:i A" }}</td><td>{{ order.fk_order_items_order_order_id.count }}</td><td>
+        {% if order.order_status == 3 %}<span class="finance-status finance-status-green">Delivered</span>{% elif order.order_status == 2 %}<span class="finance-status finance-status-blue">Shipped</span>{% elif order.order_status == 4 %}<span class="finance-status finance-status-red">Cancelled</span>{% else %}<span class="finance-status finance-status-orange">Processing</span>{% endif %}
+      </td><td><form method="post" action="{% url 'finance_order_status' order.id %}" class="finance-status-form">{% csrf_token %}<select name="order_status" class="finance-select">{% for value,name in order_statuses %}<option value="{{ value }}" {% if order.order_status == value %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><button type="submit" class="finance-btn">Save</button></form></td></tr>
+    {% empty %}<tr><td colspan="6"><div class="finance-empty"><i class="fas fa-shopping-cart"></i><strong>No orders found</strong></div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+{% endblock %}

@@ -12,3 +12,4 @@ from .availability_view import *
 from .department_view import *
 from .labtest_view import *
 from .specialization_view import *
+from .finance_view import *
