@@ -78,9 +78,9 @@
             if (select.id === "dobMonthSelect") {
                 menu.classList.add("is-dob-month");
             }
-            if (select.id === "dobYearSelect") {
-                menu.classList.add("is-dob-year");
-            }
+        }
+        if (select.id === "dobYearSelect" || select.matches("[data-year-select]")) {
+            menu.classList.add("is-calendar-year");
         }
         const menuContainer = select.closest(".modal") || document.body;
         menuContainer.appendChild(menu);
@@ -242,18 +242,30 @@
         function positionMenu() {
             const bounds = trigger.getBoundingClientRect();
             const margin = 8;
-            if (menu.classList.contains("is-dob-selector")) {
-                const width = Math.min(
-                    Math.max(
-                        bounds.width,
-                        menu.classList.contains("is-dob-month") ? 142 : 96
-                    ),
-                    window.innerWidth - margin * 2
+            const isDobSelector = menu.classList.contains("is-dob-selector");
+            const isCalendarYear = menu.classList.contains("is-calendar-year");
+            if (isDobSelector || isCalendarYear) {
+                const isMonth = menu.classList.contains("is-dob-month");
+                const calendar = select.closest(".patient-dob-calendar, .doctor-date-calendar");
+                const calendarBounds = calendar && calendar.getBoundingClientRect();
+                const leftLimit = Math.max(
+                    margin,
+                    calendarBounds ? calendarBounds.left + margin : margin
                 );
+                const rightLimit = Math.min(
+                    window.innerWidth - margin,
+                    calendarBounds ? calendarBounds.right - margin : window.innerWidth - margin
+                );
+                const availableWidth = Math.max(0, rightLimit - leftLimit);
+                const width = Math.min(
+                    Math.max(bounds.width, isMonth ? 142 : 120),
+                    availableWidth
+                );
+                const preferredLeft = isMonth ? bounds.left : bounds.right - width;
                 menu.style.width = width + "px";
                 menu.style.left = Math.max(
-                    margin,
-                    Math.min(bounds.left, window.innerWidth - width - margin)
+                    leftLimit,
+                    Math.min(preferredLeft, rightLimit - width)
                 ) + "px";
                 menu.style.maxHeight = "180px";
                 menu.style.top = Math.max(
