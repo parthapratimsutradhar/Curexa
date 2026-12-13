@@ -58,6 +58,20 @@ class DoctorListStatusFilterTests(TestCase):
             for doctor in response.json()["results"]
         }
 
+    def test_doctor_list_api_returns_the_saved_public_id(self):
+        response = self.client.get(reverse("doctor_list_api"))
+
+        self.assertEqual(response.status_code, 200)
+        doctor_data = next(
+            doctor
+            for doctor in response.json()["results"]
+            if doctor["id"] == str(self.active_doctor.id)
+        )
+        self.assertEqual(
+            doctor_data["public_id"],
+            self.active_doctor.doctor.short_public_id,
+        )
+
     def test_on_leave_filter_only_returns_explicit_leave_records(self):
         doctors = self.get_doctor_ids("on_leave")
 

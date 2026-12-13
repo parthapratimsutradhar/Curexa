@@ -110,6 +110,7 @@ def doctor_list_data(qs):
 
         result.append({
             "id": obj.id,
+            "public_id": shorten_public_id(obj.doctor.public_id),
             "name": obj.doctor.get_full_name(),
             "email": obj.doctor.email,
             "specialization": obj.specialization.name if obj.specialization else "",

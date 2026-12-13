@@ -333,11 +333,11 @@ function renderRows(doctors) {
     const badgeLabel = d.is_available ? "Active" : d.is_on_leave ? "On Leave" : "Not Scheduled";
     const email = String(d.email || "");
     const phone = String(d.contact_number || "");
-    const displayId = `DR-${doctorId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+    const publicId = escapeHtml(d.public_id || "Not assigned");
 
     return `
       <tr>
-        <td><span class="doctor-id" title="Full ID: DR${escapeHtml(doctorId)}">${escapeHtml(displayId)}</span></td>
+        <td><span class="doctor-id" title="Public ID">${publicId}</span></td>
         <td class="doctor-name-cell">
           <div class="d-flex align-items-center">
             <img src="${escapeHtml(getProfilePic(d))}" class="rounded-circle me-2" width="40" height="40" alt="">

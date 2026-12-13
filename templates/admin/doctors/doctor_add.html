@@ -233,14 +233,12 @@
                         <span class="doctor-create-section-icon"><i class="fas fa-id-card" aria-hidden="true"></i></span>
                         <div>
                             <h2>Doctor ID</h2>
-                            <p>Generated for this new profile</p>
+                            <p>Assigned when the doctor is created</p>
                         </div>
                 </div>
                 <div class="card-body">
-                    <div id="doctorIdDisplay" class="doctor-id-display">
-                        <span id="doctorId">Generating...</span>
-                    </div>
-                    <p class="doctor-id-note">The final ID is assigned when the doctor is created.</p>
+                    <div class="doctor-id-display">Assigned on save</div>
+                    <p class="doctor-id-note">The saved public ID will appear in the doctor directory and profile.</p>
                 </div>
             </section>
 
@@ -462,23 +460,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Doctor ID preview
-    const doctorIdSpan = document.getElementById("doctorId");
-    function generateDoctorPreviewId() {
-        const bytes = new Uint8Array(4);
-        if (window.crypto && window.crypto.getRandomValues) {
-            window.crypto.getRandomValues(bytes);
-        } else {
-            for (let i = 0; i < bytes.length; i++) {
-                bytes[i] = Math.floor(Math.random() * 256);
-            }
-        }
-        const suffix = Array.from(bytes, function(byte) {
-            return byte.toString(16).padStart(2, '0');
-        }).join('').toUpperCase();
-        return `DR-${suffix}`;
-    }
-    doctorIdSpan.textContent = generateDoctorPreviewId();
 });
 </script>
 {% endblock %}
