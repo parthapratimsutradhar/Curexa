@@ -105,6 +105,9 @@
         id="searchInput"
         autocomplete="off"
       />
+      <button class="doctor-search-clear" id="clearDoctorSearch" type="button" aria-label="Clear search" title="Clear search" hidden>
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
       <button class="btn btn-primary" id="searchButton" type="button" aria-label="Search doctors">
         <i class="bi bi-search" aria-hidden="true"></i>
       </button>
@@ -124,6 +127,7 @@
         aria-label="Filter doctors"
       >
         <i class="fas fa-filter me-1" aria-hidden="true"></i> Filter
+        <span class="doctor-filter-count" id="doctorFilterCount" hidden>0</span>
       </button>
       <div class="dropdown-menu dropdown-menu-end doctor-filter-menu" aria-labelledby="filterDropdownButton">
         <div class="doctor-filter-header">
@@ -189,9 +193,9 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="doctorsTableBody">
+            <tbody id="doctorsTableBody" aria-live="polite" aria-busy="true">
               <tr>
-                <td colspan="7" class="text-center text-muted">Loading...</td>
+                <td colspan="7"><div class="doctor-table-state"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading doctors...</div></td>
               </tr>
             </tbody>
           </table>
@@ -227,12 +231,13 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
               </div>
               <div class="modal-body">
-                <p class="mb-0">Are you sure you want to delete this doctor?</p>
+                <p class="mb-1">Delete <strong id="deleteDoctorName">this doctor</strong>?</p>
                 <small class="text-muted">This action cannot be undone.</small>
+                <div class="doctor-delete-error" id="deleteDoctorError" role="alert" hidden></div>
               </div>
               <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete doctor</button>
               </div>
             </div>
           </div>
@@ -243,21 +248,19 @@
   </div>
 </div>
 
-<style>
-  .doctor-list-page .table-hover tbody tr:hover {
-    background-color: #f5f9fc;
-  }
-</style>
-
 <script>
 const searchInput  = document.getElementById("searchInput");
+const clearSearchButton = document.getElementById("clearDoctorSearch");
 const tableBody    = document.getElementById("doctorsTableBody");
 const pagination   = document.getElementById("pagination");
 const pageLimitSelect = document.getElementById("doctorPageLimit");
 const paginationSummary = document.getElementById("doctorPaginationSummary");
+const filterCountBadge = document.getElementById("doctorFilterCount");
 const allowedPageLimits = [8, 10, 25, 50, 100, 200];
 const savedPageLimit = parseInt(localStorage.getItem("doctorPageLimit"), 10);
 const initialPageLimit = allowedPageLimits.includes(savedPageLimit) ? savedPageLimit : 8;
+let searchTimer;
+let activeRequest;
 
 let state = {
   search: "",
@@ -278,14 +281,33 @@ function getProfilePic(doctor) {
   return pic.trim() || "/static/images/doctor_profiles/default-doctor.jpg";
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
 // ─── Render table rows ───────────────────────────────────────────────────────
 
 function renderRows(doctors) {
   if (!doctors || !doctors.length) {
-    return `<tr><td colspan="7" class="text-center text-muted">No doctors found</td></tr>`;
+    const hasFilters = state.search || state.status || state.specialization;
+    return `<tr><td colspan="7"><div class="doctor-table-state doctor-empty-state">
+      <i class="fas fa-user-doctor" aria-hidden="true"></i>
+      <strong>${hasFilters ? "No doctors match these filters" : "No doctors to show"}</strong>
+      <span>${hasFilters ? "Try a different search or clear the filters." : "Add a doctor to start managing profiles."}</span>
+      ${hasFilters ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-clear-doctor-filters>Clear search and filters</button>' : ""}
+    </div></td></tr>`;
   }
 
   return doctors.map(d => {
+    const doctorId = String(d.id ?? "");
+    const doctorName = escapeHtml(d.name || "Unnamed doctor");
+    const safeDoctorId = encodeURIComponent(doctorId);
     const total     = d.appointment_count        || 0;
     const completed = d.active_appointment_count || 0;
     const remaining = Math.max(total - completed, 0);
@@ -293,10 +315,7 @@ function renderRows(doctors) {
     let progressHtml, text;
 
     if (total === 0) {
-      progressHtml = `
-        <div class="progress" style="height: 12px;">
-          <div class="progress-bar bg-secondary" style="width: 100%;"></div>
-        </div>`;
+      progressHtml = `<span class="doctor-no-appointments">None today</span>`;
       text = "No appointments today";
     } else {
       const pctCompleted = (completed / total) * 100;
@@ -310,34 +329,40 @@ function renderRows(doctors) {
       text = `${remaining} / ${total} remaining`;
     }
 
-    const badgeClass = d.is_available ? "bg-success" : d.is_on_leave ? "bg-danger" : "bg-secondary";
+    const badgeClass = d.is_available ? "doctor-status-active" : d.is_on_leave ? "doctor-status-leave" : "doctor-status-unscheduled";
     const badgeLabel = d.is_available ? "Active" : d.is_on_leave ? "On Leave" : "Not Scheduled";
+    const email = String(d.email || "");
+    const phone = String(d.contact_number || "");
+    const displayId = `DR-${doctorId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
     return `
       <tr>
-        <td>DR${d.id}</td>
+        <td><span class="doctor-id" title="Full ID: DR${escapeHtml(doctorId)}">${escapeHtml(displayId)}</span></td>
         <td class="doctor-name-cell">
           <div class="d-flex align-items-center">
-            <img src="${getProfilePic(d)}" class="rounded-circle me-2" width="40" height="40" alt="Doctor">
+            <img src="${escapeHtml(getProfilePic(d))}" class="rounded-circle me-2" width="40" height="40" alt="">
             <div>
-              <div>${d.name || ""}</div>
-              <small class="text-muted">${d.department || ""}</small>
+              <strong>${doctorName}</strong>
+              <small class="text-muted">${escapeHtml(d.department || "No department")}</small>
             </div>
           </div>
         </td>
-        <td>${d.specialization || ""}</td>
-        <td class="doctor-contact">${d.email || ""}<br><small>${d.contact_number || ""}</small></td>
+        <td>${escapeHtml(d.specialization || "Not assigned")}</td>
+        <td class="doctor-contact">
+          ${email ? `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>` : '<span class="text-muted">No email</span>'}
+          ${phone ? `<a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a>` : '<span class="text-muted">No phone</span>'}
+        </td>
         <td class="doctor-status"><span class="badge ${badgeClass}">${badgeLabel}</span></td>
         <td class="doctor-appointments">
           ${progressHtml}
-          <small>${text}</small>
+          ${total ? `<small>${escapeHtml(text)}</small>` : ""}
         </td>
         <td>
           <div class="btn-group doctor-actions">
-            <a href="/admin/doctors/${d.id}/detail/"    class="btn btn-sm btn-outline-info"    title="View Profile" aria-label="View profile"><i class="bi bi-eye" aria-hidden="true"></i></a>
-            <a href="/admin/doctors/${d.id}/edit/"      class="btn btn-sm btn-outline-warning" title="Edit" aria-label="Edit doctor"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-            <a href="/admin/doctors/${d.id}/schedules/" class="btn btn-sm btn-outline-dark"    title="Schedule" aria-label="View schedule"><i class="bi bi-calendar" aria-hidden="true"></i></a>
-            <a href="#" class="btn btn-sm btn-outline-danger delete-btn" data-id="${d.id}" title="Delete" aria-label="Delete doctor"><i class="bi bi-trash" aria-hidden="true"></i></a>
+            <a href="/admin/doctors/${safeDoctorId}/detail/" class="btn btn-sm btn-outline-info" title="View ${doctorName}" aria-label="View ${doctorName}"><i class="bi bi-eye" aria-hidden="true"></i></a>
+            <a href="/admin/doctors/${safeDoctorId}/edit/" class="btn btn-sm btn-outline-warning" title="Edit ${doctorName}" aria-label="Edit ${doctorName}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+            <a href="/admin/doctors/${safeDoctorId}/schedules/" class="btn btn-sm btn-outline-dark" title="View ${doctorName}'s schedule" aria-label="View ${doctorName}'s schedule"><i class="bi bi-calendar" aria-hidden="true"></i></a>
+            <button type="button" class="btn btn-sm btn-outline-danger delete-btn" data-id="${safeDoctorId}" data-name="${doctorName}" title="Delete ${doctorName}" aria-label="Delete ${doctorName}"><i class="bi bi-trash" aria-hidden="true"></i></button>
           </div>
         </td>
       </tr>`;
@@ -347,46 +372,79 @@ function renderRows(doctors) {
 // ─── Render pagination ───────────────────────────────────────────────────────
 
 function renderPagination(page, pages, hasNext, hasPrev) {
-  let html = "";
-
-  if (hasPrev) {
-    html += `<li class="page-item">
-      <a class="page-link" href="#" data-page="${page - 1}">Previous</a>
-    </li>`;
+  if (!pages || pages <= 1) {
+    pagination.innerHTML = "";
+    return;
   }
-
-  for (let i = 1; i <= pages; i++) {
-    html += `<li class="page-item ${i === page ? "active" : ""}">
-      <a class="page-link" href="#" data-page="${i}">${i}</a>
+  const visiblePages = pages <= 5
+    ? Array.from({ length: pages }, (_, index) => index + 1)
+    : [...new Set([1, page - 1, page, page + 1, pages].filter(number => number >= 1 && number <= pages))].sort((a, b) => a - b);
+  const pageButton = (target, label, disabled = false, current = false) => `
+    <li class="page-item ${disabled ? "disabled" : ""} ${current ? "active" : ""}">
+      <button type="button" class="page-link" data-page="${target}" ${disabled ? 'disabled aria-disabled="true"' : ""} ${current ? 'aria-current="page"' : ""} aria-label="${label}">${label}</button>
     </li>`;
-  }
-
-  if (hasNext) {
-    html += `<li class="page-item">
-      <a class="page-link" href="#" data-page="${page + 1}">Next</a>
-    </li>`;
-  }
-
+  let html = pageButton(Math.max(1, page - 1), "Previous", !hasPrev);
+  let previousPage = 0;
+  visiblePages.forEach(number => {
+    if (previousPage && number - previousPage > 1) {
+      html += '<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>';
+    }
+    html += pageButton(number, String(number), false, number === page);
+    previousPage = number;
+  });
+  html += pageButton(Math.min(pages, page + 1), "Next", !hasNext);
   pagination.innerHTML = html;
 }
 
 // ─── Fetch doctors from API ──────────────────────────────────────────────────
 
 function fetchDoctors() {
+  if (activeRequest) activeRequest.abort();
+  activeRequest = new AbortController();
+  const request = activeRequest;
   const params = new URLSearchParams(state);
-  fetch(`/api/doctors/?${params}`)
-    .then(res => res.json())
+  tableBody.setAttribute("aria-busy", "true");
+  tableBody.innerHTML = '<tr><td colspan="7"><div class="doctor-table-state"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading doctors...</div></td></tr>';
+  paginationSummary.textContent = "Loading doctors...";
+  pagination.innerHTML = "";
+  fetch(`/api/doctors/?${params}`, { signal: request.signal })
+    .then(res => {
+      if (!res.ok) throw new Error("Could not load doctors.");
+      return res.json();
+    })
     .then(data => {
+      if (request !== activeRequest) return;
       tableBody.innerHTML = renderRows(data.results);
+      tableBody.setAttribute("aria-busy", "false");
       renderPagination(data.page, data.pages, data.has_next, data.has_prev);
       const firstResult = data.total === 0 ? 0 : ((data.page - 1) * data.limit) + 1;
       const lastResult = data.total === 0 ? 0 : Math.min(data.page * data.limit, data.total);
       paginationSummary.textContent = `Showing ${firstResult}-${lastResult} of ${data.total}`;
     })
     .catch(err => {
+      if (err.name === "AbortError" || request !== activeRequest) return;
       console.error("Failed to fetch doctors:", err);
-      tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Failed to load doctors. Please try again.</td></tr>`;
+      tableBody.setAttribute("aria-busy", "false");
+      tableBody.innerHTML = '<tr><td colspan="7"><div class="doctor-table-state doctor-load-error"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Could not load doctors.</span><button type="button" class="btn btn-sm btn-outline-primary" data-retry-doctors>Try again</button></div></td></tr>';
+      paginationSummary.textContent = "";
     });
+}
+
+function updateSearchControls() {
+  clearSearchButton.hidden = !searchInput.value;
+}
+
+function clearDoctorFilters() {
+  searchInput.value = "";
+  specializationSearch.value = "";
+  state.search = "";
+  state.status = "";
+  state.specialization = "";
+  state.page = 1;
+  filterSpecializations("");
+  updateFilterMenu();
+  updateSearchControls();
+  fetchDoctors();
 }
 
 // ─── Realtime search ─────────────────────────────────────────────────────────
@@ -394,13 +452,25 @@ function fetchDoctors() {
 searchInput.addEventListener("input", e => {
   state.search = e.target.value;
   state.page   = 1;
-  fetchDoctors();
+  updateSearchControls();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(fetchDoctors, 250);
 });
 
 document.getElementById("searchButton").addEventListener("click", () => {
+  clearTimeout(searchTimer);
   state.search = searchInput.value;
   state.page   = 1;
   fetchDoctors();
+});
+
+clearSearchButton.addEventListener("click", () => {
+  searchInput.value = "";
+  state.search = "";
+  state.page = 1;
+  updateSearchControls();
+  fetchDoctors();
+  searchInput.focus();
 });
 
 // ─── Filter dropdown ─────────────────────────────────────────────────────────
@@ -419,6 +489,9 @@ function updateFilterMenu() {
     option.setAttribute("aria-pressed", String(isSelected));
   });
   clearFilterButton.disabled = !state.status && !state.specialization;
+  const activeCount = Number(Boolean(state.status)) + Number(Boolean(state.specialization));
+  filterCountBadge.textContent = String(activeCount);
+  filterCountBadge.hidden = activeCount === 0;
 }
 
 function filterSpecializations(query) {
@@ -480,7 +553,7 @@ filterMenu.parentElement.addEventListener("hidden.bs.dropdown", () => {
 
 pagination.addEventListener("click", e => {
   const link = e.target.closest("[data-page]");
-  if (!link) return;
+  if (!link || link.disabled) return;
   e.preventDefault();
   state.page = parseInt(link.dataset.page);
   fetchDoctors();
@@ -503,29 +576,43 @@ const deleteModal  = new bootstrap.Modal(document.getElementById("deleteDoctorMo
 document.addEventListener("click", function (e) {
   const btn = e.target.closest(".delete-btn");
   if (!btn) return;
-  e.preventDefault();
-  doctorToDelete = btn.dataset.id;
+  doctorToDelete = { id: btn.dataset.id, name: btn.dataset.name };
+  document.getElementById("deleteDoctorName").textContent = doctorToDelete.name;
+  document.getElementById("deleteDoctorError").hidden = true;
   deleteModal.show();
 });
 
 document.getElementById("confirmDeleteBtn").addEventListener("click", function () {
   if (!doctorToDelete) return;
+  const confirmButton = this;
+  const errorMessage = document.getElementById("deleteDoctorError");
+  confirmButton.disabled = true;
+  confirmButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Deleting...';
 
-  fetch(`/admin/doctors/${doctorToDelete}/delete/`, {
+  fetch(`/admin/doctors/${doctorToDelete.id}/delete/`, {
     method: "POST",
     headers: { "X-CSRFToken": "{{ csrf_token }}" }
   })
-  .then(res => res.json())
-  .then(data => {
-    if (data.success) {
-      deleteModal.hide();
-      doctorToDelete = null;
-      fetchDoctors();
-    } else {
-      alert("Failed to delete doctor.");
-    }
+  .then(res => res.json().then(data => ({ res, data })))
+  .then(({ res, data }) => {
+    if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete doctor.");
+    deleteModal.hide();
+    doctorToDelete = null;
+    fetchDoctors();
   })
-  .catch(() => alert("Something went wrong."));
+  .catch(error => {
+    errorMessage.textContent = error.message || "Something went wrong. Please try again.";
+    errorMessage.hidden = false;
+  })
+  .finally(() => {
+    confirmButton.disabled = false;
+    confirmButton.textContent = "Delete doctor";
+  });
+});
+
+tableBody.addEventListener("click", function(event) {
+  if (event.target.closest("[data-retry-doctors]")) fetchDoctors();
+  if (event.target.closest("[data-clear-doctor-filters]")) clearDoctorFilters();
 });
 
 // ─── Initial load ────────────────────────────────────────────────────────────

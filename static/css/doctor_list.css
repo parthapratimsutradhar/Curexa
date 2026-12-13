@@ -120,9 +120,34 @@
 .doctor-search-field .form-control {
     min-height: 2.9rem;
     padding-left: 2.65rem;
+    padding-right: 2.7rem;
     border-color: var(--doctor-border);
     border-radius: 0.7rem;
     box-shadow: none;
+}
+
+.doctor-search-clear {
+    position: absolute;
+    right: 3.55rem;
+    z-index: 2;
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--doctor-muted);
+}
+
+.doctor-search-clear:hover,
+.doctor-search-clear:focus-visible {
+    background: #edf4f6;
+    color: var(--doctor-ink);
+}
+
+.doctor-search-clear[hidden] {
+    display: none !important;
 }
 
 .doctor-search-field .form-control:focus,
@@ -162,6 +187,23 @@
     border-color: #5aa4aa;
     background: #eaf5f5;
     color: #145f66;
+}
+
+.doctor-filter-count {
+    display: inline-grid;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-left: 0.2rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #267c82;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.doctor-filter-count[hidden] {
+    display: none !important;
 }
 
 .doctor-filter-menu.dropdown-menu.show {
@@ -360,6 +402,32 @@
     vertical-align: middle;
 }
 
+.doctor-list-page .doctor-list-table tbody tr:hover {
+    background: #f5f9fc;
+}
+
+.doctor-list-table .doctor-id {
+    color: #526776;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.doctor-list-table .doctor-name-cell strong,
+.doctor-list-table .doctor-name-cell small {
+    display: block;
+}
+
+.doctor-list-table .doctor-name-cell strong {
+    color: var(--doctor-ink);
+    font-weight: 700;
+}
+
+.doctor-list-table .doctor-name-cell small {
+    margin-top: 0.15rem;
+}
+
 .doctor-list-table tbody tr:last-child td {
     border-bottom: 0;
 }
@@ -369,8 +437,43 @@
     overflow-wrap: anywhere;
 }
 
+.doctor-list-table .doctor-contact a {
+    display: block;
+    width: fit-content;
+    max-width: 14rem;
+    color: #315d70;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.doctor-list-table .doctor-contact a + a {
+    margin-top: 0.2rem;
+    color: var(--doctor-muted);
+    font-size: 0.82rem;
+}
+
+.doctor-list-table .doctor-contact a:hover {
+    color: #146c75;
+    text-decoration: underline;
+}
+
 .doctor-list-table .doctor-status {
     white-space: nowrap;
+}
+
+.doctor-status-active {
+    background: #e7f6ef;
+    color: #16724a;
+}
+
+.doctor-status-leave {
+    background: #fff0ed;
+    color: #a63c2f;
+}
+
+.doctor-status-unscheduled {
+    background: #eef2f5;
+    color: #526776;
 }
 
 .doctor-list-table .doctor-appointments {
@@ -391,6 +494,11 @@
     white-space: nowrap;
 }
 
+.doctor-no-appointments {
+    color: var(--doctor-muted);
+    font-size: 0.82rem;
+}
+
 .doctor-list-table .doctor-actions {
     flex-wrap: nowrap;
     white-space: nowrap;
@@ -406,6 +514,69 @@
 
 .doctor-list-page .pagination {
     margin: 1rem 0;
+}
+
+.doctor-list-page .pagination .page-link {
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+    border-color: var(--doctor-border);
+    color: #267c82;
+    text-align: center;
+}
+
+.doctor-list-page .pagination .page-item.active .page-link {
+    border-color: #267c82;
+    background: #267c82;
+    color: #fff;
+}
+
+.doctor-list-page .pagination .page-link:focus-visible,
+.doctor-list-page .doctor-actions .btn:focus-visible {
+    outline: 3px solid rgba(38, 124, 130, 0.28);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.doctor-table-state {
+    display: flex;
+    min-height: 10rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 1.5rem;
+    color: var(--doctor-muted);
+    text-align: center;
+}
+
+.doctor-table-state > i {
+    color: #9aabb4;
+    font-size: 1.6rem;
+}
+
+.doctor-empty-state strong {
+    color: var(--doctor-ink);
+}
+
+.doctor-table-state .spinner-border {
+    color: #267c82;
+}
+
+.doctor-load-error > i,
+.doctor-delete-error {
+    color: #a63c2f;
+}
+
+.doctor-delete-error {
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #f1c5bf;
+    border-radius: 0.5rem;
+    background: #fff3f1;
+}
+
+.doctor-delete-error[hidden] {
+    display: none !important;
 }
 
 .doctor-pagination-footer {

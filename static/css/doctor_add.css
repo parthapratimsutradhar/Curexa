@@ -127,6 +127,10 @@
     padding: 1.4rem;
 }
 
+.doctor-create-main.card {
+    overflow: visible;
+}
+
 .doctor-create-form .form-label {
     margin-bottom: 0.45rem;
     color: #344e57;
@@ -150,6 +154,132 @@
 .doctor-create-form .form-select:focus {
     border-color: #65aab1;
     box-shadow: 0 0 0 0.2rem rgba(33, 107, 120, 0.13);
+}
+
+.doctor-field-feedback {
+    min-height: 1.1rem;
+    margin-top: 0.25rem;
+    color: #b42318;
+    font-size: 0.78rem;
+}
+
+.doctor-date-picker {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+.doctor-date-picker .doctor-date-display {
+    padding-right: 3rem;
+    background: #fff;
+    cursor: pointer;
+}
+
+.doctor-date-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    width: 43px;
+    height: 43px;
+    place-items: center;
+    border: 0;
+    border-radius: 0 8px 8px 0;
+    background: transparent;
+    color: var(--doctor-primary);
+}
+
+.doctor-date-button:focus-visible,
+.doctor-date-calendar button:focus-visible,
+.doctor-date-calendar select:focus-visible {
+    outline: 2px solid var(--doctor-primary);
+    outline-offset: 2px;
+}
+
+.doctor-date-calendar {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(320px, calc(100vw - 48px));
+    padding: 0.75rem;
+    border: 1px solid #d7e1e5;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(25, 49, 58, 0.2);
+}
+
+.doctor-date-calendar[hidden] {
+    display: none !important;
+}
+
+.doctor-date-calendar-header {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 82px 34px;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.6rem;
+}
+
+.doctor-date-calendar-header > button,
+.doctor-date-calendar-footer button {
+    border: 0;
+    background: transparent;
+    color: var(--doctor-primary-dark);
+}
+
+.doctor-date-calendar-header .form-select {
+    min-height: 34px;
+    padding: 0.25rem 1.5rem 0.25rem 0.45rem;
+    font-size: 0.82rem;
+}
+
+.doctor-date-weekdays,
+.doctor-date-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+}
+
+.doctor-date-weekdays {
+    margin-bottom: 0.25rem;
+    color: var(--doctor-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.doctor-date-days button {
+    min-width: 0;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--doctor-ink);
+    font-size: 0.82rem;
+}
+
+.doctor-date-days button:hover {
+    background: #e9f4f5;
+}
+
+.doctor-date-days button.is-outside {
+    color: #9aa8ad;
+}
+
+.doctor-date-days button.is-selected {
+    background: var(--doctor-primary);
+    color: #fff;
+}
+
+.doctor-date-calendar-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.35rem;
+}
+
+.doctor-date-calendar-footer button {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.82rem;
 }
 
 .doctor-form-subheading {

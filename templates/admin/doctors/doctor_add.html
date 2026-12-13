@@ -4,7 +4,7 @@
 {% block title %}Add Doctor - Curexa Admin{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/doctor_add.css' %}">
+<link rel="stylesheet" href="{% static 'css/doctor_add.css' %}?v=20261213-1">
 {% endblock %}
 
 {% block page_header %}
@@ -63,11 +63,13 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-                            <input type="email" class="form-control" id="email" name="email" required>
+                            <input type="email" class="form-control" id="email" name="email" required aria-describedby="emailError">
+                            <div class="doctor-field-feedback" id="emailError" aria-live="polite"></div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="phone" class="form-label">Phone <span class="text-danger">*</span></label>
-                            <input type="tel" class="form-control" id="phone" name="phone" required>
+                            <label for="phone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="phone" name="phone" required maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10-digit mobile number" aria-describedby="phoneError">
+                            <div class="doctor-field-feedback" id="phoneError" aria-live="polite"></div>
                         </div>
                     </div>
 
@@ -100,8 +102,13 @@
                             <input type="text" class="form-control" id="institution" name="institution" placeholder="University / College">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label for="completion_year" class="form-label">Completion Year</label>
-                            <input type="date" class="form-control" id="completion_year" name="completion_year" placeholder="YYYY-MM-DD">
+                            <label for="completionYearDisplay" class="form-label">Completion Year</label>
+                            <div class="doctor-date-picker" data-date-picker>
+                                <input type="text" class="form-control doctor-date-display" id="completionYearDisplay" readonly placeholder="dd-mm-yyyy" aria-label="Completion date" data-date-display>
+                                <input type="hidden" id="completion_year" name="completion_year" data-date-value>
+                                <button type="button" class="doctor-date-button" aria-label="Choose completion date" aria-haspopup="dialog" aria-expanded="false" data-date-toggle><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>
+                                <div class="doctor-date-calendar" role="dialog" aria-label="Choose completion date" data-date-calendar hidden></div>
+                            </div>
                         </div>
                     </div>
 
@@ -113,7 +120,12 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="dob" class="form-label">Date of Birth</label>
-                            <input type="date" class="form-control" id="dob" name="dob">
+                            <div class="doctor-date-picker" data-date-picker>
+                                <input type="text" class="form-control doctor-date-display" id="dobDisplay" readonly placeholder="dd-mm-yyyy" aria-label="Date of birth" data-date-display>
+                                <input type="hidden" id="dob" name="dob" data-date-value>
+                                <button type="button" class="doctor-date-button" aria-label="Choose date of birth" aria-haspopup="dialog" aria-expanded="false" data-date-toggle><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>
+                                <div class="doctor-date-calendar" role="dialog" aria-label="Choose date of birth" data-date-calendar hidden></div>
+                            </div>
                         </div>
                     </div>
 
@@ -146,14 +158,24 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="licenseExpiry" class="form-label">License Expiry Date</label>
-                            <input type="date" class="form-control" id="licenseExpiry" name="licenseExpiry">
+                            <div class="doctor-date-picker" data-date-picker>
+                                <input type="text" class="form-control doctor-date-display" id="licenseExpiryDisplay" readonly placeholder="dd-mm-yyyy" aria-label="License expiry date" data-date-display>
+                                <input type="hidden" id="licenseExpiry" name="licenseExpiry" data-date-value>
+                                <button type="button" class="doctor-date-button" aria-label="Choose license expiry date" aria-haspopup="dialog" aria-expanded="false" data-date-toggle><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>
+                                <div class="doctor-date-calendar" role="dialog" aria-label="Choose license expiry date" data-date-calendar hidden></div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Department & Consultation Fee -->
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="department" class="form-label">Department</label>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="department" class="form-label">Department</label>
+                                <a href="{% url 'department_add' %}" class="small text-decoration-none" target="_blank">
+                                    <i class="fas fa-plus me-1" aria-hidden="true"></i>Manage
+                                </a>
+                            </div>
                             <select class="form-select" id="department" name="department">
                                 <option value="" selected disabled>Select Department</option>
                                 {% for department in departments %}
@@ -245,6 +267,189 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    const emailInput = document.getElementById('email');
+    const emailError = document.getElementById('emailError');
+    const phoneInput = document.getElementById('phone');
+    const phoneError = document.getElementById('phoneError');
+
+    function setFieldError(input, feedback, message) {
+        input.classList.toggle('is-invalid', Boolean(message));
+        input.classList.toggle('is-valid', !message && input.value.length > 0);
+        input.setAttribute('aria-invalid', String(Boolean(message)));
+        feedback.textContent = message;
+    }
+
+    function validateEmail(showRequired) {
+        const value = emailInput.value.trim();
+        const message = !value
+            ? (showRequired ? 'Email address is required.' : '')
+            : (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : 'Enter a valid email address.');
+        setFieldError(emailInput, emailError, message);
+        return !message && Boolean(value);
+    }
+
+    function validatePhone(showRequired) {
+        const value = phoneInput.value;
+        const message = !value
+            ? (showRequired ? 'Mobile number is required.' : '')
+            : (/^[0-9]{10}$/.test(value) ? '' : 'Enter a 10-digit mobile number.');
+        setFieldError(phoneInput, phoneError, message);
+        return !message && /^[0-9]{10}$/.test(value);
+    }
+
+    emailInput.addEventListener('input', function() {
+        validateEmail(emailInput.dataset.touched === 'true');
+    });
+    emailInput.addEventListener('blur', function() {
+        emailInput.dataset.touched = 'true';
+        validateEmail(true);
+    });
+    phoneInput.addEventListener('input', function() {
+        phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+        phoneInput.dataset.touched = 'true';
+        validatePhone(true);
+    });
+    phoneInput.addEventListener('blur', function() {
+        phoneInput.dataset.touched = 'true';
+        validatePhone(true);
+    });
+
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    const currentYear = new Date().getFullYear();
+    const minYear = 1900;
+    const maxYear = currentYear + 20;
+
+    function toIsoDate(date) {
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    }
+
+    function parseIsoDate(value) {
+        const parts = value.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+        return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2] ? date : null;
+    }
+
+    document.querySelectorAll('[data-date-picker]').forEach(function(picker) {
+        const displayInput = picker.querySelector('[data-date-display]');
+        const valueInput = picker.querySelector('[data-date-value]');
+        const toggle = picker.querySelector('[data-date-toggle]');
+        const calendar = picker.querySelector('[data-date-calendar]');
+        let cursor = new Date(currentYear, new Date().getMonth(), 1);
+
+        calendar.innerHTML = `
+            <div class="doctor-date-calendar-header">
+                <button type="button" data-month-back aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                <select class="form-select" data-month-select aria-label="Month">${monthNames.map((name, index) => `<option value="${index}">${name}</option>`).join('')}</select>
+                <select class="form-select" data-year-select aria-label="Year">${Array.from({ length: maxYear - minYear + 1 }, (_, index) => `<option value="${minYear + index}">${minYear + index}</option>`).join('')}</select>
+                <button type="button" data-month-forward aria-label="Next month"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="doctor-date-weekdays">${weekdays.map(day => `<span>${day}</span>`).join('')}</div>
+            <div class="doctor-date-days" data-calendar-days></div>
+            <div class="doctor-date-calendar-footer">
+                <button type="button" data-date-clear>Clear</button>
+                <button type="button" data-date-today>Today</button>
+            </div>`;
+
+        const monthSelect = calendar.querySelector('[data-month-select]');
+        const yearSelect = calendar.querySelector('[data-year-select]');
+        const daysContainer = calendar.querySelector('[data-calendar-days]');
+
+        function closeCalendar() {
+            calendar.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+
+        function selectDate(date) {
+            const isoDate = toIsoDate(date);
+            const [year, month, day] = isoDate.split('-');
+            valueInput.value = isoDate;
+            displayInput.value = `${day}-${month}-${year}`;
+            cursor = new Date(Number(year), Number(month) - 1, 1);
+            closeCalendar();
+        }
+
+        function renderCalendar() {
+            monthSelect.value = String(cursor.getMonth());
+            yearSelect.value = String(cursor.getFullYear());
+            daysContainer.replaceChildren();
+
+            const firstDay = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+            const gridStart = new Date(cursor.getFullYear(), cursor.getMonth(), 1 - firstDay.getDay());
+            for (let index = 0; index < 42; index++) {
+                const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
+                const isoDate = toIsoDate(date);
+                const dayButton = document.createElement('button');
+                dayButton.type = 'button';
+                dayButton.textContent = String(date.getDate());
+                dayButton.setAttribute('aria-label', date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }));
+                if (date.getMonth() !== cursor.getMonth()) dayButton.classList.add('is-outside');
+                if (isoDate === valueInput.value) {
+                    dayButton.classList.add('is-selected');
+                    dayButton.setAttribute('aria-pressed', 'true');
+                }
+                dayButton.addEventListener('click', function() { selectDate(date); });
+                daysContainer.appendChild(dayButton);
+            }
+            calendar.querySelector('[data-month-back]').disabled = cursor.getFullYear() === minYear && cursor.getMonth() === 0;
+            calendar.querySelector('[data-month-forward]').disabled = cursor.getFullYear() === maxYear && cursor.getMonth() === 11;
+        }
+
+        function openCalendar() {
+            const selectedDate = parseIsoDate(valueInput.value);
+            if (selectedDate) cursor = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+            renderCalendar();
+            calendar.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+        }
+
+        toggle.addEventListener('click', function() {
+            if (calendar.hidden) openCalendar();
+            else closeCalendar();
+        });
+        displayInput.addEventListener('click', openCalendar);
+        calendar.querySelector('[data-month-back]').addEventListener('click', function() {
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
+            renderCalendar();
+        });
+        calendar.querySelector('[data-month-forward]').addEventListener('click', function() {
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+            renderCalendar();
+        });
+        monthSelect.addEventListener('change', function() {
+            cursor = new Date(cursor.getFullYear(), Number(monthSelect.value), 1);
+            renderCalendar();
+        });
+        yearSelect.addEventListener('change', function() {
+            cursor = new Date(Number(yearSelect.value), cursor.getMonth(), 1);
+            renderCalendar();
+        });
+        calendar.querySelector('[data-date-clear]').addEventListener('click', function() {
+            valueInput.value = '';
+            displayInput.value = '';
+            closeCalendar();
+        });
+        calendar.querySelector('[data-date-today]').addEventListener('click', function() { selectDate(new Date()); });
+    });
+
+    document.addEventListener('click', function(event) {
+        document.querySelectorAll('[data-date-picker]').forEach(function(picker) {
+            if (!picker.contains(event.target)) {
+                const calendar = picker.querySelector('[data-date-calendar]');
+                const toggle = picker.querySelector('[data-date-toggle]');
+                calendar.hidden = true;
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    });
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('[data-date-calendar]').forEach(function(calendar) { calendar.hidden = true; });
+            document.querySelectorAll('[data-date-toggle]').forEach(function(toggle) { toggle.setAttribute('aria-expanded', 'false'); });
+        }
+    });
+
     // Profile photo preview
     const profilePhoto = document.getElementById('profilePhoto');
     const profilePreview = document.getElementById('profilePreview');
