@@ -21,12 +21,12 @@ urlpatterns = [
     path("admin/doctors/<int:pk>/schedules/", views.DoctorSchedulesView.as_view(), name="doctor_schedules"),
     path("admin/departments/", views.DepartmentListView.as_view(), name="department_list"),
     path("admin/departments/add/", views.DepartmentCreateView.as_view(), name="department_add"),
-    path("admin/departments/<int:pk>/edit/", views.DepartmentUpdateView.as_view(), name="department_edit"),
-    path("admin/departments/<int:pk>/delete/", views.DepartmentDeleteView.as_view(), name="department_delete"),
+    path("admin/departments/<uuid:pk>/edit/", views.DepartmentUpdateView.as_view(), name="department_edit"),
+    path("admin/departments/<uuid:pk>/delete/", views.DepartmentDeleteView.as_view(), name="department_delete"),
     path("admin/specializations/", views.SpecializationListView.as_view(), name="specialization_list"),
     path("admin/specializations/add/", views.SpecializationCreateView.as_view(), name="specialization_add"),
-    path("admin/specializations/<int:pk>/edit/", views.SpecializationUpdateView.as_view(), name="specialization_edit"),
-    path("admin/specializations/<int:pk>/delete/", views.SpecializationDeleteView.as_view(), name="specialization_delete"),
+    path("admin/specializations/<uuid:pk>/edit/", views.SpecializationUpdateView.as_view(), name="specialization_edit"),
+    path("admin/specializations/<uuid:pk>/delete/", views.SpecializationDeleteView.as_view(), name="specialization_delete"),
     
     # Patients
     path("admin/patients/", views.PatientListView.as_view(), name="patient_list"),

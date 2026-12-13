@@ -32,17 +32,6 @@
         </a>
     </section>
 
-    {% if messages %}
-        <div class="department-messages" aria-live="polite">
-            {% for message in messages %}
-                <div class="alert {% if 'error' in message.tags %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
     <section class="row g-3 mb-4" aria-label="Department summary">
         <div class="col-sm-6">
             <div class="department-stat-card">
