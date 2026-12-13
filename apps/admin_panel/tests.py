@@ -1,4 +1,6 @@
-from django.test import TestCase
+from uuid import uuid4
+
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.admin_panel.forms import DepartmentForm
@@ -6,6 +8,23 @@ from apps.accounts.models.users_model import User
 from apps.core.constants.default_values import Role
 from apps.doctors.models import Department, DoctorProfile, Specialization
 from apps.doctors.services import department_services, specialization_services
+
+
+class DoctorActionRouteTests(SimpleTestCase):
+    def test_action_routes_accept_uuid_profile_ids(self):
+        profile_id = uuid4()
+
+        for route_name, action in (
+            ("doctor_detail", "detail"),
+            ("doctor_edit", "edit"),
+            ("doctor_delete", "delete"),
+            ("doctor_schedules", "schedules"),
+        ):
+            with self.subTest(route=route_name):
+                self.assertEqual(
+                    reverse(route_name, kwargs={"pk": profile_id}),
+                    f"/admin/doctors/{profile_id}/{action}/",
+                )
 
 
 class DepartmentFormTests(TestCase):

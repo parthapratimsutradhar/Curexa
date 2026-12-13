@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from apps.accounts.models import User
 from apps.core.constants.default_values import Role
 import secrets
@@ -61,7 +63,7 @@ def ensure_user_profile(user):
     raise ValueError(f"Unsupported user role: {user.role}")
 
 
-def delete_doctor(doctor_profile_id: int):
+def delete_doctor(doctor_profile_id: UUID):
     try:
         doctor_profile = DoctorProfile.objects.select_related("doctor").get(
             id=doctor_profile_id,
