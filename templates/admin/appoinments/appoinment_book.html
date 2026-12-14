@@ -1,25 +1,33 @@
 {% extends 'admin/base.html' %}
+{% load static %}
 
 {% block title %}Book Appointment - Curexa Admin{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/appointment_book.css' %}">
+{% endblock %}
 
 {% block content %}
 <div class="row">
   <div class="col-12">
-    <div class="page-title-section">
+    <div class="page-title-section appointment-book-header">
       <h2><i class="fas fa-calendar-plus me-2"></i>Book New Appointment</h2>
+      <p class="mb-0">Choose a patient, doctor, date, and time for the visit.</p>
     </div>
   </div>
 </div>
 
-<div class="row mt-4">
+<div class="appointment-book-page">
+<div class="row appointment-book-layout">
   <div class="col-lg-8">
-    <div class="card medical-border">
+    <div class="card medical-border appointment-form-card">
       <div class="card-header">
         <h5 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Appointment Details</h5>
       </div>
       <div class="card-body">
-        <form method="post">
+        <form method="post" id="appointmentForm" novalidate>
           {% csrf_token %}
+          <div class="appointment-form-error" id="appointmentFormError" role="alert" hidden></div>
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label" for="patient">Patient <span class="text-danger">*</span></label>
@@ -33,9 +41,9 @@
             <div class="col-md-6 mb-3">
               <label class="form-label" for="doctor">Doctor <span class="text-danger">*</span></label>
               <select class="form-select" id="doctor" name="doctor" required>
-                <option value="" selected disabled>Select Doctor</option>
+                <option value="" disabled {% if not selected_doctor_id %}selected{% endif %}>Select Doctor</option>
                 {% for doctor in doctors %}
-                  <option value="{{ doctor.id }}" data-fee="{{ doctor.consultation_fee }}" data-specialization="{{ doctor.specialization|default:'General' }}">Dr. {{ doctor.doctor_name }} - {{ doctor.specialization|default:"General" }}</option>
+                  <option value="{{ doctor.id }}" data-fee="{{ doctor.consultation_fee }}" data-specialization="{{ doctor.specialization|default:'General' }}" {% if doctor.id|stringformat:"s" == selected_doctor_id %}selected{% endif %}>Dr. {{ doctor.doctor_name }} - {{ doctor.specialization|default:"General" }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -43,12 +51,77 @@
 
           <div class="row">
             <div class="col-md-6 mb-3">
-              <label class="form-label" for="appointment_date">Date <span class="text-danger">*</span></label>
-              <input type="date" class="form-control" id="appointment_date" name="appointment_date" required>
+              <label class="form-label" for="appointmentDateButton">Date <span class="text-danger">*</span></label>
+              <input type="hidden" id="appointment_date" name="appointment_date" required>
+              <div class="appointment-date-picker" id="appointmentDatePicker">
+                <button type="button" class="appointment-picker-trigger" id="appointmentDateButton" aria-haspopup="dialog" aria-expanded="false" aria-controls="appointmentCalendar" aria-describedby="appointmentDateError">
+                  <span id="appointmentDateLabel">Choose a date</span>
+                  <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+                <div class="appointment-calendar" id="appointmentCalendar" role="dialog" aria-label="Choose appointment date" hidden>
+                  <div class="appointment-calendar-header">
+                    <button type="button" class="appointment-calendar-nav" id="appointmentPreviousMonth" aria-label="Previous month">
+                      <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <strong id="appointmentCalendarMonth"></strong>
+                    <button type="button" class="appointment-calendar-nav" id="appointmentNextMonth" aria-label="Next month">
+                      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div class="appointment-calendar-weekdays" aria-hidden="true">
+                    <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                  </div>
+                  <div class="appointment-calendar-days" id="appointmentCalendarDays"></div>
+                </div>
+              </div>
+              <span class="appointment-field-error" id="appointmentDateError" aria-live="polite"></span>
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label" for="appointment_time">Time <span class="text-danger">*</span></label>
-              <input type="time" class="form-control" id="appointment_time" name="appointment_time" step="1800" required>
+              <label class="form-label" for="appointmentTimeButton">Time <span class="text-danger">*</span></label>
+              <input type="hidden" id="appointment_time" name="appointment_time" required>
+              <div class="appointment-time-picker" id="appointmentTimePicker">
+                <button type="button" class="appointment-picker-trigger" id="appointmentTimeButton" aria-haspopup="dialog" aria-expanded="false" aria-controls="appointmentTimePopover" aria-describedby="appointmentTimeError">
+                  <span id="appointmentTimeLabel">Choose a time</span>
+                  <i class="far fa-clock" aria-hidden="true"></i>
+                </button>
+                <div class="appointment-time-popover" id="appointmentTimePopover" role="dialog" aria-label="Choose appointment time" hidden>
+                  <div class="appointment-time-fields">
+                    <div class="appointment-time-unit">
+                      <span class="appointment-time-unit-label">Hour</span>
+                      <div class="appointment-time-options appointment-hour-options" role="group" aria-label="Hour">
+                        <button type="button" data-time-unit="hour" data-time-value="1" aria-pressed="false">1</button>
+                        <button type="button" data-time-unit="hour" data-time-value="2" aria-pressed="false">2</button>
+                        <button type="button" data-time-unit="hour" data-time-value="3" aria-pressed="false">3</button>
+                        <button type="button" data-time-unit="hour" data-time-value="4" aria-pressed="false">4</button>
+                        <button type="button" data-time-unit="hour" data-time-value="5" aria-pressed="false">5</button>
+                        <button type="button" data-time-unit="hour" data-time-value="6" aria-pressed="false">6</button>
+                        <button type="button" data-time-unit="hour" data-time-value="7" aria-pressed="false">7</button>
+                        <button type="button" data-time-unit="hour" data-time-value="8" aria-pressed="false">8</button>
+                        <button type="button" data-time-unit="hour" data-time-value="9" aria-pressed="false">9</button>
+                        <button type="button" data-time-unit="hour" data-time-value="10" aria-pressed="false">10</button>
+                        <button type="button" data-time-unit="hour" data-time-value="11" aria-pressed="false">11</button>
+                        <button type="button" data-time-unit="hour" data-time-value="12" aria-pressed="false">12</button>
+                      </div>
+                    </div>
+                    <div class="appointment-time-unit">
+                      <span class="appointment-time-unit-label">Minute</span>
+                      <div class="appointment-time-options appointment-minute-options" role="group" aria-label="Minute">
+                        <button type="button" data-time-unit="minute" data-time-value="00" aria-pressed="false">00</button>
+                        <button type="button" data-time-unit="minute" data-time-value="30" aria-pressed="false">30</button>
+                      </div>
+                    </div>
+                    <div class="appointment-time-unit">
+                      <span class="appointment-time-unit-label">Period</span>
+                      <div class="appointment-time-options appointment-period-options" role="group" aria-label="AM or PM">
+                        <button type="button" data-time-unit="period" data-time-value="AM" aria-pressed="false">AM</button>
+                        <button type="button" data-time-unit="period" data-time-value="PM" aria-pressed="false">PM</button>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm appointment-time-done" id="appointmentTimeDone">Set time</button>
+                </div>
+              </div>
+              <span class="appointment-field-error" id="appointmentTimeError" aria-live="polite"></span>
             </div>
           </div>
 
@@ -79,7 +152,9 @@
 
           <div class="d-flex justify-content-end mt-4">
             <a href="{% url 'appointment_list' %}" class="btn btn-secondary me-2">Cancel</a>
-            <button type="submit" class="btn btn-primary">Book Appointment</button>
+            <button type="submit" class="btn btn-primary" id="bookAppointmentButton">
+              <i class="fas fa-calendar-check me-1" aria-hidden="true"></i> Book Appointment
+            </button>
           </div>
         </form>
       </div>
@@ -87,7 +162,7 @@
   </div>
 
   <div class="col-lg-4">
-    <div class="card medical-border mb-4">
+    <div class="card medical-border appointment-doctor-card mb-4">
       <div class="card-header">
         <h5 class="card-title mb-0"><i class="fas fa-user-md me-2"></i>Selected Doctor</h5>
       </div>
@@ -107,11 +182,282 @@
     </div>
   </div>
 </div>
+</div>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  const today = new Date().toISOString().split("T")[0];
-  document.getElementById("appointment_date").setAttribute("min", today);
+  const form = document.getElementById("appointmentForm");
+  const dateInput = document.getElementById("appointment_date");
+  const dateButton = document.getElementById("appointmentDateButton");
+  const dateLabel = document.getElementById("appointmentDateLabel");
+  const calendar = document.getElementById("appointmentCalendar");
+  const calendarDays = document.getElementById("appointmentCalendarDays");
+  const dateError = document.getElementById("appointmentDateError");
+  const timeInput = document.getElementById("appointment_time");
+  const timeButton = document.getElementById("appointmentTimeButton");
+  const timeLabel = document.getElementById("appointmentTimeLabel");
+  const timePopover = document.getElementById("appointmentTimePopover");
+  const timeError = document.getElementById("appointmentTimeError");
+  const formError = document.getElementById("appointmentFormError");
+  const durationSelect = document.getElementById("duration");
+  const timeSelection = { hour: 9, minute: "00", period: "AM" };
+  const localToday = new Date();
+  localToday.setHours(0, 0, 0, 0);
+  let calendarCursor = new Date(localToday.getFullYear(), localToday.getMonth(), 1);
+
+  function formatDateValue(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+
+  function parseDateValue(value) {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+      ? date
+      : null;
+  }
+
+  function formatDateLabel(value) {
+    const date = parseDateValue(value);
+    return date ? date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Choose a date";
+  }
+
+  function isPastAppointmentTime(dateValue, timeValue) {
+    const date = parseDateValue(dateValue);
+    if (!date || !timeValue) return false;
+    const [hour, minute] = timeValue.split(":").map(Number);
+    date.setHours(hour, minute, 0, 0);
+    return date <= new Date();
+  }
+
+  function renderCalendar() {
+    const year = calendarCursor.getFullYear();
+    const month = calendarCursor.getMonth();
+    document.getElementById("appointmentCalendarMonth").textContent =
+      calendarCursor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    const firstDay = new Date(year, month, 1);
+    const gridStart = new Date(year, month, 1 - firstDay.getDay());
+    const fragment = document.createDocumentFragment();
+    const currentMonth = new Date(localToday.getFullYear(), localToday.getMonth(), 1);
+    document.getElementById("appointmentPreviousMonth").disabled =
+      calendarCursor.getFullYear() === currentMonth.getFullYear() &&
+      calendarCursor.getMonth() === currentMonth.getMonth();
+
+    for (let index = 0; index < 42; index += 1) {
+      const day = new Date(gridStart);
+      day.setDate(gridStart.getDate() + index);
+      day.setHours(0, 0, 0, 0);
+      const value = formatDateValue(day);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "appointment-calendar-day";
+      button.textContent = String(day.getDate());
+      button.dataset.date = value;
+      button.setAttribute("aria-label", day.toLocaleDateString(undefined, {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+      }));
+      button.setAttribute("aria-pressed", String(value === dateInput.value));
+      button.disabled = day < localToday;
+      if (day.getMonth() !== month) button.classList.add("is-outside-month");
+      if (day.getTime() === localToday.getTime()) button.classList.add("is-today");
+      if (value === dateInput.value) button.classList.add("is-selected");
+      fragment.appendChild(button);
+    }
+
+    calendarDays.replaceChildren(fragment);
+  }
+
+  function closeCalendar(restoreFocus) {
+    calendar.hidden = true;
+    dateButton.setAttribute("aria-expanded", "false");
+    if (restoreFocus) dateButton.focus();
+  }
+
+  function closeTimePicker(restoreFocus) {
+    timePopover.hidden = true;
+    timeButton.setAttribute("aria-expanded", "false");
+    if (restoreFocus) timeButton.focus();
+  }
+
+  function showFieldError(errorElement, trigger, message) {
+    errorElement.textContent = message;
+    trigger.setAttribute("aria-invalid", "true");
+  }
+
+  function clearFieldError(errorElement, trigger) {
+    errorElement.textContent = "";
+    trigger.removeAttribute("aria-invalid");
+  }
+
+  function renderTimeSelection() {
+    timePopover.querySelectorAll("[data-time-unit]").forEach(function (option) {
+      const unit = option.dataset.timeUnit;
+      const selected = String(timeSelection[unit]) === option.dataset.timeValue;
+      option.classList.toggle("is-selected", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  dateButton.addEventListener("click", function () {
+    const opening = calendar.hidden;
+    timePopover.hidden = true;
+    timeButton.setAttribute("aria-expanded", "false");
+    calendar.hidden = !opening;
+    dateButton.setAttribute("aria-expanded", String(opening));
+    if (opening) renderCalendar();
+  });
+
+  document.getElementById("appointmentPreviousMonth").addEventListener("click", function () {
+    calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
+    renderCalendar();
+  });
+
+  document.getElementById("appointmentNextMonth").addEventListener("click", function () {
+    calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
+    renderCalendar();
+  });
+
+  calendarDays.addEventListener("click", function (event) {
+    const dayButton = event.target.closest("[data-date]");
+    if (!dayButton || dayButton.disabled) return;
+    dateInput.value = dayButton.dataset.date;
+    dateLabel.textContent = formatDateLabel(dateInput.value);
+    calendarCursor = parseDateValue(dateInput.value);
+    clearFieldError(dateError, dateButton);
+    if (timeInput.value && isPastAppointmentTime(dateInput.value, timeInput.value)) {
+      timeInput.value = "";
+      timeLabel.textContent = "Choose a time";
+      showFieldError(timeError, timeButton, "Choose a future time for this date.");
+    }
+    closeCalendar(true);
+    renderCalendar();
+  });
+
+  timeButton.addEventListener("click", function () {
+    const opening = timePopover.hidden;
+    calendar.hidden = true;
+    dateButton.setAttribute("aria-expanded", "false");
+    timePopover.hidden = !opening;
+    timeButton.setAttribute("aria-expanded", String(opening));
+    if (opening) {
+      if (timeInput.value) {
+        const [hour24, minute] = timeInput.value.split(":").map(Number);
+        timeSelection.hour = hour24 % 12 || 12;
+        timeSelection.minute = String(minute).padStart(2, "0");
+        timeSelection.period = hour24 >= 12 ? "PM" : "AM";
+      }
+      renderTimeSelection();
+      timePopover.querySelector(`[data-time-unit="hour"][data-time-value="${timeSelection.hour}"]`).focus();
+    }
+  });
+
+  timePopover.addEventListener("click", function (event) {
+    const option = event.target.closest("[data-time-unit]");
+    if (!option) return;
+    const unit = option.dataset.timeUnit;
+    timeSelection[unit] = unit === "hour" ? Number(option.dataset.timeValue) : option.dataset.timeValue;
+    renderTimeSelection();
+  });
+
+  document.getElementById("appointmentTimeDone").addEventListener("click", function () {
+    const hour = timeSelection.hour;
+    const minute = timeSelection.minute;
+    const period = timeSelection.period;
+    const hour24 = (hour % 12) + (period === "PM" ? 12 : 0);
+    const totalMinutes = hour24 * 60 + Number(minute);
+    const duration = Number(durationSelect.value);
+
+    if (totalMinutes + duration > 24 * 60) {
+      showFieldError(timeError, timeButton, "Choose a start time that allows the appointment to finish before midnight.");
+      return;
+    }
+
+    const selectedTime = `${String(hour24).padStart(2, "0")}:${minute}`;
+    if (dateInput.value && isPastAppointmentTime(dateInput.value, selectedTime)) {
+      showFieldError(timeError, timeButton, "Choose a future time for the selected date.");
+      return;
+    }
+
+    timeInput.value = selectedTime;
+    timeLabel.textContent = `${hour}:${minute} ${period}`;
+    clearFieldError(timeError, timeButton);
+    formError.hidden = true;
+    closeTimePicker(true);
+  });
+  renderTimeSelection();
+
+  durationSelect.addEventListener("change", function () {
+    if (!timeInput.value) return;
+    const [hour, minute] = timeInput.value.split(":").map(Number);
+    if (hour * 60 + minute + Number(durationSelect.value) > 24 * 60) {
+      timeInput.value = "";
+      timeLabel.textContent = "Choose a time";
+      showFieldError(timeError, timeButton, "Choose a new start time for this duration.");
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("#appointmentDatePicker")) closeCalendar(false);
+    if (!event.target.closest("#appointmentTimePicker")) closeTimePicker(false);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    if (!calendar.hidden) closeCalendar(true);
+    if (!timePopover.hidden) closeTimePicker(true);
+  });
+
+  form.addEventListener("submit", function (event) {
+    formError.hidden = true;
+    clearFieldError(dateError, dateButton);
+    clearFieldError(timeError, timeButton);
+
+    if (!parseDateValue(dateInput.value)) {
+      event.preventDefault();
+      showFieldError(dateError, dateButton, "Choose an appointment date.");
+      dateButton.focus();
+      return;
+    }
+
+    const selectedDate = parseDateValue(dateInput.value);
+    selectedDate.setHours(0, 0, 0, 0);
+    if (selectedDate < localToday) {
+      event.preventDefault();
+      showFieldError(dateError, dateButton, "Choose today or a future date.");
+      dateButton.focus();
+      return;
+    }
+
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(timeInput.value)) {
+      event.preventDefault();
+      showFieldError(timeError, timeButton, "Choose an appointment time.");
+      timeButton.focus();
+      return;
+    }
+
+    const [hour, minute] = timeInput.value.split(":").map(Number);
+    if (hour * 60 + minute + Number(durationSelect.value) > 24 * 60) {
+      event.preventDefault();
+      showFieldError(timeError, timeButton, "This appointment would end after midnight. Choose an earlier time.");
+      timeButton.focus();
+      return;
+    }
+    if (isPastAppointmentTime(dateInput.value, timeInput.value)) {
+      event.preventDefault();
+      showFieldError(timeError, timeButton, "Choose a future time for the selected date.");
+      timeButton.focus();
+      return;
+    }
+
+    const selectedDoctor = document.getElementById("doctor").value;
+    const selectedPatient = document.getElementById("patient").value;
+    if (!selectedDoctor || !selectedPatient) {
+      event.preventDefault();
+      formError.textContent = "Select both a patient and a doctor before booking.";
+      formError.hidden = false;
+    }
+  });
 
   document.getElementById("doctor").addEventListener("change", function () {
     const option = this.options[this.selectedIndex];
@@ -119,6 +465,8 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("doctorSpecialty").textContent = option.dataset.specialization || "General";
     document.getElementById("doctorFee").textContent = option.dataset.fee ? `₹${option.dataset.fee}` : "-";
   });
+  document.getElementById("doctor").dispatchEvent(new Event("change"));
+  renderCalendar();
 });
 </script>
 {% endblock %}

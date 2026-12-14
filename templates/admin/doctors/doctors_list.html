@@ -117,25 +117,53 @@
     <a href="{% url 'doctor_add' %}" class="btn btn-success doctor-add-button">
       <i class="fas fa-user-plus me-1" aria-hidden="true"></i> Add New Doctor
     </a>
-    <div class="dropdown">
+    <div class="dropdown doctor-filter-dropdown">
       <button
         type="button"
         class="btn btn-outline-secondary dropdown-toggle doctor-filter-button"
         data-bs-toggle="dropdown"
         aria-expanded="false"
-        id="filterDropdownButton"
-        aria-label="Filter doctors"
+        id="availabilityFilterButton"
       >
-        <i class="fas fa-filter me-1" aria-hidden="true"></i> Filter
-        <span class="doctor-filter-count" id="doctorFilterCount" hidden>0</span>
+        <i class="fas fa-clock me-1" aria-hidden="true"></i> Availability
+        <span class="doctor-filter-count" id="availabilityFilterCount" hidden>0</span>
       </button>
-      <div class="dropdown-menu dropdown-menu-end doctor-filter-menu" aria-labelledby="filterDropdownButton">
+      <div class="dropdown-menu dropdown-menu-end doctor-filter-menu doctor-availability-menu" aria-labelledby="availabilityFilterButton">
         <div class="doctor-filter-header">
           <div>
-            <h2>Filter doctors</h2>
-            <p>Choose availability or specialization</p>
+            <h2>Availability</h2>
+            <p>Filter by today's schedule</p>
           </div>
-          <button type="button" class="doctor-filter-clear" id="clearDoctorFilters" disabled>Clear</button>
+          <button type="button" class="doctor-filter-clear" id="clearAvailabilityFilter" disabled>Clear</button>
+        </div>
+        <div class="doctor-filter-content">
+          <div class="doctor-filter-status-grid">
+            <button type="button" class="doctor-filter-choice is-selected" data-availability-filter="" aria-pressed="true">All statuses</button>
+            <button type="button" class="doctor-filter-choice" data-availability-filter="active" aria-pressed="false">Active today</button>
+            <button type="button" class="doctor-filter-choice" data-availability-filter="on_leave" aria-pressed="false">On leave</button>
+            <button type="button" class="doctor-filter-choice" data-availability-filter="not_scheduled" aria-pressed="false">Not scheduled</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dropdown doctor-filter-dropdown">
+      <button
+        type="button"
+        class="btn btn-outline-secondary dropdown-toggle doctor-filter-button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+        id="specializationFilterButton"
+      >
+        <i class="fas fa-stethoscope me-1" aria-hidden="true"></i> Specialty
+        <span class="doctor-filter-count" id="specializationFilterCount" hidden>0</span>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end doctor-filter-menu doctor-specialty-menu" aria-labelledby="specializationFilterButton">
+        <div class="doctor-filter-header">
+          <div>
+            <h2>Specialization</h2>
+            <p>Choose a doctor specialty</p>
+          </div>
+          <button type="button" class="doctor-filter-clear" id="clearSpecializationFilter" disabled>Clear</button>
         </div>
         <label class="visually-hidden" for="specializationSearch">Search specializations</label>
         <div class="doctor-filter-searchbox">
@@ -144,36 +172,29 @@
             type="search"
             class="form-control doctor-filter-search"
             id="specializationSearch"
-            placeholder="Search specializations"
+            placeholder="Search specialties"
             autocomplete="off"
           >
         </div>
         <div class="doctor-filter-content">
-          <section class="doctor-filter-section" aria-label="Availability">
-            <h3>Availability</h3>
-            <div class="doctor-filter-status-grid">
-              <button type="button" class="doctor-filter-choice is-selected" data-filter="all" aria-pressed="true">All doctors</button>
-              <button type="button" class="doctor-filter-choice" data-filter="active" aria-pressed="false">Active today</button>
-              <button type="button" class="doctor-filter-choice" data-filter="on_leave" aria-pressed="false">On leave</button>
-              <button type="button" class="doctor-filter-choice" data-filter="not_scheduled" aria-pressed="false">Not scheduled</button>
-            </div>
-          </section>
-          <section class="doctor-filter-section doctor-specialization-section" aria-label="Specialization">
-            <h3>Specialization</h3>
-            <div class="doctor-filter-specializations">
-              {% for specialization in specializations %}
-                <button type="button" class="doctor-filter-choice doctor-specialization-choice" data-filter="{{ specialization.name }}" aria-pressed="false">
-                  {{ specialization.name }}
-                </button>
-              {% endfor %}
-              <p class="doctor-filter-empty" id="specializationEmpty" hidden>No matching specializations.</p>
-            </div>
-          </section>
+          <div class="doctor-filter-specializations">
+            <button type="button" class="doctor-filter-choice doctor-specialization-choice is-selected" data-specialization-filter="" aria-pressed="true">
+              All specialties
+            </button>
+            {% for specialization in specializations %}
+              <button type="button" class="doctor-filter-choice doctor-specialization-choice" data-specialization-filter="{{ specialization.name }}" aria-pressed="false">
+                {{ specialization.name }}
+              </button>
+            {% endfor %}
+            <p class="doctor-filter-empty" id="specializationEmpty" hidden>No matching specialties.</p>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </div>
+
+<div class="doctor-active-filters" id="doctorActiveFilters" aria-live="polite" hidden></div>
 
 <!-- Table -->
 <div class="row">
@@ -221,23 +242,35 @@
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <div class="modal fade" id="deleteDoctorModal" tabindex="-1" aria-hidden="true">
+        <div class="modal fade doctor-delete-modal" id="deleteDoctorModal" tabindex="-1" aria-hidden="true" aria-labelledby="deleteDoctorTitle" aria-describedby="deleteDoctorDescription">
           <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-              <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title">
-                  <i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              <div class="doctor-delete-modal-head">
+                <span><i class="fas fa-shield-alt me-2" aria-hidden="true"></i>Confirm action</span>
+                <button type="button" class="doctor-delete-close" data-bs-dismiss="modal" aria-label="Close dialog">
+                  <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
               </div>
               <div class="modal-body">
-                <p class="mb-1">Delete <strong id="deleteDoctorName">this doctor</strong>?</p>
-                <small class="text-muted">This action cannot be undone.</small>
+                <div class="doctor-delete-icon" aria-hidden="true">
+                  <i class="fas fa-user-minus"></i>
+                </div>
+                <p class="doctor-delete-eyebrow">Delete doctor</p>
+                <h2 class="modal-title" id="deleteDoctorTitle">Remove this profile?</h2>
+                <p class="doctor-delete-description" id="deleteDoctorDescription">
+                  Are you sure you want to delete <strong id="deleteDoctorName">this doctor</strong>?
+                </p>
+                <div class="doctor-delete-warning">
+                  <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+                  <span>This action cannot be undone.</span>
+                </div>
                 <div class="doctor-delete-error" id="deleteDoctorError" role="alert" hidden></div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete doctor</button>
+                <button type="button" class="btn doctor-delete-cancel" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn doctor-delete-confirm" id="confirmDeleteBtn">
+                  <i class="fas fa-trash-alt" aria-hidden="true"></i> Delete doctor
+                </button>
               </div>
             </div>
           </div>
@@ -255,7 +288,6 @@ const tableBody    = document.getElementById("doctorsTableBody");
 const pagination   = document.getElementById("pagination");
 const pageLimitSelect = document.getElementById("doctorPageLimit");
 const paginationSummary = document.getElementById("doctorPaginationSummary");
-const filterCountBadge = document.getElementById("doctorFilterCount");
 const allowedPageLimits = [8, 10, 25, 50, 100, 200];
 const savedPageLimit = parseInt(localStorage.getItem("doctorPageLimit"), 10);
 const initialPageLimit = allowedPageLimits.includes(savedPageLimit) ? savedPageLimit : 8;
@@ -434,6 +466,45 @@ function updateSearchControls() {
   clearSearchButton.hidden = !searchInput.value;
 }
 
+function updateActiveFilters() {
+  const activeFilters = document.getElementById("doctorActiveFilters");
+  activeFilters.replaceChildren();
+
+  const filters = [];
+  if (state.search.trim()) filters.push(`Search: ${state.search.trim()}`);
+  if (state.status) {
+    const statusLabels = {
+      active: "Active today",
+      on_leave: "On leave",
+      not_scheduled: "Not scheduled"
+    };
+    filters.push(statusLabels[state.status]);
+  }
+  if (state.specialization) filters.push(state.specialization);
+
+  activeFilters.hidden = filters.length === 0;
+  if (!filters.length) return;
+
+  const label = document.createElement("span");
+  label.className = "doctor-active-filters-label";
+  label.textContent = "Showing:";
+  activeFilters.append(label);
+
+  filters.forEach(filter => {
+    const chip = document.createElement("span");
+    chip.className = "doctor-active-filter";
+    chip.textContent = filter;
+    activeFilters.append(chip);
+  });
+
+  const clearButton = document.createElement("button");
+  clearButton.type = "button";
+  clearButton.className = "doctor-active-filters-clear";
+  clearButton.textContent = "Clear all";
+  clearButton.addEventListener("click", clearDoctorFilters);
+  activeFilters.append(clearButton);
+}
+
 function clearDoctorFilters() {
   searchInput.value = "";
   specializationSearch.value = "";
@@ -442,8 +513,9 @@ function clearDoctorFilters() {
   state.specialization = "";
   state.page = 1;
   filterSpecializations("");
-  updateFilterMenu();
+  updateFilterMenus();
   updateSearchControls();
+  updateActiveFilters();
   fetchDoctors();
 }
 
@@ -453,6 +525,7 @@ searchInput.addEventListener("input", e => {
   state.search = e.target.value;
   state.page   = 1;
   updateSearchControls();
+  updateActiveFilters();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(fetchDoctors, 250);
 });
@@ -461,6 +534,7 @@ document.getElementById("searchButton").addEventListener("click", () => {
   clearTimeout(searchTimer);
   state.search = searchInput.value;
   state.page   = 1;
+  updateActiveFilters();
   fetchDoctors();
 });
 
@@ -469,29 +543,44 @@ clearSearchButton.addEventListener("click", () => {
   state.search = "";
   state.page = 1;
   updateSearchControls();
+  updateActiveFilters();
   fetchDoctors();
   searchInput.focus();
 });
 
 // ─── Filter dropdown ─────────────────────────────────────────────────────────
 
-const filterMenu = document.querySelector(".doctor-filter-menu");
+const availabilityMenu = document.querySelector(".doctor-availability-menu");
+const specialtyMenu = document.querySelector(".doctor-specialty-menu");
+const availabilityOptions = availabilityMenu.querySelectorAll("[data-availability-filter]");
 const specializationSearch = document.getElementById("specializationSearch");
-const specializationOptions = filterMenu.querySelectorAll(".doctor-specialization-choice");
+const specializationOptions = specialtyMenu.querySelectorAll(".doctor-specialization-choice:not([data-specialization-filter=''])");
+const allSpecialtiesOption = specialtyMenu.querySelector("[data-specialization-filter='']");
 const specializationEmpty = document.getElementById("specializationEmpty");
-const clearFilterButton = document.getElementById("clearDoctorFilters");
+const clearAvailabilityButton = document.getElementById("clearAvailabilityFilter");
+const clearSpecializationButton = document.getElementById("clearSpecializationFilter");
+const availabilityFilterCount = document.getElementById("availabilityFilterCount");
+const specializationFilterCount = document.getElementById("specializationFilterCount");
 
-function updateFilterMenu() {
-  const activeFilter = state.status || state.specialization || "all";
-  filterMenu.querySelectorAll("[data-filter]").forEach(option => {
-    const isSelected = option.dataset.filter === activeFilter;
+function updateFilterMenus() {
+  availabilityOptions.forEach(option => {
+    const isSelected = option.dataset.availabilityFilter === state.status;
     option.classList.toggle("is-selected", isSelected);
     option.setAttribute("aria-pressed", String(isSelected));
   });
-  clearFilterButton.disabled = !state.status && !state.specialization;
-  const activeCount = Number(Boolean(state.status)) + Number(Boolean(state.specialization));
-  filterCountBadge.textContent = String(activeCount);
-  filterCountBadge.hidden = activeCount === 0;
+
+  specialtyMenu.querySelectorAll("[data-specialization-filter]").forEach(option => {
+    const isSelected = option.dataset.specializationFilter === state.specialization;
+    option.classList.toggle("is-selected", isSelected);
+    option.setAttribute("aria-pressed", String(isSelected));
+  });
+
+  clearAvailabilityButton.disabled = !state.status;
+  clearSpecializationButton.disabled = !state.specialization;
+  availabilityFilterCount.textContent = state.status ? "1" : "0";
+  availabilityFilterCount.hidden = !state.status;
+  specializationFilterCount.textContent = state.specialization ? "1" : "0";
+  specializationFilterCount.hidden = !state.specialization;
 }
 
 function filterSpecializations(query) {
@@ -502,26 +591,30 @@ function filterSpecializations(query) {
     option.hidden = !matches;
     if (matches) visibleCount++;
   });
+  allSpecialtiesOption.hidden = Boolean(normalizedQuery);
   specializationEmpty.hidden = visibleCount > 0;
 }
 
 filterSpecializations("");
-updateFilterMenu();
+updateFilterMenus();
+updateActiveFilters();
 
-filterMenu.querySelectorAll("[data-filter]").forEach(item => {
+availabilityOptions.forEach(item => {
   item.addEventListener("click", () => {
-    const filter         = item.dataset.filter;
-    state.status         = "";
-    state.specialization = "";
+    state.status = item.dataset.availabilityFilter;
     state.page           = 1;
+    updateFilterMenus();
+    updateActiveFilters();
+    fetchDoctors();
+  });
+});
 
-    if (filter === "active" || filter === "on_leave" || filter === "not_scheduled") {
-      state.status = filter;
-    } else if (filter !== "all") {
-      state.specialization = filter;
-    }
-
-    updateFilterMenu();
+specialtyMenu.querySelectorAll("[data-specialization-filter]").forEach(item => {
+  item.addEventListener("click", () => {
+    state.specialization = item.dataset.specializationFilter;
+    state.page = 1;
+    updateFilterMenus();
+    updateActiveFilters();
     fetchDoctors();
   });
 });
@@ -532,21 +625,27 @@ specializationSearch.addEventListener("input", e => {
   filterSpecializations(e.target.value);
 });
 
-clearFilterButton.addEventListener("click", () => {
+clearAvailabilityButton.addEventListener("click", () => {
   state.status = "";
+  state.page = 1;
+  updateFilterMenus();
+  updateActiveFilters();
+  fetchDoctors();
+});
+
+clearSpecializationButton.addEventListener("click", () => {
   state.specialization = "";
   state.page = 1;
   specializationSearch.value = "";
   filterSpecializations("");
-  updateFilterMenu();
+  updateFilterMenus();
+  updateActiveFilters();
   fetchDoctors();
 });
 
-filterMenu.parentElement.addEventListener("hidden.bs.dropdown", () => {
-  if (!state.specialization) {
-    specializationSearch.value = "";
-    filterSpecializations("");
-  }
+specialtyMenu.parentElement.addEventListener("hidden.bs.dropdown", () => {
+  specializationSearch.value = "";
+  filterSpecializations("");
 });
 
 // ─── Pagination click ────────────────────────────────────────────────────────
@@ -606,7 +705,7 @@ document.getElementById("confirmDeleteBtn").addEventListener("click", function (
   })
   .finally(() => {
     confirmButton.disabled = false;
-    confirmButton.textContent = "Delete doctor";
+    confirmButton.innerHTML = '<i class="fas fa-trash-alt" aria-hidden="true"></i> Delete doctor';
   });
 });
 

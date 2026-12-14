@@ -21,7 +21,7 @@
 </div>
 
 <!-- Page Title Section -->
-<div class="page-title-section">
+<div class="page-title-section doctor-detail-hero">
     <div class="row align-items-center">
         <div class="col-md-8">
             <h2><i class="fas fa-user-md me-2"></i>Doctor Profile</h2>
@@ -45,10 +45,11 @@
 {% endblock %}
 
 {% block content %}
-        <div class="row mt-4">
+        <div class="doctor-detail-page">
+        <div class="row mt-4 doctor-detail-layout">
             <!-- Left Column: Doctor Profile -->
             <div class="col-lg-4 col-md-5 mb-4">
-                <div class="card medical-border h-100">
+                <div class="card medical-border doctor-profile-card h-100">
                     <div class="card-body">
                         <!-- Profile Image -->
                         <div class="text-center mb-4">
@@ -68,12 +69,12 @@
                         <!-- Status Indicators -->
                         <div class="d-flex justify-content-center gap-3 mb-4">
                             {% if doctor.is_available_today %}
-                                <span class="badge bg-info">
+                                <span class="badge doctor-profile-status doctor-profile-status--available">
                                     <span class="status-indicator status-available"></span> Available Today
                                 </span>
                             {% else %}
-                                <span class="badge bg-warning">
-                                    <span class="status-indicator status-leave"></span> On Leave Today
+                                <span class="badge doctor-profile-status doctor-profile-status--unavailable">
+                                    <span class="status-indicator status-leave"></span> Not Available Today
                                 </span>
                             {% endif %}
                         </div>
@@ -106,28 +107,32 @@
                                 <i class="fas fa-envelope"></i>
                                 <div class="ms-3">
                                     <div class="detail-label">Email</div>
-                                    <a href="mailto:{{ doctor.email }}" class="detail-value" target="_blank">{{ doctor.email }}</a>
+                                    {% if doctor.email %}
+                                        <a href="mailto:{{ doctor.email }}" class="detail-value">{{ doctor.email }}</a>
+                                    {% else %}
+                                        <span class="detail-value">Not provided</span>
+                                    {% endif %}
                                 </div>
                             </div>
                             <div class="contact-info-item">
                                 <i class="fas fa-phone"></i>
                                 <div class="ms-3">
                                     <div class="detail-label">Phone</div>
-                                    <div class="detail-value">{{doctor.contact_number}}</div>
+                                    <div class="detail-value">{{doctor.contact_number|default:"Not provided"}}</div>
                                 </div>
                             </div>
                             <div class="contact-info-item">
                                 <i class="fas fa-map-marker-alt"></i>
                                 <div class="ms-3">
                                     <div class="detail-label">Clinic Address</div>
-                                    <div class="detail-value">{{doctor.clinic_address}}</div>
+                                    <div class="detail-value">{{doctor.clinic_address|default:"Not provided"}}</div>
                                 </div>
                             </div>
                             <div class="contact-info-item">
                                 <i class="fas fa-id-badge"></i>
                                 <div class="ms-3">
                                     <div class="detail-label">Doctor ID</div>
-                                    <div class="detail-value">{{doctor.public_id}}</div>
+                                    <div class="detail-value">{{doctor.public_id|default:"Not assigned"}}</div>
                                 </div>
                             </div>
                         </div>
@@ -138,7 +143,7 @@
             <!-- Right Column: Details & Appointments -->
             <div class="col-lg-8 col-md-7">
                 <!-- Professional Details Card -->
-                <div class="card medical-border mb-4">
+                <div class="card medical-border doctor-professional-card mb-4">
                     <div class="card-header">
                         <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Professional Details</h5>
                     </div>
@@ -147,11 +152,11 @@
                             <div class="col-md-6">
                                 <div class="mb-4">
                                     <div class="detail-label">License Number</div>
-                                    <div class="detail-value">{{doctor.license_number}}</div>
+                                    <div class="detail-value">{{doctor.license_number|default:"Not provided"}}</div>
                                 </div>
                                 <div class="mb-4">
                                     <div class="detail-label">Experience</div>
-                                    <div class="detail-value">{{doctor.experience_years}}</div>
+                                    <div class="detail-value">{{doctor.experience_years|default:"0"}} years</div>
                                 </div>
                                 <div class="mb-4">
                                     <div class="detail-label">Consultation Fee</div>
@@ -159,23 +164,23 @@
                                 </div>
                                 <div class="mb-4">
                                     <div class="detail-label">Department</div>
-                                    <div class="detail-value">{{doctor.department}}</div>
+                                    <div class="detail-value">{{doctor.department|default:"Not assigned"}}</div>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-4">
                                     <div class="detail-label">Date of Birth</div>
                                     <div class="detail-value">
-                                        {{ doctor.dob|date:"d M, Y" }}{% if doctor.age %} ({{ doctor.age }} years){% endif %}
+                                        {{ doctor.dob|date:"d M, Y"|default:"Not provided" }}{% if doctor.age %} ({{ doctor.age }} years){% endif %}
                                     </div>
                                 </div>
                                 <div class="mb-4">
                                     <div class="detail-label">License Expiry</div>
-                                    <div class="detail-value license-expired">{{doctor.license_expiry|date:"d M, Y"}}</div>
+                                    <div class="detail-value{% if doctor.license_expiry %} license-expired{% endif %}">{{doctor.license_expiry|date:"d M, Y"|default:"Not provided"}}</div>
                                 </div>
                                 <div class="mb-4">
                                     <div class="detail-label">Qualifications</div>
-                                    <div class="detail-value">{{quali}}</div>
+                                    <div class="detail-value">{{quali|default:"Not provided"}}</div>
                                 </div>
 
                             </div>
@@ -185,14 +190,14 @@
                         <div class="bio-section mt-3">
                             <div class="detail-label mb-2"><i class="fas fa-book-medical me-2"></i> Bio</div>
                             <p class="mb-0">
-                                {{doctor.bio}}
+                                {{doctor.bio|default:"No biography has been added for this doctor."}}
                             </p>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Today's Appointments -->
-                <div class="card medical-border mb-4">
+                <div class="card medical-border doctor-appointments-card mb-4">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0"><i class="fas fa-calendar-day me-2"></i> Today's Appointments</h5>
                         <span class="badge bg-primary">{{today_appointments_count}} appointments</span>
@@ -233,24 +238,33 @@
                                             </button>
                                         </td>
                                     </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5">
+                                            <div class="doctor-detail-empty-state">
+                                                <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                                                <span>No appointments scheduled for today.</span>
+                                            </div>
+                                        </td>
+                                    </tr>
                                     {% endfor %}
 
                                 </tbody>
                             </table>
                         </div>
                         <div class="text-end mt-3">
-                            <button class="btn btn-med-outline btn-sm">
+                            <a class="btn btn-med-outline btn-sm" href="{% url 'appointment_add' %}?doctor={{ doctor.id }}">
                                 <i class="fas fa-plus me-1"></i> Add Appointment
-                            </button>
-                            <button class="btn btn-med-primary btn-sm ms-2">
+                            </a>
+                            <a class="btn btn-med-primary btn-sm ms-2" href="{% url 'appointment_list' %}?doctor={{ doctor.id }}">
                                 <i class="fas fa-list me-1"></i> View All Today
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Upcoming Appointments -->
-                <div class="card medical-border">
+                <div class="card medical-border doctor-upcoming-card">
                     <div class="card-header">
                         <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i> Upcoming Appointments (Next 7 Days)</h5>
                     </div>
@@ -296,9 +310,9 @@
         </div>
         
         <!-- Statistics Row -->
-        <div class="row mt-4">
+        <div class="row mt-4 doctor-summary-grid">
             <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border">
+                <div class="card medical-border doctor-stat-tile">
                     <div class="card-body text-center">
                         <i class="fas fa-users fa-3x text-primary mb-3"></i>
                         <h2 class="stats-number">{{unique_patients}}</h2>
@@ -307,7 +321,7 @@
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border">
+                <div class="card medical-border doctor-stat-tile">
                     <div class="card-body text-center">
                         <i class="fas fa-calendar-check fa-3x text-success mb-3"></i>
                         <h2 class="stats-number">{{total_appointments_month}}</h2>
@@ -316,7 +330,7 @@
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border">
+                <div class="card medical-border doctor-stat-tile">
                     <div class="card-body text-center">
                         <i class="fas fa-percentage fa-3x text-info mb-3"></i>
                         <h2 class="stats-number">{{completion_rate}}%</h2>
@@ -325,7 +339,7 @@
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border">
+                <div class="card medical-border doctor-stat-tile">
                     <div class="card-body text-center">
                         <i class="fas fa-money-bill-wave fa-3x text-warning mb-3"></i>
                         <h2 class="stats-number">₹ {{doctor.consultation_fee}}</h2>
@@ -336,7 +350,7 @@
         </div>
         
         <!-- Action Buttons -->
-        <div class="row mt-4">
+        <div class="row mt-4 doctor-management-actions">
             <div class="col-12">
                 <div class="card medical-border">
                     <div class="card-body">

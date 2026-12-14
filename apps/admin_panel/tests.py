@@ -1,9 +1,14 @@
+from datetime import time, timedelta
 from uuid import uuid4
+from unittest.mock import patch
 
-from django.test import SimpleTestCase, TestCase
+from django.http import HttpResponse
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.admin_panel.forms import DepartmentForm
+from apps.admin_panel.views.appointments_view import AppointmentAddView
 from apps.accounts.models.users_model import User
 from apps.core.constants.default_values import Role
 from apps.doctors.models import Department, DoctorProfile, Specialization
@@ -25,6 +30,171 @@ class DoctorActionRouteTests(SimpleTestCase):
                     reverse(route_name, kwargs={"pk": profile_id}),
                     f"/admin/doctors/{profile_id}/{action}/",
                 )
+
+
+class AppointmentAddPrefillTests(SimpleTestCase):
+    def test_valid_doctor_query_parameter_prefills_the_booking_form(self):
+        doctor_id = uuid4()
+        request = RequestFactory().get(
+            reverse("appointment_add"),
+            {"doctor": str(doctor_id)},
+        )
+
+        with (
+            patch(
+                "apps.admin_panel.views.appointments_view.doctor_services.doctor_list",
+                return_value=[{"id": doctor_id}],
+            ),
+            patch(
+                "apps.admin_panel.views.appointments_view.patient_services.all_patients",
+                return_value=[],
+            ),
+            patch(
+                "apps.admin_panel.views.appointments_view.appointment_services.get_all_appointment_types_status",
+                return_value={"types": []},
+            ),
+            patch("apps.admin_panel.views.appointments_view.render") as render,
+        ):
+            AppointmentAddView().get(request)
+
+        context = render.call_args[0][2]
+        self.assertEqual(context["selected_doctor_id"], str(doctor_id))
+
+    def test_unknown_doctor_query_parameter_is_ignored(self):
+        request = RequestFactory().get(
+            reverse("appointment_add"),
+            {"doctor": "not-a-doctor"},
+        )
+
+        with (
+            patch(
+                "apps.admin_panel.views.appointments_view.doctor_services.doctor_list",
+                return_value=[{"id": uuid4()}],
+            ),
+            patch(
+                "apps.admin_panel.views.appointments_view.patient_services.all_patients",
+                return_value=[],
+            ),
+            patch(
+                "apps.admin_panel.views.appointments_view.appointment_services.get_all_appointment_types_status",
+                return_value={"types": []},
+            ),
+            patch("apps.admin_panel.views.appointments_view.render") as render,
+        ):
+            AppointmentAddView().get(request)
+
+        context = render.call_args[0][2]
+        self.assertEqual(context["selected_doctor_id"], "")
+
+
+class AppointmentBookingValidationTests(SimpleTestCase):
+    def test_valid_local_time_is_passed_to_booking_service(self):
+        appointment_date = timezone.localdate() + timedelta(days=1)
+        request = RequestFactory().post(
+            reverse("appointment_add"),
+            {
+                "appointment_date": appointment_date.isoformat(),
+                "appointment_time": "09:30",
+                "duration": "30",
+                "patient": "patient-id",
+                "doctor": "doctor-id",
+                "appointment_type": "1",
+            },
+        )
+
+        with (
+            patch("apps.admin_panel.views.appointments_view.messages.success"),
+            patch(
+                "apps.admin_panel.views.appointments_view.appointment_services.create_admin_appointment"
+            ) as create_appointment,
+        ):
+            response = AppointmentAddView().post(request)
+
+        self.assertRedirects(
+            response,
+            reverse("appointment_list"),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(
+            create_appointment.call_args.kwargs["start_time"],
+            time(9, 30),
+        )
+        self.assertEqual(
+            create_appointment.call_args.kwargs["date"],
+            appointment_date,
+        )
+
+    def test_past_appointment_date_is_rejected(self):
+        request = RequestFactory().post(
+            reverse("appointment_add"),
+            {
+                "appointment_date": (timezone.localdate() - timedelta(days=1)).isoformat(),
+                "appointment_time": "09:00",
+                "duration": "30",
+                "patient": "patient-id",
+                "doctor": "doctor-id",
+            },
+        )
+
+        with (
+            patch("apps.admin_panel.views.appointments_view.messages.error") as add_error,
+            patch.object(AppointmentAddView, "get", return_value=HttpResponse("")),
+            patch(
+                "apps.admin_panel.views.appointments_view.appointment_services.create_admin_appointment"
+            ) as create_appointment,
+        ):
+            AppointmentAddView().post(request)
+
+        create_appointment.assert_not_called()
+        self.assertIn("cannot be booked in the past", add_error.call_args[0][1])
+
+    def test_appointment_that_runs_past_midnight_is_rejected(self):
+        request = RequestFactory().post(
+            reverse("appointment_add"),
+            {
+                "appointment_date": (timezone.localdate() + timedelta(days=1)).isoformat(),
+                "appointment_time": "23:30",
+                "duration": "60",
+                "patient": "patient-id",
+                "doctor": "doctor-id",
+            },
+        )
+
+        with (
+            patch("apps.admin_panel.views.appointments_view.messages.error") as add_error,
+            patch.object(AppointmentAddView, "get", return_value=HttpResponse("")),
+            patch(
+                "apps.admin_panel.views.appointments_view.appointment_services.create_admin_appointment"
+            ) as create_appointment,
+        ):
+            AppointmentAddView().post(request)
+
+        create_appointment.assert_not_called()
+        self.assertIn("cannot extend past midnight", add_error.call_args[0][1])
+
+    def test_time_not_on_a_half_hour_interval_is_rejected(self):
+        request = RequestFactory().post(
+            reverse("appointment_add"),
+            {
+                "appointment_date": (timezone.localdate() + timedelta(days=1)).isoformat(),
+                "appointment_time": "09:15",
+                "duration": "30",
+                "patient": "patient-id",
+                "doctor": "doctor-id",
+            },
+        )
+
+        with (
+            patch("apps.admin_panel.views.appointments_view.messages.error") as add_error,
+            patch.object(AppointmentAddView, "get", return_value=HttpResponse("")),
+            patch(
+                "apps.admin_panel.views.appointments_view.appointment_services.create_admin_appointment"
+            ) as create_appointment,
+        ):
+            AppointmentAddView().post(request)
+
+        create_appointment.assert_not_called()
+        self.assertIn("30-minute interval", add_error.call_args[0][1])
 
 
 class DepartmentFormTests(TestCase):

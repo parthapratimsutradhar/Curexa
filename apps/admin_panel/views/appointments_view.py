@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
+from django.utils.dateparse import parse_date, parse_time
 from django.core.exceptions import ValidationError
 from apps.core.utilities.decorators import admin_required
 from apps.core.constants.default_values import AppointmentStatus, AppointmentType
@@ -35,9 +35,15 @@ class AppointmentListView(View):
 @admin_required(login_url="/admin/login/")
 class AppointmentAddView(View):
     def get(self, request):
+        doctors = doctor_services.doctor_list()
+        selected_doctor_id = request.GET.get("doctor", "")
+        if not any(str(doctor["id"]) == selected_doctor_id for doctor in doctors):
+            selected_doctor_id = ""
+
         context = {
             "patients": patient_services.all_patients(),
-            "doctors": doctor_services.doctor_list(),
+            "doctors": doctors,
+            "selected_doctor_id": selected_doctor_id,
             "appointment_types": appointment_services.get_all_appointment_types_status()["types"],
         }
         return render(request, "admin/appoinments/appoinment_book.html", context)
@@ -48,14 +54,41 @@ class AppointmentAddView(View):
             if not date:
                 raise ValidationError("Please select a valid appointment date.")
 
+            start_time = parse_time(request.POST.get("appointment_time", ""))
+            if not start_time:
+                raise ValidationError("Please select an appointment time.")
+            if start_time.minute not in (0, 30) or start_time.second or start_time.microsecond:
+                raise ValidationError("Choose an appointment time on a 30-minute interval.")
+
+            today = timezone.localdate()
+            if date < today:
+                raise ValidationError("Appointments cannot be booked in the past.")
+            if date == today and start_time <= timezone.localtime().replace(tzinfo=None).time():
+                raise ValidationError("Please select a future time for today.")
+
+            try:
+                duration_minutes = int(request.POST.get("duration") or 30)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError("Please select a valid appointment duration.") from exc
+
+            if duration_minutes not in (15, 30, 45, 60):
+                raise ValidationError("Please select a valid appointment duration.")
+            if start_time.hour * 60 + start_time.minute + duration_minutes > 24 * 60:
+                raise ValidationError("The appointment duration cannot extend past midnight.")
+
+            patient_id = request.POST.get("patient")
+            doctor_id = request.POST.get("doctor")
+            if not patient_id or not doctor_id:
+                raise ValidationError("Please select both a patient and a doctor.")
+
             appointment_services.create_admin_appointment(
-                patient_id=request.POST.get("patient"),
-                doctor_id=request.POST.get("doctor"),
+                patient_id=patient_id,
+                doctor_id=doctor_id,
                 date=date,
-                start_time=request.POST.get("appointment_time"),
+                start_time=start_time,
                 appointment_type=request.POST.get("appointment_type") or AppointmentType.CONSULTATION.value,
                 notes=request.POST.get("notes", ""),
-                duration_minutes=request.POST.get("duration") or 30,
+                duration_minutes=duration_minutes,
             )
             messages.success(request, "Appointment booked successfully.")
             return redirect("appointment_list")
