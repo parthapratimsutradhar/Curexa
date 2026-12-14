@@ -1,0 +1,17 @@
+<div class="cx-stat-card">
+  <div class="cx-stat-content">
+    <span class="cx-stat-label">{{ label }}</span>
+    <strong class="cx-stat-value"{% if value_id %} id="{{ value_id }}"{% endif %}>{{ value }}</strong>
+    {% if meta %}
+      <span class="cx-stat-meta{% if meta_tone %} is-{{ meta_tone }}{% endif %}">
+        {% if meta_icon %}<i class="{{ meta_icon }}" aria-hidden="true"></i>{% endif %}
+        {{ meta }}
+      </span>
+    {% endif %}
+  </div>
+  {% if icon %}
+    <div class="cx-stat-icon{% if tone %} is-{{ tone }}{% endif %}" aria-hidden="true">
+      <i class="{{ icon }}"></i>
+    </div>
+  {% endif %}
+</div>

@@ -1,249 +1,223 @@
 {% extends 'admin/base.html' %}
 {% load static %}
-{% block title %} Doctor Edit | Curexa Admin{% endblock %}
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/doctor_edit.css' %}" />
-<style>
-    .profile-picture-wrapper {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.75rem;
-    }
-    #profilePicturePreview {
-        width: 120px;
-        height: 120px;
-        object-fit: cover;
-        border-radius: 50%;
-        border: 2px solid #dee2e6;
-        display: block;
-    }
-</style>
-{% endblock %}
+
+{% block title %}Edit Doctor | Curexa Admin{% endblock %}
 
 {% block page_header %}
-<div class="breadcrumb-above-title">
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item">
-        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-      </li>
-      <li class="breadcrumb-item">
-        <a href="{% url 'doctor-list' %}">Doctors</a></li>
-      <li class="breadcrumb-item active" aria-current="page">
-        {{user.first_name}} {% if user.middle_name %}{{user.middle_name}} {% endif %}{{user.last_name}}
-      </li>
-    </ol>
-  </nav>
-</div>
-
-<div class="page-title-section">
-    <div class="page-title-content">
-        <div class="row align-items-center">
-            <div class="col-md-8">
-                <h2 class="page-title"><i class="fas fa-user-md me-2"></i>Edit Doctor Profile</h2>
-                <p class="page-subtitle mb-0">Update doctor information and settings</p>
-            </div>
-            <div class="col-md-4 text-end">
-                <div class="d-flex gap-2 justify-content-end">
-                    <a class="btn btn-med-outline" href="{% url 'doctor_detail' doctor_profile.id %}">
-                        <i class="fas fa-times me-1"></i> Cancel
-                    </a>
-                    <button id="saveDoctorBtn" type="submit" form="doctorEditForm" class="btn btn-med-primary">
-                        <i class="fas fa-check me-1"></i> Save Changes
-                    </button>
-                </div>
-            </div>
-        </div>
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'doctor-list' %}">Doctors</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'doctor_detail' doctor_profile.id %}">
+    Dr. {{ user.first_name }} {% if user.middle_name %}{{ user.middle_name }} {% endif %}{{ user.last_name }}
+  </a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Edit</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-user-edit"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Medical Staff</span>
+      <h1 class="cx-page-title">Edit Doctor Profile</h1>
+      <p class="cx-page-subtitle">Update personal, professional, and clinic details for Dr. {{ user.first_name }} {{ user.last_name }}.</p>
     </div>
-</div>
+  </div>
+  <div class="cx-page-actions">
+    <a class="btn btn-outline-secondary" href="{% url 'doctor_detail' doctor_profile.id %}">
+      <i class="fas fa-times" aria-hidden="true"></i> Cancel
+    </a>
+    <button id="saveDoctorBtn" type="submit" form="doctorEditForm" class="btn btn-primary">
+      <i class="fas fa-check" aria-hidden="true"></i> Save Changes
+    </button>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
 <form method="post" enctype="multipart/form-data" id="doctorEditForm">
-    {% csrf_token %}
-    
-    <div class="row">
-        <!-- Left Column -->
-        <div class="col-lg-6">
-            <!-- Profile Picture -->
-            <div class="form-card mb-4">
-                <div class="section-title">Profile Picture</div>
-                <div class="profile-picture-wrapper">
-                    {% if doctor_profile.profile_picture %}
-                        <img id="profilePicturePreview"
-                             src="{{ doctor_profile.profile_picture.0 }}"
-                             data-original-src="{{ doctor_profile.profile_picture.0 }}"
-                             alt="{{ user.get_full_name }}">
-                    {% else %}
-                        <img id="profilePicturePreview"
-                             src="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
-                             data-original-src="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
-                             alt="{{ user.get_full_name }}">
-                    {% endif %}
-                    <input type="hidden" name="remove_profile_photo" id="removeProfilePhotoFlag" value="0">
-                    <div class="d-flex justify-content-center gap-2">
-                        <label for="profilePictureInput" class="btn btn-med-outline btn-sm">
-                            <i class="fas fa-upload me-1"></i> Upload Photo
-                        </label>
-                        <input type="file" id="profilePictureInput" name="profile_photo" class="d-none"
-                               accept="image/*" onchange="updateProfilePicture(event)">
-                        <button type="button" class="btn btn-med-outline btn-sm" onclick="resetProfilePicture()">
-                            <i class="fas fa-trash me-1"></i> Remove
-                        </button>
-                    </div>
-                    <p class="text-muted mt-2 small">Max file size: 2MB. JPG, PNG formats only.</p>
-                </div>
-            </div>
-
-            <!-- User Account Information -->
-            <div class="form-card mb-4">
-                <div class="section-title">User Account Information</div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="firstName" class="form-label required">First Name</label>
-                        <input type="text" class="form-control" id="firstName" name="first_name" value="{{ user.first_name }}" required>
-                        <div class="error-message">First name is required</div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="middleName" class="form-label">Middle Name</label>
-                        <input type="text" class="form-control" id="middleName" name="middle_name" value="{{ user.middle_name|default:'' }}">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="lastName" class="form-label required">Last Name</label>
-                        <input type="text" class="form-control" id="lastName" name="last_name" value="{{ user.last_name }}" required>
-                        <div class="error-message">Last name is required</div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="email" class="form-label required">Email</label>
-                        <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
-                        <div class="error-message">Valid email is required</div>
-                    </div>
-                </div>
-            </div>
+  {% csrf_token %}
+  <div class="row g-4">
+    <!-- Left Column -->
+    <div class="col-lg-5 d-flex flex-column gap-4">
+      <section class="cx-card">
+        <div class="cx-card-header">
+          <h2 class="cx-card-title"><i class="fas fa-image" aria-hidden="true"></i> Profile Picture</h2>
         </div>
-
-        <!-- Right Column -->
-        <div class="col-lg-6">
-            <!-- Professional Details -->
-            <div class="form-card mb-4">
-                <div class="section-title">Professional Details</div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <label for="specialization" class="form-label required">Specialization</label>
-                            <a href="{% url 'specialization_list' %}" class="small text-decoration-none" target="_blank"><i class="fas fa-cog me-1"></i>Manage</a>
-                        </div>
-                        <select class="form-select" id="specialization" name="specialization" required>
-                            <option value="">Select Specialization</option>
-                            {% for spec in specializations %}
-                                <option value="{{ spec.id }}" {% if doctor_profile.specialization.id == spec.id %}selected{% endif %}>{{ spec.name }}</option>
-                            {% endfor %}
-                        </select>
-                        <div class="error-message">Specialization is required</div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="experienceYears" class="form-label required">Experience (Years)</label>
-                        <input type="number" class="form-control" id="experienceYears" name="experience" min="0" max="50" value="{{ doctor_profile.experience_years }}" required>
-                        <div class="error-message">Experience is required</div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="licenseNumber" class="form-label required">License Number</label>
-                        <input type="text" class="form-control" id="licenseNumber" name="license_number" value="{{ doctor_profile.license_number }}" required>
-                        <div class="error-message">License number is required</div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="licenseExpiry" class="form-label required">License Expiry Date</label>
-                        <input type="date" class="form-control" id="licenseExpiry" name="license_expiry" value="{{ doctor_profile.license_expiry|date:'Y-m-d' }}" required>
-                        <div class="error-message">License expiry date is required</div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="consultationFee" class="form-label required">Consultation Fee (₹)</label>
-                        <div class="input-group">
-                            <span class="input-group-text">₹</span>
-                            <input type="number" class="form-control" id="consultationFee" name="consultation_fee" step="0.01" min="0" value="{{ doctor_profile.consultation_fee }}" required>
-                        </div>
-                        <div class="error-message">Consultation fee is required</div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="dob" class="form-label">Date of Birth</label>
-                        <input type="date" class="form-control" id="dob" name="dob" value="{{ doctor_profile.dob|date:'Y-m-d' }}">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Contact Information -->
-            <div class="form-card mb-4">
-                <div class="section-title">Contact Information</div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="contactNumber" class="form-label">Contact Number</label>
-                        <input type="text" class="form-control" id="contactNumber" name="phone" value="{{ doctor_profile.contact_number }}">
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="clinicAddress" class="form-label">Clinic Address</label>
-                        <input type="text" class="form-control" id="clinicAddress" name="clinic_address" value="{{ doctor_profile.clinic_address }}">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label for="city" class="form-label">City</label>
-                        <input type="text" class="form-control" id="city" name="city" value="{{ doctor_profile.city }}">
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label for="state" class="form-label">State</label>
-                        <input type="text" class="form-control" id="state" name="state" value="{{ doctor_profile.state }}">
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label for="zipCode" class="form-label">PIN Code</label>
-                        <input type="text" class="form-control" id="zipCode" name="pin_code" value="{{ doctor_profile.pin_code }}">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="country" class="form-label">Country</label>
-                        <input type="text" class="form-control" id="country" name="country" value="{{ doctor_profile.country }}">
-                    </div>
-                </div>
-            </div>
+        <div class="cx-card-body text-center">
+          {% if doctor_profile.profile_picture %}
+            <img id="profilePicturePreview" src="{{ doctor_profile.profile_picture.0 }}" data-original-src="{{ doctor_profile.profile_picture.0 }}" alt="{{ user.get_full_name }}" class="rounded-circle mb-3" width="120" height="120" style="object-fit: cover; border: 3px solid var(--cx-border);" />
+          {% else %}
+            <img id="profilePicturePreview" src="{% static 'images/doctor_profiles/default-doctor.jpg' %}" data-original-src="{% static 'images/doctor_profiles/default-doctor.jpg' %}" alt="{{ user.get_full_name }}" class="rounded-circle mb-3" width="120" height="120" style="object-fit: cover; border: 3px solid var(--cx-border);" />
+          {% endif %}
+          <input type="hidden" name="remove_profile_photo" id="removeProfilePhotoFlag" value="0" />
+          <div class="d-flex justify-content-center gap-2 mb-2">
+            <label for="profilePictureInput" class="btn btn-sm btn-outline-primary">
+              <i class="fas fa-upload" aria-hidden="true"></i> Upload Photo
+            </label>
+            <input type="file" id="profilePictureInput" name="profile_photo" class="d-none" accept="image/*" onchange="updateProfilePicture(event)" />
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetProfilePicture()">
+              <i class="fas fa-trash" aria-hidden="true"></i> Remove
+            </button>
+          </div>
+          <div class="small text-muted">Max file size: 2MB &middot; JPG, PNG formats only.</div>
         </div>
+      </section>
+
+      <section class="cx-card">
+        <div class="cx-card-header">
+          <h2 class="cx-card-title"><i class="fas fa-user" aria-hidden="true"></i> User Account Information</h2>
+        </div>
+        <div class="cx-card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="firstName" name="first_name" value="{{ user.first_name }}" required />
+            </div>
+            <div class="col-md-6">
+              <label for="middleName" class="form-label">Middle Name</label>
+              <input type="text" class="form-control" id="middleName" name="middle_name" value="{{ user.middle_name|default:'' }}" />
+            </div>
+            <div class="col-md-6">
+              <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="lastName" name="last_name" value="{{ user.last_name }}" required />
+            </div>
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+              <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required />
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
+
+    <!-- Right Column -->
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      <section class="cx-card">
+        <div class="cx-card-header">
+          <h2 class="cx-card-title"><i class="fas fa-stethoscope" aria-hidden="true"></i> Professional Details</h2>
+        </div>
+        <div class="cx-card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="d-flex justify-content-between align-items-center">
+                <label for="specialization" class="form-label">Specialization <span class="text-danger">*</span></label>
+                <a href="{% url 'specialization_list' %}" class="small" target="_blank"><i class="fas fa-cog me-1"></i>Manage</a>
+              </div>
+              <select class="form-select" id="specialization" name="specialization" required>
+                <option value="">Select Specialization</option>
+                {% for spec in specializations %}
+                  <option value="{{ spec.id }}" {% if doctor_profile.specialization.id == spec.id %}selected{% endif %}>{{ spec.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="experienceYears" class="form-label">Experience (Years) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="experienceYears" name="experience" min="0" max="50" value="{{ doctor_profile.experience_years }}" required />
+            </div>
+            <div class="col-md-6">
+              <label for="licenseNumber" class="form-label">License Number <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="licenseNumber" name="license_number" value="{{ doctor_profile.license_number }}" required />
+            </div>
+            <div class="col-md-6">
+              <label for="licenseExpiryBtn" class="form-label">License Expiry Date <span class="text-danger">*</span></label>
+              <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                <input type="hidden" id="licenseExpiry" name="license_expiry" value="{{ doctor_profile.license_expiry|date:'Y-m-d' }}" data-cx-date-value required />
+                <button type="button" class="cx-picker-trigger" id="licenseExpiryBtn" data-cx-date-trigger aria-expanded="false">
+                  <span data-cx-date-display>{% if doctor_profile.license_expiry %}{{ doctor_profile.license_expiry|date:'d-m-Y' }}{% else %}dd-mm-yyyy{% endif %}</span>
+                  <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label for="consultationFee" class="form-label">Consultation Fee (₹) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="number" class="form-control" id="consultationFee" name="consultation_fee" step="0.01" min="0" value="{{ doctor_profile.consultation_fee }}" required />
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label for="dobBtn" class="form-label">Date of Birth</label>
+              <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                <input type="hidden" id="dob" name="dob" value="{{ doctor_profile.dob|date:'Y-m-d' }}" data-cx-date-value />
+                <button type="button" class="cx-picker-trigger" id="dobBtn" data-cx-date-trigger aria-expanded="false">
+                  <span data-cx-date-display>{% if doctor_profile.dob %}{{ doctor_profile.dob|date:'d-m-Y' }}{% else %}dd-mm-yyyy{% endif %}</span>
+                  <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cx-card">
+        <div class="cx-card-header">
+          <h2 class="cx-card-title"><i class="fas fa-address-book" aria-hidden="true"></i> Contact Information</h2>
+        </div>
+        <div class="cx-card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="contactNumber" class="form-label">Contact Number</label>
+              <input type="text" class="form-control" id="contactNumber" name="phone" value="{{ doctor_profile.contact_number }}" />
+            </div>
+            <div class="col-md-6">
+              <label for="clinicAddress" class="form-label">Clinic Address</label>
+              <input type="text" class="form-control" id="clinicAddress" name="clinic_address" value="{{ doctor_profile.clinic_address }}" />
+            </div>
+            <div class="col-md-4">
+              <label for="city" class="form-label">City</label>
+              <input type="text" class="form-control" id="city" name="city" value="{{ doctor_profile.city }}" />
+            </div>
+            <div class="col-md-4">
+              <label for="state" class="form-label">State</label>
+              <input type="text" class="form-control" id="state" name="state" value="{{ doctor_profile.state }}" />
+            </div>
+            <div class="col-md-4">
+              <label for="zipCode" class="form-label">PIN Code</label>
+              <input type="text" class="form-control" id="zipCode" name="pin_code" value="{{ doctor_profile.pin_code }}" />
+            </div>
+            <div class="col-md-6">
+              <label for="country" class="form-label">Country</label>
+              <input type="text" class="form-control" id="country" name="country" value="{{ doctor_profile.country }}" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
 </form>
+{% endblock %}
 
+{% block extra_scripts %}
 <script>
-    let previewObjectUrl = null;
+  let previewObjectUrl = null;
 
-    function updateProfilePicture(event) {
-        const fileInput = event.target;
-        const previewEl = document.getElementById('profilePicturePreview');
-        const file = fileInput.files && fileInput.files[0];
-        if (!previewEl || !file) return;
-        if (previewObjectUrl) {
-            URL.revokeObjectURL(previewObjectUrl);
-            previewObjectUrl = null;
-        }
-        previewObjectUrl = URL.createObjectURL(file);
-        previewEl.src = previewObjectUrl;
-        document.getElementById('removeProfilePhotoFlag').value = '0';
+  function updateProfilePicture(event) {
+    const fileInput = event.target;
+    const previewEl = document.getElementById('profilePicturePreview');
+    const file = fileInput.files && fileInput.files[0];
+    if (!previewEl || !file) return;
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
     }
+    previewObjectUrl = URL.createObjectURL(file);
+    previewEl.src = previewObjectUrl;
+    document.getElementById('removeProfilePhotoFlag').value = '0';
+  }
 
-    function resetProfilePicture() {
-        const fileInput = document.getElementById('profilePictureInput');
-        const previewEl = document.getElementById('profilePicturePreview');
-        if (!previewEl) return;
-        if (previewObjectUrl) {
-            URL.revokeObjectURL(previewObjectUrl);
-            previewObjectUrl = null;
-        }
-        if (fileInput) fileInput.value = '';
-        previewEl.src = "{% static 'images/doctor_profiles/default-doctor.jpg' %}";
-        document.getElementById('removeProfilePhotoFlag').value = '1';
+  function resetProfilePicture() {
+    const fileInput = document.getElementById('profilePictureInput');
+    const previewEl = document.getElementById('profilePicturePreview');
+    if (!previewEl) return;
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
     }
+    if (fileInput) fileInput.value = '';
+    previewEl.src = "{% static 'images/doctor_profiles/default-doctor.jpg' %}";
+    document.getElementById('removeProfilePhotoFlag').value = '1';
+  }
 </script>
 {% endblock %}

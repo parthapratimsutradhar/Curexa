@@ -71,14 +71,14 @@
 
 .curexa-select-trigger:focus-visible {
     outline: 0;
-    border-color: #2d8c8c !important;
-    box-shadow: 0 0 0 0.2rem rgba(45, 140, 140, 0.2);
+    border-color: var(--cx-primary, #2d8c8c) !important;
+    box-shadow: var(--cx-focus-ring, 0 0 0 0.2rem rgba(45, 140, 140, 0.2));
 }
 
 .curexa-select-error {
     display: block;
     margin-top: 0.25rem;
-    color: #dc3545;
+    color: var(--cx-danger, #dc3545);
     font-size: 0.875em;
 }
 
@@ -91,11 +91,11 @@
     z-index: 1090;
     overflow-y: auto;
     padding: 0.35rem;
-    border: 1px solid #dce5eb;
+    border: 1px solid var(--cx-border, #dce5eb);
     border-radius: 0.65rem;
-    background: #fff;
-    color: #233746;
-    box-shadow: 0 0.65rem 1.8rem rgba(22, 42, 58, 0.18);
+    background: var(--cx-surface-elevated, #fff);
+    color: var(--cx-text, #233746);
+    box-shadow: var(--cx-shadow-lg, 0 0.65rem 1.8rem rgba(22, 42, 58, 0.18));
 }
 
 .curexa-select-menu[hidden] {
@@ -114,12 +114,12 @@
 .curexa-select-option:hover,
 .curexa-select-option:focus {
     outline: 0;
-    background: #eef7f7;
+    background: var(--cx-surface-hover, #eef7f7);
 }
 
 .curexa-select-option.is-selected {
-    background: #e6f4f3;
-    color: #145f66;
+    background: var(--cx-primary-soft, #e6f4f3);
+    color: var(--cx-primary, #145f66);
     font-weight: 600;
 }
 

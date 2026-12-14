@@ -1,0 +1,19 @@
+<div class="cx-pagination-bar" {% if bar_id %}id="{{ bar_id }}"{% endif %}>
+  <div class="cx-pagination-limit">
+    {% if limit_id %}
+      <label for="{{ limit_id }}">Rows per page</label>
+      <select id="{{ limit_id }}" class="form-select form-select-sm" aria-label="Rows per page">
+        <option value="5">5</option>
+        <option value="8">8</option>
+        <option value="10" selected>10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    {% endif %}
+  </div>
+  <nav aria-label="{{ aria_label|default:'Pagination' }}">
+    <ul class="cx-pagination-list" id="{{ list_id }}"></ul>
+  </nav>
+  <span class="cx-pagination-summary" id="{{ summary_id }}"></span>
+</div>

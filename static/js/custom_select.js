@@ -20,7 +20,8 @@
     function enhanceSelect(select) {
         if (
             enhancedSelects.has(select) ||
-            select.closest("[data-department-head-picker]") ||
+            select.closest("[data-department-head-picker], [data-cx-datepicker], [data-cx-timepicker], [data-cx-customer-selector]") ||
+            select.hasAttribute("data-cx-customer-selector") ||
             select.dataset.nativeSelect === "true"
         ) {
             return;

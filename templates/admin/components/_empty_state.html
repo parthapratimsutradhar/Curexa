@@ -1,0 +1,9 @@
+<div class="cx-state-box">
+  <div class="cx-state-icon" aria-hidden="true">
+    <i class="{{ icon|default:'fas fa-inbox' }}"></i>
+  </div>
+  <p class="cx-state-title">{{ title|default:"No records found" }}</p>
+  {% if description %}
+    <p class="cx-state-desc">{{ description }}</p>
+  {% endif %}
+</div>

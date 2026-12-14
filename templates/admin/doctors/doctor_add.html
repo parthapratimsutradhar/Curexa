@@ -3,463 +3,302 @@
 
 {% block title %}Add Doctor - Curexa Admin{% endblock %}
 
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/doctor_add.css' %}?v=20261213-1">
-{% endblock %}
-
 {% block page_header %}
-<div class="breadcrumb-above-title">
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item">
-        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-      </li>
-      <li class="breadcrumb-item active" aria-current="page">Add New Doctor</li>
-    </ol>
-  </nav>
-</div>
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'doctor-list' %}">Doctors</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Add Doctor</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-user-plus"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Medical Staff</span>
+      <h1 class="cx-page-title">Add Doctor</h1>
+      <p class="cx-page-subtitle">Create a doctor profile with verified contact and professional details.</p>
+    </div>
+  </div>
+  <div class="cx-page-actions">
+    <span class="cx-badge cx-badge-neutral"><span class="text-danger me-1">*</span> Required fields</span>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
-<div class="doctor-create-page">
-    <header class="doctor-create-heading">
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="cx-card">
+      <div class="cx-card-header">
         <div>
-            <span class="doctor-create-eyebrow">MEDICAL STAFF</span>
-            <h1><i class="fas fa-user-plus" aria-hidden="true"></i> Add a doctor</h1>
-            <p>Create a doctor profile with verified contact and professional details.</p>
+          <h2 class="cx-card-title"><i class="fas fa-user-md" aria-hidden="true"></i> Doctor Information</h2>
+          <p class="cx-card-subtitle">Personal, contact, and professional credentials</p>
         </div>
-        <span class="doctor-required-note"><span aria-hidden="true">*</span> Required fields</span>
-    </header>
+      </div>
+      <div class="cx-card-body">
+        <form id="addDoctorForm" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
 
-    <div class="doctor-create-grid">
-        <section class="card doctor-create-card doctor-create-main">
-            <div class="doctor-create-card-header">
-                <span class="doctor-create-section-icon"><i class="fas fa-user-md" aria-hidden="true"></i></span>
-                <div>
-                    <h2>Doctor information</h2>
-                    <p>Personal, contact, and professional details</p>
+          <div class="cx-form-section">
+            <h3 class="cx-section-title"><i class="fas fa-id-badge" aria-hidden="true"></i> Personal &amp; Contact Details</h3>
+            <p class="cx-section-desc">Doctor name, email, and primary phone number.</p>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="firstName" name="firstName" required />
+              </div>
+              <div class="col-md-4">
+                <label for="middleName" class="form-label">Middle Name</label>
+                <input type="text" class="form-control" id="middleName" name="middleName" />
+              </div>
+              <div class="col-md-4">
+                <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="lastName" name="lastName" required />
+              </div>
+              <div class="col-md-6">
+                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="email" name="email" required aria-describedby="emailError" />
+                <div class="small text-danger mt-1" id="emailError" aria-live="polite"></div>
+              </div>
+              <div class="col-md-6">
+                <label for="phone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" id="phone" name="phone" required maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10-digit mobile number" aria-describedby="phoneError" />
+                <div class="small text-danger mt-1" id="phoneError" aria-live="polite"></div>
+              </div>
+              <div class="col-md-6">
+                <label for="dobBtn" class="form-label">Date of Birth</label>
+                <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                  <input type="hidden" id="dob" name="dob" data-cx-date-value />
+                  <button type="button" class="cx-picker-trigger" id="dobBtn" data-cx-date-trigger aria-expanded="false">
+                    <span class="cx-picker-placeholder" data-cx-date-display>dd-mm-yyyy</span>
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                  </button>
                 </div>
+              </div>
+              <div class="col-md-6">
+                <label for="experience" class="form-label">Years of Experience</label>
+                <input type="number" class="form-control" id="experience" name="experience" min="0" max="50" />
+              </div>
             </div>
-            <div class="card-body">
-                <form id="addDoctorForm" class="doctor-create-form" method="post" enctype="multipart/form-data">
-                    {% csrf_token %}
-                    <!-- Name -->
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="firstName" name="firstName" required>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="middleName" class="form-label">Middle Name</label>
-                            <input type="text" class="form-control" id="middleName" name="middleName">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="lastName" name="lastName" required>
-                        </div>
-                    </div>
+          </div>
 
-                    <!-- Contact -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-                            <input type="email" class="form-control" id="email" name="email" required aria-describedby="emailError">
-                            <div class="doctor-field-feedback" id="emailError" aria-live="polite"></div>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="phone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
-                            <input type="tel" class="form-control" id="phone" name="phone" required maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10-digit mobile number" aria-describedby="phoneError">
-                            <div class="doctor-field-feedback" id="phoneError" aria-live="polite"></div>
-                        </div>
-                    </div>
-
-                    <!-- Specialization & Qualification -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <label for="specialization" class="form-label">Specialization <span class="text-danger">*</span></label>
-                                <a href="{% url 'specialization_add' %}" class="small text-decoration-none" target="_blank">
-                                    <i class="fas fa-plus me-1"></i>Manage
-                                </a>
-                            </div>
-                            <select class="form-select" id="specialization" name="specialization" required>
-                                <option value="" selected disabled>Select Specialization</option>
-                                {% for specialization in specializations %}
-                                <option value="{{ specialization.id }}">{{ specialization.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="qualification" class="form-label">Qualification <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="qualification" name="degree" placeholder="MD, MBBS, etc." required>
-                        </div>
-                    </div>
-                    
-                    <!-- Institution & Completion Year -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="institution" class="form-label">Institution</label>
-                            <input type="text" class="form-control" id="institution" name="institution" placeholder="University / College">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="completionYearDisplay" class="form-label">Completion Year</label>
-                            <div class="doctor-date-picker" data-date-picker>
-                                <input type="text" class="form-control doctor-date-display" id="completionYearDisplay" readonly placeholder="dd-mm-yyyy" aria-label="Completion date" data-date-display>
-                                <input type="hidden" id="completion_year" name="completion_year" data-date-value>
-                                <button type="button" class="doctor-date-button" aria-label="Choose completion date" aria-haspopup="dialog" aria-expanded="false" data-date-toggle><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>
-                                <div class="doctor-date-calendar" role="dialog" aria-label="Choose completion date" data-date-calendar hidden></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Experience & DOB -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="experience" class="form-label">Years of Experience</label>
-                            <input type="number" class="form-control" id="experience" name="experience" min="0" max="50">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="dob" class="form-label">Date of Birth</label>
-                            <div class="doctor-date-picker" data-date-picker>
-                                <input type="text" class="form-control doctor-date-display" id="dobDisplay" readonly placeholder="dd-mm-yyyy" aria-label="Date of birth" data-date-display>
-                                <input type="hidden" id="dob" name="dob" data-date-value>
-                                <button type="button" class="doctor-date-button" aria-label="Choose date of birth" aria-haspopup="dialog" aria-expanded="false" data-date-toggle><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>
-                                <div class="doctor-date-calendar" role="dialog" aria-label="Choose date of birth" data-date-calendar hidden></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Clinic Address -->
-                    <div class="mb-3">
-                        <label for="address" class="form-label">Clinic Address <span class="text-danger">*</span></label>
-                        <textarea class="form-control" id="address" name="clinic_address" rows="2" required></textarea>
-                    </div>
-
-                    <!-- City & Pin -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="city" class="form-label">City <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="city" name="city" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="pinCode" class="form-label">Pin Code</label>
-                            <input type="text" class="form-control" id="pinCode" name="pin_code">
-                        </div>
-                    </div>
-
-                    <hr>
-
-                    <!-- Professional Details -->
-                    <h3 class="doctor-form-subheading"><i class="fas fa-graduation-cap me-2" aria-hidden="true"></i>Professional details</h3>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="licenseNumber" class="form-label">Medical License Number <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="licenseNumber" name="licenseNumber" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="licenseExpiry" class="form-label">License Expiry Date</label>
-                            <div class="doctor-date-picker" data-date-picker>
-                                <input type="text" class="form-control doctor-date-display" id="licenseExpiryDisplay" readonly placeholder="dd-mm-yyyy" aria-label="License expiry date" data-date-display>
-                                <input type="hidden" id="licenseExpiry" name="licenseExpiry" data-date-value>
-                                <button type="button" class="doctor-date-button" aria-label="Choose license expiry date" aria-haspopup="dialog" aria-expanded="false" data-date-toggle><i class="fas fa-calendar-alt" aria-hidden="true"></i></button>
-                                <div class="doctor-date-calendar" role="dialog" aria-label="Choose license expiry date" data-date-calendar hidden></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Department & Consultation Fee -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <label for="department" class="form-label">Department</label>
-                                <a href="{% url 'department_add' %}" class="small text-decoration-none" target="_blank">
-                                    <i class="fas fa-plus me-1" aria-hidden="true"></i>Manage
-                                </a>
-                            </div>
-                            <select class="form-select" id="department" name="department">
-                                <option value="" selected disabled>Select Department</option>
-                                {% for department in departments %}
-                                <option value="{{ department.id }}">{{ department.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="consultationFee" class="form-label">Consultation Fee ($)</label>
-                            <input type="number" class="form-control" id="consultationFee" name="consultation_fee" min="0" step="0.01">
-                        </div>
-                    </div>
-
-                    <!-- Bio -->
-                    <div class="mb-3">
-                        <label for="bio" class="form-label">Professional Bio</label>
-                        <textarea class="form-control" id="bio" name="bio" rows="3" placeholder="Brief professional background, education, achievements..."></textarea>
-                    </div>
-
-                    <div class="doctor-create-actions">
-                        <a href="{% url 'doctor-list' %}" class="btn btn-outline-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-user-plus me-2" aria-hidden="true"></i>Create doctor
-                        </button>
-                    </div>
-                </form>
+          <div class="cx-form-section">
+            <h3 class="cx-section-title"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Qualifications &amp; Specialty</h3>
+            <p class="cx-section-desc">Medical specialization, degree, and licensing details.</p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label for="specialization" class="form-label">Specialization <span class="text-danger">*</span></label>
+                  <a href="{% url 'specialization_add' %}" class="small" target="_blank"><i class="fas fa-plus me-1"></i>Manage</a>
+                </div>
+                <select class="form-select" id="specialization" name="specialization" required>
+                  <option value="" selected disabled>Select Specialization</option>
+                  {% for specialization in specializations %}
+                    <option value="{{ specialization.id }}">{{ specialization.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="qualification" class="form-label">Qualification <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="qualification" name="degree" placeholder="MD, MBBS, etc." required />
+              </div>
+              <div class="col-md-6">
+                <label for="institution" class="form-label">Institution</label>
+                <input type="text" class="form-control" id="institution" name="institution" placeholder="University / College" />
+              </div>
+              <div class="col-md-6">
+                <label for="completionYearBtn" class="form-label">Completion Date</label>
+                <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                  <input type="hidden" id="completion_year" name="completion_year" data-cx-date-value />
+                  <button type="button" class="cx-picker-trigger" id="completionYearBtn" data-cx-date-trigger aria-expanded="false">
+                    <span class="cx-picker-placeholder" data-cx-date-display>dd-mm-yyyy</span>
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label for="licenseNumber" class="form-label">Medical License Number <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="licenseNumber" name="licenseNumber" required />
+              </div>
+              <div class="col-md-6">
+                <label for="licenseExpiryBtn" class="form-label">License Expiry Date</label>
+                <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                  <input type="hidden" id="licenseExpiry" name="licenseExpiry" data-cx-date-value />
+                  <button type="button" class="cx-picker-trigger" id="licenseExpiryBtn" data-cx-date-trigger aria-expanded="false">
+                    <span class="cx-picker-placeholder" data-cx-date-display>dd-mm-yyyy</span>
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label for="department" class="form-label">Department</label>
+                  <a href="{% url 'department_add' %}" class="small" target="_blank"><i class="fas fa-plus me-1"></i>Manage</a>
+                </div>
+                <select class="form-select" id="department" name="department">
+                  <option value="" selected disabled>Select Department</option>
+                  {% for department in departments %}
+                    <option value="{{ department.id }}">{{ department.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="consultationFee" class="form-label">Consultation Fee (₹)</label>
+                <div class="input-group">
+                  <span class="input-group-text">₹</span>
+                  <input type="number" class="form-control" id="consultationFee" name="consultation_fee" min="0" step="0.01" />
+                </div>
+              </div>
             </div>
-        </section>
+          </div>
 
-        <aside class="doctor-create-sidebar" aria-label="Profile setup">
-            <section class="card doctor-create-card doctor-photo-card">
-                <div class="doctor-create-card-header">
-                    <span class="doctor-create-section-icon"><i class="fas fa-image" aria-hidden="true"></i></span>
-                    <div>
-                        <h2>Profile photo</h2>
-                        <p>Help staff recognize this doctor</p>
-                    </div>
-                </div>
-                <div class="card-body doctor-photo-body">
-                    <img src="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
-                         id="profilePreview" class="doctor-profile-preview"
-                         alt="Doctor profile preview">
-                    <input type="file" id="profilePhoto" name="profile_photo"
-                           form="addDoctorForm" accept=".jpg,.jpeg,.png,.gif"
-                           class="doctor-photo-input">
-                    <label class="btn btn-outline-primary doctor-photo-upload" for="profilePhoto">
-                        <i class="fas fa-upload me-2" aria-hidden="true"></i>Upload photo
-                    </label>
-                    <small class="doctor-photo-hint">JPG, PNG, or GIF · Max 2 MB</small>
-                </div>
-            </section>
+          <div class="cx-form-section">
+            <h3 class="cx-section-title"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Clinic Location &amp; Bio</h3>
+            <p class="cx-section-desc">Practice address and brief biography shown to patients.</p>
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="address" class="form-label">Clinic Address <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="address" name="clinic_address" rows="2" required></textarea>
+              </div>
+              <div class="col-md-6">
+                <label for="city" class="form-label">City <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="city" name="city" required />
+              </div>
+              <div class="col-md-6">
+                <label for="pinCode" class="form-label">PIN Code</label>
+                <input type="text" class="form-control" id="pinCode" name="pin_code" />
+              </div>
+              <div class="col-12">
+                <label for="bio" class="form-label">Professional Bio</label>
+                <textarea class="form-control" id="bio" name="bio" rows="3" placeholder="Brief professional background, education, achievements..."></textarea>
+              </div>
+            </div>
+          </div>
 
-            <section class="card doctor-create-card doctor-id-card">
-                <div class="doctor-create-card-header">
-                        <span class="doctor-create-section-icon"><i class="fas fa-id-card" aria-hidden="true"></i></span>
-                        <div>
-                            <h2>Doctor ID</h2>
-                            <p>Assigned when the doctor is created</p>
-                        </div>
-                </div>
-                <div class="card-body">
-                    <div class="doctor-id-display">Assigned on save</div>
-                    <p class="doctor-id-note">The saved public ID will appear in the doctor directory and profile.</p>
-                </div>
-            </section>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'doctor-list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-user-plus" aria-hidden="true"></i> Create Doctor
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
 
-            <section class="card doctor-create-card doctor-tips-card">
-                <div class="doctor-create-card-header">
-                    <span class="doctor-create-section-icon"><i class="fas fa-lightbulb" aria-hidden="true"></i></span>
-                    <div>
-                        <h2>Before you save</h2>
-                        <p>A few checks for a complete profile</p>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <ul class="doctor-quick-tips">
-                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Complete all required fields</span></li>
-                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Verify the doctor's contact details</span></li>
-                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Use the exact medical license information</span></li>
-                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>Add a clear, professional photo</span></li>
-                    </ul>
-                </div>
-            </section>
-        </aside>
-    </div>
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <div>
+          <h2 class="cx-card-title"><i class="fas fa-image" aria-hidden="true"></i> Profile Photo</h2>
+          <p class="cx-card-subtitle">Help staff recognize this doctor</p>
+        </div>
+      </div>
+      <div class="cx-card-body text-center">
+        <img
+          src="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
+          id="profilePreview"
+          class="rounded-circle mb-3"
+          width="132"
+          height="132"
+          alt="Doctor profile preview"
+          style="object-fit: cover; border: 3px solid var(--cx-border);"
+        />
+        <input type="file" id="profilePhoto" name="profile_photo" form="addDoctorForm" accept=".jpg,.jpeg,.png,.gif" class="d-none" />
+        <div class="mb-2">
+          <label class="btn btn-outline-primary" for="profilePhoto">
+            <i class="fas fa-upload" aria-hidden="true"></i> Upload Photo
+          </label>
+        </div>
+        <div class="small text-muted">JPG, PNG, or GIF &middot; Max 2 MB</div>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <div>
+          <h2 class="cx-card-title"><i class="fas fa-id-card" aria-hidden="true"></i> Doctor ID</h2>
+          <p class="cx-card-subtitle">Assigned automatically when saved</p>
+        </div>
+      </div>
+      <div class="cx-card-body">
+        <div class="p-3 rounded-3 text-center fw-semibold mb-2" style="background: var(--cx-surface-subtle); border: 1px dashed var(--cx-border-strong); color: var(--cx-primary);">
+          Assigned on save
+        </div>
+        <p class="small text-muted mb-0">The generated public ID will appear in the doctor directory and profile.</p>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-lightbulb" aria-hidden="true"></i> Before You Save</h2>
+      </div>
+      <div class="cx-card-body">
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small" style="color: var(--cx-text-secondary);">
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Complete all required fields</li>
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Verify the doctor's contact details</li>
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Use the exact medical license number</li>
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Add a clear, professional photo</li>
+        </ul>
+      </div>
+    </section>
+  </div>
 </div>
+{% endblock %}
 
+{% block extra_scripts %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const emailInput = document.getElementById('email');
-    const emailError = document.getElementById('emailError');
-    const phoneInput = document.getElementById('phone');
-    const phoneError = document.getElementById('phoneError');
+document.addEventListener('DOMContentLoaded', function () {
+  const emailInput = document.getElementById('email');
+  const emailError = document.getElementById('emailError');
+  const phoneInput = document.getElementById('phone');
+  const phoneError = document.getElementById('phoneError');
 
-    function setFieldError(input, feedback, message) {
-        input.classList.toggle('is-invalid', Boolean(message));
-        input.classList.toggle('is-valid', !message && input.value.length > 0);
-        input.setAttribute('aria-invalid', String(Boolean(message)));
-        feedback.textContent = message;
+  function setFieldError(input, feedback, message) {
+    input.classList.toggle('is-invalid', Boolean(message));
+    input.classList.toggle('is-valid', !message && input.value.length > 0);
+    input.setAttribute('aria-invalid', String(Boolean(message)));
+    feedback.textContent = message;
+  }
+
+  function validateEmail(showRequired) {
+    const value = emailInput.value.trim();
+    const message = !value
+      ? (showRequired ? 'Email address is required.' : '')
+      : (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : 'Enter a valid email address.');
+    setFieldError(emailInput, emailError, message);
+    return !message && Boolean(value);
+  }
+
+  function validatePhone(showRequired) {
+    const value = phoneInput.value;
+    const message = !value
+      ? (showRequired ? 'Mobile number is required.' : '')
+      : (/^[0-9]{10}$/.test(value) ? '' : 'Enter a 10-digit mobile number.');
+    setFieldError(phoneInput, phoneError, message);
+    return !message && /^[0-9]{10}$/.test(value);
+  }
+
+  emailInput.addEventListener('input', function () { validateEmail(emailInput.dataset.touched === 'true'); });
+  emailInput.addEventListener('blur', function () { emailInput.dataset.touched = 'true'; validateEmail(true); });
+  phoneInput.addEventListener('input', function () {
+    phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+    phoneInput.dataset.touched = 'true';
+    validatePhone(true);
+  });
+  phoneInput.addEventListener('blur', function () { phoneInput.dataset.touched = 'true'; validatePhone(true); });
+
+  const profilePhoto = document.getElementById('profilePhoto');
+  const profilePreview = document.getElementById('profilePreview');
+  profilePhoto.addEventListener('change', function () {
+    const file = this.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = e => { profilePreview.src = e.target.result; };
+      reader.readAsDataURL(file);
     }
-
-    function validateEmail(showRequired) {
-        const value = emailInput.value.trim();
-        const message = !value
-            ? (showRequired ? 'Email address is required.' : '')
-            : (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : 'Enter a valid email address.');
-        setFieldError(emailInput, emailError, message);
-        return !message && Boolean(value);
-    }
-
-    function validatePhone(showRequired) {
-        const value = phoneInput.value;
-        const message = !value
-            ? (showRequired ? 'Mobile number is required.' : '')
-            : (/^[0-9]{10}$/.test(value) ? '' : 'Enter a 10-digit mobile number.');
-        setFieldError(phoneInput, phoneError, message);
-        return !message && /^[0-9]{10}$/.test(value);
-    }
-
-    emailInput.addEventListener('input', function() {
-        validateEmail(emailInput.dataset.touched === 'true');
-    });
-    emailInput.addEventListener('blur', function() {
-        emailInput.dataset.touched = 'true';
-        validateEmail(true);
-    });
-    phoneInput.addEventListener('input', function() {
-        phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
-        phoneInput.dataset.touched = 'true';
-        validatePhone(true);
-    });
-    phoneInput.addEventListener('blur', function() {
-        phoneInput.dataset.touched = 'true';
-        validatePhone(true);
-    });
-
-    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-    const currentYear = new Date().getFullYear();
-    const minYear = 1900;
-    const maxYear = currentYear + 20;
-
-    function toIsoDate(date) {
-        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-    }
-
-    function parseIsoDate(value) {
-        const parts = value.split('-').map(Number);
-        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
-        const date = new Date(parts[0], parts[1] - 1, parts[2]);
-        return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2] ? date : null;
-    }
-
-    document.querySelectorAll('[data-date-picker]').forEach(function(picker) {
-        const displayInput = picker.querySelector('[data-date-display]');
-        const valueInput = picker.querySelector('[data-date-value]');
-        const toggle = picker.querySelector('[data-date-toggle]');
-        const calendar = picker.querySelector('[data-date-calendar]');
-        let cursor = new Date(currentYear, new Date().getMonth(), 1);
-
-        calendar.innerHTML = `
-            <div class="doctor-date-calendar-header">
-                <button type="button" data-month-back aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-                <select class="form-select" data-month-select aria-label="Month">${monthNames.map((name, index) => `<option value="${index}">${name}</option>`).join('')}</select>
-                <select class="form-select" data-year-select aria-label="Year">${Array.from({ length: maxYear - minYear + 1 }, (_, index) => `<option value="${minYear + index}">${minYear + index}</option>`).join('')}</select>
-                <button type="button" data-month-forward aria-label="Next month"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-            </div>
-            <div class="doctor-date-weekdays">${weekdays.map(day => `<span>${day}</span>`).join('')}</div>
-            <div class="doctor-date-days" data-calendar-days></div>
-            <div class="doctor-date-calendar-footer">
-                <button type="button" data-date-clear>Clear</button>
-                <button type="button" data-date-today>Today</button>
-            </div>`;
-
-        const monthSelect = calendar.querySelector('[data-month-select]');
-        const yearSelect = calendar.querySelector('[data-year-select]');
-        const daysContainer = calendar.querySelector('[data-calendar-days]');
-
-        function closeCalendar() {
-            calendar.hidden = true;
-            toggle.setAttribute('aria-expanded', 'false');
-        }
-
-        function selectDate(date) {
-            const isoDate = toIsoDate(date);
-            const [year, month, day] = isoDate.split('-');
-            valueInput.value = isoDate;
-            displayInput.value = `${day}-${month}-${year}`;
-            cursor = new Date(Number(year), Number(month) - 1, 1);
-            closeCalendar();
-        }
-
-        function renderCalendar() {
-            monthSelect.value = String(cursor.getMonth());
-            yearSelect.value = String(cursor.getFullYear());
-            daysContainer.replaceChildren();
-
-            const firstDay = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-            const gridStart = new Date(cursor.getFullYear(), cursor.getMonth(), 1 - firstDay.getDay());
-            for (let index = 0; index < 42; index++) {
-                const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
-                const isoDate = toIsoDate(date);
-                const dayButton = document.createElement('button');
-                dayButton.type = 'button';
-                dayButton.textContent = String(date.getDate());
-                dayButton.setAttribute('aria-label', date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }));
-                if (date.getMonth() !== cursor.getMonth()) dayButton.classList.add('is-outside');
-                if (isoDate === valueInput.value) {
-                    dayButton.classList.add('is-selected');
-                    dayButton.setAttribute('aria-pressed', 'true');
-                }
-                dayButton.addEventListener('click', function() { selectDate(date); });
-                daysContainer.appendChild(dayButton);
-            }
-            calendar.querySelector('[data-month-back]').disabled = cursor.getFullYear() === minYear && cursor.getMonth() === 0;
-            calendar.querySelector('[data-month-forward]').disabled = cursor.getFullYear() === maxYear && cursor.getMonth() === 11;
-        }
-
-        function openCalendar() {
-            const selectedDate = parseIsoDate(valueInput.value);
-            if (selectedDate) cursor = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-            renderCalendar();
-            calendar.hidden = false;
-            toggle.setAttribute('aria-expanded', 'true');
-        }
-
-        toggle.addEventListener('click', function() {
-            if (calendar.hidden) openCalendar();
-            else closeCalendar();
-        });
-        displayInput.addEventListener('click', openCalendar);
-        calendar.querySelector('[data-month-back]').addEventListener('click', function() {
-            cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
-            renderCalendar();
-        });
-        calendar.querySelector('[data-month-forward]').addEventListener('click', function() {
-            cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
-            renderCalendar();
-        });
-        monthSelect.addEventListener('change', function() {
-            cursor = new Date(cursor.getFullYear(), Number(monthSelect.value), 1);
-            renderCalendar();
-        });
-        yearSelect.addEventListener('change', function() {
-            cursor = new Date(Number(yearSelect.value), cursor.getMonth(), 1);
-            renderCalendar();
-        });
-        calendar.querySelector('[data-date-clear]').addEventListener('click', function() {
-            valueInput.value = '';
-            displayInput.value = '';
-            closeCalendar();
-        });
-        calendar.querySelector('[data-date-today]').addEventListener('click', function() { selectDate(new Date()); });
-    });
-
-    document.addEventListener('click', function(event) {
-        document.querySelectorAll('[data-date-picker]').forEach(function(picker) {
-            if (!picker.contains(event.target)) {
-                const calendar = picker.querySelector('[data-date-calendar]');
-                const toggle = picker.querySelector('[data-date-toggle]');
-                calendar.hidden = true;
-                toggle.setAttribute('aria-expanded', 'false');
-            }
-        });
-    });
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') {
-            document.querySelectorAll('[data-date-calendar]').forEach(function(calendar) { calendar.hidden = true; });
-            document.querySelectorAll('[data-date-toggle]').forEach(function(toggle) { toggle.setAttribute('aria-expanded', 'false'); });
-        }
-    });
-
-    // Profile photo preview
-    const profilePhoto = document.getElementById('profilePhoto');
-    const profilePreview = document.getElementById('profilePreview');
-    profilePhoto.addEventListener('change', function() {
-        const file = this.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = e => profilePreview.src = e.target.result;
-            reader.readAsDataURL(file);
-        }
-    });
-
+  });
 });
 </script>
 {% endblock %}

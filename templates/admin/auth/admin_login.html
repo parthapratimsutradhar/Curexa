@@ -5,216 +5,256 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Curexa Admin Portal - Login</title>
-
-  <!-- Google Font -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-
+  <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css" />
+  <link rel="stylesheet" href="{% static 'css/admin/design-system.css' %}?v=20261214-1" />
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', sans-serif;
+      margin: 0;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(to bottom right, #0f172a, #1e293b, #111827);
-      color: #f9fafb;
+      padding: 1.5rem;
+      font-family: var(--cx-font-sans);
+      background:
+        radial-gradient(circle at top right, rgba(34, 154, 176, 0.16), transparent 40%),
+        linear-gradient(160deg, #091821 0%, #0f2530 55%, #0c1c25 100%);
+      color: #f8fafc;
     }
-
-    .glass-card {
-      background: rgba(17, 24, 39, 0.85);
-      backdrop-filter: blur(12px);
-      border-radius: 1rem;
-      padding: 2rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    .login-shell {
+      width: 100%;
+      max-width: 420px;
     }
-
-    .btn-primary {
-      background-color: #2563eb;
+    .login-brand {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .login-brand-badge {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 0.9rem;
+      display: grid;
+      place-items: center;
+      border-radius: var(--cx-radius-xl);
+      background: linear-gradient(135deg, var(--cx-primary), #147a8c);
       color: #fff;
-      font-weight: 500;
-      border-radius: 0.5rem;
-      padding: 0.75rem 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease-in-out;
-      border: none;
-      cursor: pointer;
-      width: 100%;
+      font-size: 1.4rem;
+      box-shadow: 0 10px 24px rgba(15, 98, 117, 0.35);
     }
-    .btn-primary:hover { background-color: #1e40af; }
-    .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
-
-    input[type="email"], input[type="password"] {
-      width: 100%;
-      padding: 0.75rem;
-      border: 1px solid #374151;
-      border-radius: 0.5rem;
-      background: #111827;
-      color: #f9fafb;
-      transition: 0.2s;
+    .login-brand h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
     }
-    input:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 2px #2563eb;
+    .login-brand p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+    .login-card {
+      background: rgba(17, 28, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--cx-radius-xl);
+      padding: 1.75rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+    }
+    .login-card-header {
+      margin-bottom: 1.35rem;
+    }
+    .login-card-header h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .login-card-header p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 0.82rem;
+    }
+    .login-field {
+      margin-bottom: 1rem;
+    }
+    .login-field label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+    .login-field input {
+      width: 100%;
+      height: 42px;
+      padding: 0.55rem 0.85rem;
+      border: 1px solid #2b3f52;
+      border-radius: var(--cx-radius-md);
+      background: #0d1822;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.875rem;
+      transition: border-color var(--cx-transition), box-shadow var(--cx-transition);
+    }
+    .login-field input:focus {
       outline: none;
+      border-color: #229ab0;
+      box-shadow: 0 0 0 3px rgba(34, 154, 176, 0.22);
     }
-
-    label {
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: #d1d5db;
-    }
-
-    .error-message {
-      padding: 0.75rem;
-      background: #7f1d1d;
-      border: 1px solid #f87171;
-      color: #fca5a5;
-      border-radius: 0.5rem;
-      font-size: 0.875rem;
-      margin-top: 0.75rem;
-    }
-
-    .logo-box {
+    .login-submit {
+      width: 100%;
+      height: 44px;
+      margin-top: 0.35rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 4rem;
-      height: 4rem;
-      background: #1e40af;
-      border-radius: 1rem;
-      margin-bottom: 1rem;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      gap: 0.5rem;
+      border: 0;
+      border-radius: var(--cx-radius-md);
+      background: var(--cx-primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--cx-transition);
     }
-
-    footer {
-      margin-top: 1.5rem;
+    .login-submit:hover:not(:disabled) {
+      background: #147a8c;
+    }
+    .login-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .login-error {
+      margin-top: 0.9rem;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      border-radius: var(--cx-radius-md);
+      background: rgba(190, 18, 60, 0.16);
+      color: #fda4af;
+      font-size: 0.8125rem;
+    }
+    .login-footer {
+      margin-top: 1.25rem;
       text-align: center;
+      color: #64748b;
       font-size: 0.75rem;
-      color: #9ca3af;
     }
   </style>
 </head>
 <body>
-  <!-- Background Security Grid -->
-  <div style="position:fixed; inset:0; opacity:0.07; z-index:-10;
-              background:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22 viewBox=%220 0 40 40%22%3E%3Cg fill=%22%23ffffff%22 fill-opacity=%220.1%22%3E%3Crect width=%2240%22 height=%220.5%22/%3E%3Crect width=%220.5%22 height=%2240%22/%3E%3C/g%3E%3C/svg%3E') repeat;">
-  </div>
-
-  <!-- Main Container -->
-  <main style="width:100%; max-width:28rem; padding:2rem;">
-    <!-- Logo Section -->
-    <div class="text-center">
-      <div class="logo-box" style="background:transparent; box-shadow:none; margin-bottom:1rem;">
-        <img src="{% static 'images/curexa_logo_transparent.png' %}" 
-            alt="Curexa Logo" 
-            style="width: 8rem; height: auto;" />
+  <main class="login-shell">
+    <div class="login-brand">
+      <div class="login-brand-badge" aria-hidden="true">
+        <i class="fas fa-heartbeat"></i>
       </div>
-      <h1 class="text-2xl" style="font-weight:600; margin-bottom:0.5rem;">Curexa Admin Portal</h1>
-      <p class="text-sm" style="color:#9ca3af;">Restricted Access — Authorized Personnel Only</p>
+      <h1>Curexa Admin Portal</h1>
+      <p>Restricted Access — Authorized Personnel Only</p>
     </div>
 
-    <!-- Login Form Card -->
-    <section class="glass-card">
-      <header style="margin-bottom:1.5rem;">
-        <h2 style="font-size:1.25rem; font-weight:600; margin-bottom:0.5rem;">Admin Login</h2>
-        <p style="font-size:0.875rem; color:#9ca3af;">Enter your credentials to continue</p>
+    <section class="login-card">
+      <header class="login-card-header">
+        <h2>Sign in to your account</h2>
+        <p>Enter your administrator credentials to continue</p>
       </header>
 
-      <!-- Login Form -->
       <form id="loginForm" method="post" novalidate>
         {% csrf_token %}
         {% if error_message %}
-          <div class="error-message">{{ error_message }}</div>
+          <div class="login-error" role="alert">{{ error_message }}</div>
         {% endif %}
-        <!-- Email -->
-        <div style="margin-bottom:1rem;">
+
+        <div class="login-field">
           <label for="email">Admin Email</label>
-          <input type="email" id="email" name="email" placeholder="admin@curexa.com" required />
+          <input type="email" id="email" name="email" placeholder="admin@curexa.com" required autocomplete="email" />
         </div>
 
-        <!-- Password -->
-        <div style="margin-bottom:1rem;">
+        <div class="login-field">
           <label for="password">Password</label>
-          <input type="password" id="password" name="password" placeholder="••••••••" required />
+          <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password" />
         </div>
 
-        <!-- Button -->
-        <button type="submit" id="signInBtn" class="btn-primary">
+        <button type="submit" id="signInBtn" class="login-submit">
           <span id="btnText">Sign In</span>
-          <svg id="loadingIcon" style="margin-left:0.5rem; height:1rem; width:1rem; display:none;" class="animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" style="opacity:0.25"/>
-            <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 
-                     0 0 5.373 0 12h4zm2 
-                     5.291A7.962 7.962 0 014 12H0c0 
-                     3.042 1.135 5.824 3 
-                     7.938l3-2.647z" style="opacity:0.75"/>
-          </svg>
+          <i id="loadingIcon" class="fas fa-spinner fa-spin" style="display:none;" aria-hidden="true"></i>
         </button>
 
-        <!-- Error -->
-        <div id="errorMessage" class="error-message" style="display:none;">
+        <div id="errorMessage" class="login-error" role="alert" style="display:none;">
           Invalid email or password. Unauthorized access attempt logged.
         </div>
       </form>
     </section>
 
-    <!-- Footer -->
-    <footer>
-      © 2025 Curexa Admin. Unauthorized access is prohibited. All login attempts are monitored.
+    <footer class="login-footer">
+      &copy; 2026 Curexa Healthcare Admin. All login attempts are monitored.
     </footer>
   </main>
 
   <script>
-loginForm.addEventListener('submit', async function(e) {
-    e.preventDefault();
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value.trim();
+    const loginForm = document.getElementById('loginForm');
+    const signInBtn = document.getElementById('signInBtn');
+    const btnText = document.getElementById('btnText');
+    const loadingIcon = document.getElementById('loadingIcon');
+    const errorMessage = document.getElementById('errorMessage');
 
-    signInBtn.disabled = true;
-    btnText.textContent = 'Signing In...';
-    loadingIcon.style.display = 'inline-block';
-    errorMessage.style.display = 'none';
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
 
-    // Get CSRF token from the cookie
-    function getCookie(name) {
+      signInBtn.disabled = true;
+      btnText.textContent = 'Signing In...';
+      loadingIcon.style.display = 'inline-block';
+      errorMessage.style.display = 'none';
+
+      function getCookie(name) {
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.startsWith(name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
+          const cookies = document.cookie.split(';');
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.startsWith(name + '=')) {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
             }
+          }
         }
         return cookieValue;
-    }
-    const csrftoken = getCookie('csrftoken');
+      }
 
-    // Send POST to Django
-    const response = await fetch("{% url 'admin_login' %}", {
-        method: 'POST',
-        headers: {
+      const csrftoken = getCookie('csrftoken');
+
+      try {
+        const response = await fetch("{% url 'admin_login' %}", {
+          method: 'POST',
+          headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'X-CSRFToken': csrftoken
-        },
-        body: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
-    });
+            'X-CSRFToken': csrftoken || ''
+          },
+          body: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+        });
 
-    if (response.redirected) {
-        window.location.href = response.url;  // login success
-    } else {
+        if (response.redirected) {
+          window.location.href = response.url;
+        } else {
+          signInBtn.disabled = false;
+          btnText.textContent = 'Sign In';
+          loadingIcon.style.display = 'none';
+          errorMessage.style.display = 'block';
+        }
+      } catch (err) {
         signInBtn.disabled = false;
         btnText.textContent = 'Sign In';
         loadingIcon.style.display = 'none';
         errorMessage.style.display = 'block';
-    }
-});
-
-
+      }
+    });
   </script>
 </body>
 </html>

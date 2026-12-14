@@ -1,0 +1,176 @@
+/* ==========================================================================
+   Curexa Admin Design System — Single Source of Truth Tokens
+   ========================================================================== */
+
+:root {
+  /* Brand & Accent Palette */
+  --cx-primary: #0f6275;
+  --cx-primary-hover: #0b4c5b;
+  --cx-primary-active: #083b47;
+  --cx-primary-soft: #eaf5f7;
+  --cx-primary-border: #b8dce3;
+
+  --cx-secondary: #334155;
+  --cx-secondary-hover: #1e293b;
+  --cx-secondary-soft: #f1f5f9;
+
+  /* Surfaces & Canvas */
+  --cx-bg: #f4f7f9;
+  --cx-surface: #ffffff;
+  --cx-surface-subtle: #f8fafc;
+  --cx-surface-elevated: #ffffff;
+  --cx-surface-hover: #f1f5f9;
+
+  /* Sidebar & Topbar Shell */
+  --cx-sidebar-bg: #0f2530;
+  --cx-sidebar-surface: #163342;
+  --cx-sidebar-border: rgba(255, 255, 255, 0.08);
+  --cx-sidebar-text: #cbd5e1;
+  --cx-sidebar-text-muted: #8aa1b0;
+  --cx-sidebar-active-bg: rgba(45, 168, 184, 0.18);
+  --cx-sidebar-active-accent: #2dd4bf;
+  --cx-topbar-bg: #ffffff;
+  --cx-topbar-border: #e2e8f0;
+
+  /* Borders */
+  --cx-border: #e2e8f0;
+  --cx-border-subtle: #eef2f6;
+  --cx-border-strong: #cbd5e1;
+
+  /* Typography Colors */
+  --cx-text: #0f172a;
+  --cx-text-secondary: #475569;
+  --cx-text-muted: #64748b;
+  --cx-text-inverse: #ffffff;
+
+  /* Semantic Status Colors */
+  --cx-success: #15803d;
+  --cx-success-bg: #ecfdf5;
+  --cx-success-border: #bbf7d0;
+
+  --cx-warning: #b45309;
+  --cx-warning-bg: #fffbeb;
+  --cx-warning-border: #fde68a;
+
+  --cx-danger: #be123c;
+  --cx-danger-hover: #9f1239;
+  --cx-danger-bg: #fff1f2;
+  --cx-danger-border: #fecdd3;
+
+  --cx-info: #1d4ed8;
+  --cx-info-bg: #eff6ff;
+  --cx-info-border: #bfdbfe;
+
+  --cx-disabled-bg: #f1f5f9;
+  --cx-disabled-text: #94a3b8;
+  --cx-disabled-border: #e2e8f0;
+
+  /* Typography */
+  --cx-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --cx-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --cx-text-xs: 0.75rem;
+  --cx-text-sm: 0.8125rem;
+  --cx-text-base: 0.875rem;
+  --cx-text-md: 0.9375rem;
+  --cx-text-lg: 1.0625rem;
+  --cx-text-xl: 1.25rem;
+  --cx-text-2xl: 1.5rem;
+
+  /* Spacing Scale */
+  --cx-space-1: 0.25rem;
+  --cx-space-2: 0.5rem;
+  --cx-space-3: 0.75rem;
+  --cx-space-4: 1rem;
+  --cx-space-5: 1.25rem;
+  --cx-space-6: 1.5rem;
+  --cx-space-8: 2rem;
+
+  /* Radii */
+  --cx-radius-sm: 6px;
+  --cx-radius-md: 8px;
+  --cx-radius-lg: 12px;
+  --cx-radius-xl: 16px;
+  --cx-radius-full: 9999px;
+
+  /* Component Dimensions */
+  --cx-control-h-sm: 34px;
+  --cx-control-h: 40px;
+  --cx-control-h-lg: 46px;
+  --cx-topbar-h: 60px;
+  --cx-sidebar-w: 256px;
+  --cx-sidebar-w-collapsed: 68px;
+  --cx-content-max-w: 1440px;
+
+  /* Shadows & Elevation */
+  --cx-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --cx-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --cx-shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --cx-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
+  --cx-focus-ring: 0 0 0 3px rgba(15, 98, 117, 0.18);
+  --cx-transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Legacy alias bridges so any lingering references inherit unified tokens */
+  --medical-blue: var(--cx-primary);
+  --medical-teal: #147a8c;
+  --medical-green: #10b981;
+  --medical-dark: var(--cx-text);
+  --medical-light: var(--cx-surface-subtle);
+  --medical-alert: var(--cx-danger);
+  --medical-warning: #f59e0b;
+  --medical-gray: var(--cx-text-muted);
+  --med-primary: var(--cx-primary);
+  --med-warning: #f59e0b;
+}
+
+body.dark-theme {
+  --cx-bg: #0b131a;
+  --cx-surface: #111c26;
+  --cx-surface-subtle: #16232f;
+  --cx-surface-elevated: #192836;
+  --cx-surface-hover: #1d2e3d;
+
+  --cx-topbar-bg: #111c26;
+  --cx-topbar-border: #223344;
+  --cx-sidebar-bg: #091118;
+  --cx-sidebar-surface: #111d28;
+  --cx-sidebar-border: rgba(255, 255, 255, 0.07);
+
+  --cx-border: #223344;
+  --cx-border-subtle: #1b2a38;
+  --cx-border-strong: #33485c;
+
+  --cx-text: #f1f5f9;
+  --cx-text-secondary: #cbd5e1;
+  --cx-text-muted: #94a3b8;
+
+  --cx-primary: #229ab0;
+  --cx-primary-hover: #2cb1c9;
+  --cx-primary-soft: rgba(34, 154, 176, 0.15);
+  --cx-primary-border: rgba(34, 154, 176, 0.35);
+
+  --cx-secondary-soft: #1a2836;
+  --cx-disabled-bg: #16222d;
+  --cx-disabled-text: #64748b;
+  --cx-disabled-border: #243545;
+
+  --cx-success: #4ade80;
+  --cx-success-bg: rgba(34, 197, 94, 0.15);
+  --cx-success-border: rgba(34, 197, 94, 0.3);
+
+  --cx-warning: #fbbf24;
+  --cx-warning-bg: rgba(245, 158, 11, 0.15);
+  --cx-warning-border: rgba(245, 158, 11, 0.3);
+
+  --cx-danger: #fb7185;
+  --cx-danger-bg: rgba(244, 63, 94, 0.15);
+  --cx-danger-border: rgba(244, 63, 94, 0.3);
+
+  --cx-info: #60a5fa;
+  --cx-info-bg: rgba(59, 130, 246, 0.15);
+  --cx-info-border: rgba(59, 130, 246, 0.3);
+
+  --cx-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --cx-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --cx-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.6);
+}

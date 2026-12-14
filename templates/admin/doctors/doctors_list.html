@@ -1,143 +1,181 @@
-{% extends 'admin/base.html' %} {% load static %} 
-{% block title %}Doctors - Curexa Admin{% endblock %} 
+{% extends 'admin/base.html' %}
+{% load static %}
+
+{% block title %}Doctors - Curexa Admin{% endblock %}
+
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/doctor_list.css' %}">
+<style>
+  .doctor-filter-menu {
+    width: 280px;
+    padding: 0;
+    border: 1px solid var(--cx-border);
+    border-radius: var(--cx-radius-lg);
+    background: var(--cx-surface-elevated);
+    box-shadow: var(--cx-shadow-lg);
+    overflow: hidden;
+  }
+  .doctor-filter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--cx-border-subtle);
+    background: var(--cx-surface-subtle);
+  }
+  .doctor-filter-header h2 {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--cx-text);
+  }
+  .doctor-filter-header p {
+    margin: 0.1rem 0 0;
+    font-size: 0.75rem;
+    color: var(--cx-text-muted);
+  }
+  .doctor-filter-clear {
+    border: 0;
+    background: transparent;
+    color: var(--cx-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .doctor-filter-clear:disabled {
+    color: var(--cx-disabled-text);
+    cursor: not-allowed;
+  }
+  .doctor-filter-searchbox {
+    position: relative;
+    padding: 0.6rem 0.75rem 0.25rem;
+  }
+  .doctor-filter-searchbox i {
+    position: absolute;
+    left: 1.35rem;
+    top: 50%;
+    transform: translateY(-25%);
+    color: var(--cx-text-muted);
+    font-size: 0.8rem;
+  }
+  .doctor-filter-searchbox input {
+    padding-left: 2rem;
+    min-height: 34px;
+    font-size: 0.8125rem;
+  }
+  .doctor-filter-content {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 0.5rem;
+  }
+  .doctor-filter-choice {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.7rem;
+    border: 0;
+    border-radius: var(--cx-radius-md);
+    background: transparent;
+    color: var(--cx-text-secondary);
+    font-size: 0.8125rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .doctor-filter-choice:hover {
+    background: var(--cx-surface-hover);
+    color: var(--cx-text);
+  }
+  .doctor-filter-choice.is-selected {
+    background: var(--cx-primary-soft);
+    color: var(--cx-primary);
+    font-weight: 600;
+  }
+  .doctor-filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--cx-radius-full);
+    background: var(--cx-primary);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+  .doctor-filter-empty {
+    margin: 0.5rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--cx-text-muted);
+  }
+</style>
 {% endblock %}
+
 {% block page_header %}
-<div class="breadcrumb-above-title">
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item">
-        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-      </li>
-      <li class="breadcrumb-item active" aria-current="page">Doctors</li>
-    </ol>
-  </nav>
-</div>
-{% endblock %}
-{% block content %}
-<div class="doctor-list-page">
-<div class="row">
-  <div class="col-12">
-    <div class="page-title-section doctor-page-title">
-      <div>
-        <h2><i class="fas fa-user-md me-2"></i>Doctor Management</h2>
-        <p>Manage doctor profiles, availability, and appointments.</p>
-      </div>
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Doctors</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-user-md"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Medical Staff</span>
+      <h1 class="cx-page-title">Doctor Management</h1>
+      <p class="cx-page-subtitle">Manage doctor profiles, specialties, availability, and appointments.</p>
     </div>
   </div>
-</div>
-
-<!-- Quick Stats Row -->
-<div class="row mt-4 doctor-stats-grid">
-  <div class="col-xl-3 col-md-6 mb-4">
-    <div class="card medical-border h-100 doctor-stat-card">
-      <div class="card-body">
-        <div class="row align-items-center">
-          <div class="col-8">
-            <h5 class="card-title stats-number">{{total_doctors}}</h5>
-            <p class="card-text stats-label">Total Doctors</p>
-          </div>
-          <div class="col-4 text-end">
-            <i class="fas fa-user-md card-icon text-primary"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-xl-3 col-md-6 mb-4">
-    <div class="card medical-border h-100 doctor-stat-card">
-      <div class="card-body">
-        <div class="row align-items-center">
-          <div class="col-8">
-            <h5 class="card-title stats-number">{{active_doctors}}</h5>
-            <p class="card-text stats-label">Active Today</p>
-          </div>
-          <div class="col-4 text-end">
-            <i class="fas fa-check-circle card-icon text-success"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-xl-3 col-md-6 mb-4">
-    <div class="card medical-border h-100 doctor-stat-card">
-      <div class="card-body">
-        <div class="row align-items-center">
-          <div class="col-8">
-            <h5 class="card-title stats-number">{{on_leave_doctors}}</h5>
-            <p class="card-text stats-label">On Leave</p>
-          </div>
-          <div class="col-4 text-end">
-            <i class="fas fa-bed card-icon text-warning"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-xl-3 col-md-6 mb-4">
-    <div class="card medical-border h-100 doctor-stat-card">
-      <div class="card-body">
-        <div class="row align-items-center">
-          <div class="col-8">
-            <h5 class="card-title stats-number">{{specialized_doctors}}</h5>
-            <p class="card-text stats-label">Specializations</p>
-          </div>
-          <div class="col-4 text-end">
-            <i class="fas fa-stethoscope card-icon text-info"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Search & Filter Row -->
-<div class="doctor-list-toolbar">
-  <div class="doctor-search">
-    <label class="visually-hidden" for="searchInput">Search doctors</label>
-    <div class="doctor-search-field">
-      <i class="fas fa-search" aria-hidden="true"></i>
-      <input
-        type="text"
-        class="form-control"
-        placeholder="Search doctors..."
-        id="searchInput"
-        autocomplete="off"
-      />
-      <button class="doctor-search-clear" id="clearDoctorSearch" type="button" aria-label="Clear search" title="Clear search" hidden>
-        <i class="fas fa-times" aria-hidden="true"></i>
-      </button>
-      <button class="btn btn-primary" id="searchButton" type="button" aria-label="Search doctors">
-        <i class="bi bi-search" aria-hidden="true"></i>
-      </button>
-    </div>
-  </div>
-  <div class="doctor-toolbar-actions">
-    <a href="{% url 'doctor_add' %}" class="btn btn-success doctor-add-button">
-      <i class="fas fa-user-plus me-1" aria-hidden="true"></i> Add New Doctor
+  <div class="cx-page-actions">
+    <a href="{% url 'doctors_schedules' %}" class="btn btn-outline-secondary">
+      <i class="fas fa-calendar-check" aria-hidden="true"></i> Schedules
     </a>
-    <div class="dropdown doctor-filter-dropdown">
-      <button
-        type="button"
-        class="btn btn-outline-secondary dropdown-toggle doctor-filter-button"
-        data-bs-toggle="dropdown"
-        aria-expanded="false"
-        id="availabilityFilterButton"
-      >
-        <i class="fas fa-clock me-1" aria-hidden="true"></i> Availability
-        <span class="doctor-filter-count" id="availabilityFilterCount" hidden>0</span>
+    <a href="{% url 'doctor_add' %}" class="btn btn-primary">
+      <i class="fas fa-user-plus" aria-hidden="true"></i> Add New Doctor
+    </a>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="cx-stat-grid" aria-label="Doctor summary">
+  {% include "admin/components/_stat_card.html" with label="Total Doctors" value=total_doctors icon="fas fa-user-md" tone="primary" %}
+  {% include "admin/components/_stat_card.html" with label="Active Today" value=active_doctors icon="fas fa-check-circle" tone="success" %}
+  {% include "admin/components/_stat_card.html" with label="On Leave" value=on_leave_doctors icon="fas fa-bed" tone="warning" %}
+  {% include "admin/components/_stat_card.html" with label="Specializations" value=specialized_doctors icon="fas fa-stethoscope" tone="info" %}
+</section>
+
+<section class="cx-card">
+  <div class="cx-toolbar">
+    <div class="cx-toolbar-filters">
+      <div class="cx-search-box">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="searchInput">Search doctors</label>
+        <input type="text" class="form-control" placeholder="Search doctors by name, ID, email..." id="searchInput" autocomplete="off" />
+        <button class="cx-search-clear" id="clearDoctorSearch" type="button" aria-label="Clear search" hidden>
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+      <button class="btn btn-outline-secondary" id="searchButton" type="button">
+        <i class="bi bi-search" aria-hidden="true"></i> Search
       </button>
-      <div class="dropdown-menu dropdown-menu-end doctor-filter-menu doctor-availability-menu" aria-labelledby="availabilityFilterButton">
-        <div class="doctor-filter-header">
-          <div>
-            <h2>Availability</h2>
-            <p>Filter by today's schedule</p>
+    </div>
+
+    <div class="cx-toolbar-actions">
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="availabilityFilterButton">
+          <i class="fas fa-clock" aria-hidden="true"></i> Availability
+          <span class="doctor-filter-count" id="availabilityFilterCount" hidden>0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end doctor-filter-menu doctor-availability-menu" aria-labelledby="availabilityFilterButton">
+          <div class="doctor-filter-header">
+            <div>
+              <h2>Availability</h2>
+              <p>Filter by today's schedule</p>
+            </div>
+            <button type="button" class="doctor-filter-clear" id="clearAvailabilityFilter" disabled>Clear</button>
           </div>
-          <button type="button" class="doctor-filter-clear" id="clearAvailabilityFilter" disabled>Clear</button>
-        </div>
-        <div class="doctor-filter-content">
-          <div class="doctor-filter-status-grid">
+          <div class="doctor-filter-content">
             <button type="button" class="doctor-filter-choice is-selected" data-availability-filter="" aria-pressed="true">All statuses</button>
             <button type="button" class="doctor-filter-choice" data-availability-filter="active" aria-pressed="false">Active today</button>
             <button type="button" class="doctor-filter-choice" data-availability-filter="on_leave" aria-pressed="false">On leave</button>
@@ -145,42 +183,27 @@
           </div>
         </div>
       </div>
-    </div>
-    <div class="dropdown doctor-filter-dropdown">
-      <button
-        type="button"
-        class="btn btn-outline-secondary dropdown-toggle doctor-filter-button"
-        data-bs-toggle="dropdown"
-        aria-expanded="false"
-        id="specializationFilterButton"
-      >
-        <i class="fas fa-stethoscope me-1" aria-hidden="true"></i> Specialty
-        <span class="doctor-filter-count" id="specializationFilterCount" hidden>0</span>
-      </button>
-      <div class="dropdown-menu dropdown-menu-end doctor-filter-menu doctor-specialty-menu" aria-labelledby="specializationFilterButton">
-        <div class="doctor-filter-header">
-          <div>
-            <h2>Specialization</h2>
-            <p>Choose a doctor specialty</p>
+
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="specializationFilterButton">
+          <i class="fas fa-stethoscope" aria-hidden="true"></i> Specialty
+          <span class="doctor-filter-count" id="specializationFilterCount" hidden>0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end doctor-filter-menu doctor-specialty-menu" aria-labelledby="specializationFilterButton">
+          <div class="doctor-filter-header">
+            <div>
+              <h2>Specialization</h2>
+              <p>Choose a doctor specialty</p>
+            </div>
+            <button type="button" class="doctor-filter-clear" id="clearSpecializationFilter" disabled>Clear</button>
           </div>
-          <button type="button" class="doctor-filter-clear" id="clearSpecializationFilter" disabled>Clear</button>
-        </div>
-        <label class="visually-hidden" for="specializationSearch">Search specializations</label>
-        <div class="doctor-filter-searchbox">
-          <i class="fas fa-search" aria-hidden="true"></i>
-          <input
-            type="search"
-            class="form-control doctor-filter-search"
-            id="specializationSearch"
-            placeholder="Search specialties"
-            autocomplete="off"
-          >
-        </div>
-        <div class="doctor-filter-content">
-          <div class="doctor-filter-specializations">
-            <button type="button" class="doctor-filter-choice doctor-specialization-choice is-selected" data-specialization-filter="" aria-pressed="true">
-              All specialties
-            </button>
+          <label class="visually-hidden" for="specializationSearch">Search specializations</label>
+          <div class="doctor-filter-searchbox">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="search" class="form-control" id="specializationSearch" placeholder="Search specialties" autocomplete="off" />
+          </div>
+          <div class="doctor-filter-content">
+            <button type="button" class="doctor-filter-choice doctor-specialization-choice is-selected" data-specialization-filter="" aria-pressed="true">All specialties</button>
             {% for specialization in specializations %}
               <button type="button" class="doctor-filter-choice doctor-specialization-choice" data-specialization-filter="{{ specialization.name }}" aria-pressed="false">
                 {{ specialization.name }}
@@ -192,103 +215,92 @@
       </div>
     </div>
   </div>
-</div>
 
-<div class="doctor-active-filters" id="doctorActiveFilters" aria-live="polite" hidden></div>
+  <div class="cx-filter-chips" id="doctorActiveFilters" aria-live="polite" hidden></div>
 
-<!-- Table -->
-<div class="row">
-  <div class="col-12">
-    <div class="card medical-border doctor-table-card">
-      <div class="card-body">
-        <div class="table-responsive">
-          <table class="table table-hover doctor-list-table" id="doctorsTable">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Doctor</th>
-                <th>Specialization</th>
-                <th>Contact</th>
-                <th>Status</th>
-                <th>Appointments</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="doctorsTableBody" aria-live="polite" aria-busy="true">
-              <tr>
-                <td colspan="7"><div class="doctor-table-state"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading doctors...</div></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div class="doctor-pagination-footer">
-          <div class="doctor-page-limit">
-            <label for="doctorPageLimit">Rows per page</label>
-            <select id="doctorPageLimit" class="form-select form-select-sm" aria-label="Rows per page">
-              <option value="8">8</option>
-              <option value="10">10</option>
-              <option value="25">25</option>
-              <option value="50">50</option>
-              <option value="100">100</option>
-              <option value="200">200</option>
-            </select>
-          </div>
-          <nav aria-label="Doctor pagination">
-            <ul class="pagination justify-content-center" id="pagination"></ul>
-          </nav>
-          <span class="doctor-pagination-summary" id="doctorPaginationSummary"></span>
-        </div>
-
-        <!-- Delete Confirmation Modal -->
-        <div class="modal fade doctor-delete-modal" id="deleteDoctorModal" tabindex="-1" aria-hidden="true" aria-labelledby="deleteDoctorTitle" aria-describedby="deleteDoctorDescription">
-          <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-              <div class="doctor-delete-modal-head">
-                <span><i class="fas fa-shield-alt me-2" aria-hidden="true"></i>Confirm action</span>
-                <button type="button" class="doctor-delete-close" data-bs-dismiss="modal" aria-label="Close dialog">
-                  <i class="fas fa-times" aria-hidden="true"></i>
-                </button>
-              </div>
-              <div class="modal-body">
-                <div class="doctor-delete-icon" aria-hidden="true">
-                  <i class="fas fa-user-minus"></i>
-                </div>
-                <p class="doctor-delete-eyebrow">Delete doctor</p>
-                <h2 class="modal-title" id="deleteDoctorTitle">Remove this profile?</h2>
-                <p class="doctor-delete-description" id="deleteDoctorDescription">
-                  Are you sure you want to delete <strong id="deleteDoctorName">this doctor</strong>?
-                </p>
-                <div class="doctor-delete-warning">
-                  <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
-                  <span>This action cannot be undone.</span>
-                </div>
-                <div class="doctor-delete-error" id="deleteDoctorError" role="alert" hidden></div>
-              </div>
-              <div class="modal-footer">
-                <button type="button" class="btn doctor-delete-cancel" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn doctor-delete-confirm" id="confirmDeleteBtn">
-                  <i class="fas fa-trash-alt" aria-hidden="true"></i> Delete doctor
-                </button>
-              </div>
+  <div class="cx-table-wrap">
+    <table class="cx-table" id="doctorsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Doctor</th>
+          <th>Specialization</th>
+          <th>Contact</th>
+          <th>Status</th>
+          <th>Appointments</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="doctorsTableBody" aria-live="polite" aria-busy="true">
+        <tr>
+          <td colspan="7">
+            <div class="cx-state-box">
+              <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+              <span class="cx-state-desc">Loading doctors...</span>
             </div>
-          </div>
-        </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 
+  <div class="cx-pagination-bar">
+    <div class="cx-pagination-limit">
+      <label for="doctorPageLimit">Rows per page</label>
+      <select id="doctorPageLimit" class="form-select form-select-sm" aria-label="Rows per page">
+        <option value="8">8</option>
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+    <nav aria-label="Doctor pagination">
+      <ul class="cx-pagination-list" id="pagination"></ul>
+    </nav>
+    <span class="cx-pagination-summary" id="doctorPaginationSummary"></span>
+  </div>
+</section>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteDoctorModal" tabindex="-1" aria-hidden="true" aria-labelledby="deleteDoctorTitle">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteDoctorTitle">
+          <i class="fas fa-exclamation-triangle" style="color: var(--cx-danger);" aria-hidden="true"></i>
+          Remove Doctor Profile
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Are you sure you want to delete <strong id="deleteDoctorName">this doctor</strong>?</p>
+        <div class="cx-alert is-warning">
+          <i class="fas fa-exclamation-circle mt-1" style="color: var(--cx-warning);" aria-hidden="true"></i>
+          <span>This action cannot be undone and removes the profile from active doctor listings.</span>
+        </div>
+        <div class="cx-alert is-danger mt-3" id="deleteDoctorError" role="alert" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+          <i class="fas fa-trash-alt" aria-hidden="true"></i> Delete Doctor
+        </button>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
 
+{% block extra_scripts %}
 <script>
-const searchInput  = document.getElementById("searchInput");
+const searchInput = document.getElementById("searchInput");
 const clearSearchButton = document.getElementById("clearDoctorSearch");
-const tableBody    = document.getElementById("doctorsTableBody");
-const pagination   = document.getElementById("pagination");
+const tableBody = document.getElementById("doctorsTableBody");
+const pagination = document.getElementById("pagination");
 const pageLimitSelect = document.getElementById("doctorPageLimit");
 const paginationSummary = document.getElementById("doctorPaginationSummary");
-const allowedPageLimits = [8, 10, 25, 50, 100, 200];
+const allowedPageLimits = [8, 10, 25, 50, 100];
 const savedPageLimit = parseInt(localStorage.getItem("doctorPageLimit"), 10);
 const initialPageLimit = allowedPageLimits.includes(savedPageLimit) ? savedPageLimit : 8;
 let searchTimer;
@@ -304,8 +316,6 @@ let state = {
 
 pageLimitSelect.value = String(initialPageLimit);
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 function getProfilePic(doctor) {
   const pic = Array.isArray(doctor.profile_picture) && doctor.profile_picture[0]
     ? doctor.profile_picture[0]
@@ -314,25 +324,17 @@ function getProfilePic(doctor) {
 }
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+  return window.CurexaAdmin.escapeHtml(value);
 }
-
-// ─── Render table rows ───────────────────────────────────────────────────────
 
 function renderRows(doctors) {
   if (!doctors || !doctors.length) {
     const hasFilters = state.search || state.status || state.specialization;
-    return `<tr><td colspan="7"><div class="doctor-table-state doctor-empty-state">
-      <i class="fas fa-user-doctor" aria-hidden="true"></i>
-      <strong>${hasFilters ? "No doctors match these filters" : "No doctors to show"}</strong>
-      <span>${hasFilters ? "Try a different search or clear the filters." : "Add a doctor to start managing profiles."}</span>
-      ${hasFilters ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-clear-doctor-filters>Clear search and filters</button>' : ""}
+    return `<tr><td colspan="7"><div class="cx-state-box">
+      <div class="cx-state-icon"><i class="fas fa-user-doctor" aria-hidden="true"></i></div>
+      <p class="cx-state-title">${hasFilters ? "No doctors match these filters" : "No doctors found"}</p>
+      <p class="cx-state-desc">${hasFilters ? "Try a different search or clear your active filters." : "Add a doctor to start managing profiles."}</p>
+      ${hasFilters ? '<button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-clear-doctor-filters>Clear all filters</button>' : ""}
     </div></td></tr>`;
   }
 
@@ -340,95 +342,62 @@ function renderRows(doctors) {
     const doctorId = String(d.id ?? "");
     const doctorName = escapeHtml(d.name || "Unnamed doctor");
     const safeDoctorId = encodeURIComponent(doctorId);
-    const total     = d.appointment_count        || 0;
+    const total = d.appointment_count || 0;
     const completed = d.active_appointment_count || 0;
     const remaining = Math.max(total - completed, 0);
 
-    let progressHtml, text;
-
+    let progressHtml = "";
     if (total === 0) {
-      progressHtml = `<span class="doctor-no-appointments">None today</span>`;
-      text = "No appointments today";
+      progressHtml = `<span class="small text-muted">None today</span>`;
     } else {
-      const pctCompleted = (completed / total) * 100;
       const pctRemaining = (remaining / total) * 100;
       progressHtml = `
-        <div class="progress" style="height: 12px; position: relative;">
-          <div class="progress-bar bg-secondary" style="width: 100%; position: absolute;"></div>
-          <div class="progress-bar bg-success" role="progressbar" style="width: ${pctRemaining}%;"></div>
-          <div class="progress-bar bg-danger"  role="progressbar" style="width: ${pctCompleted}%;"></div>
+        <div style="min-width: 110px;">
+          <div class="progress mb-1" style="height: 6px; border-radius: 999px; background: var(--cx-border);">
+            <div class="progress-bar bg-success" role="progressbar" style="width: ${pctRemaining}%;"></div>
+          </div>
+          <small class="text-muted">${remaining} / ${total} remaining</small>
         </div>`;
-      text = `${remaining} / ${total} remaining`;
     }
 
-    const badgeClass = d.is_available ? "doctor-status-active" : d.is_on_leave ? "doctor-status-leave" : "doctor-status-unscheduled";
+    const badgeClass = d.is_available ? "cx-badge-success" : d.is_on_leave ? "cx-badge-warning" : "cx-badge-neutral";
     const badgeLabel = d.is_available ? "Active" : d.is_on_leave ? "On Leave" : "Not Scheduled";
     const email = String(d.email || "");
     const phone = String(d.contact_number || "");
-    const publicId = escapeHtml(d.public_id || "Not assigned");
+    const publicId = escapeHtml(d.public_id || "—");
 
     return `
       <tr>
-        <td><span class="doctor-id" title="Public ID">${publicId}</span></td>
-        <td class="doctor-name-cell">
-          <div class="d-flex align-items-center">
-            <img src="${escapeHtml(getProfilePic(d))}" class="rounded-circle me-2" width="40" height="40" alt="">
+        <td><code class="small">${publicId}</code></td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <img src="${escapeHtml(getProfilePic(d))}" class="rounded-circle" width="38" height="38" alt="" style="object-fit: cover; border: 1px solid var(--cx-border);">
             <div>
-              <strong>${doctorName}</strong>
+              <div class="fw-semibold" style="color: var(--cx-text);">${doctorName}</div>
               <small class="text-muted">${escapeHtml(d.department || "No department")}</small>
             </div>
           </div>
         </td>
         <td>${escapeHtml(d.specialization || "Not assigned")}</td>
-        <td class="doctor-contact">
-          ${email ? `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>` : '<span class="text-muted">No email</span>'}
-          ${phone ? `<a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a>` : '<span class="text-muted">No phone</span>'}
-        </td>
-        <td class="doctor-status"><span class="badge ${badgeClass}">${badgeLabel}</span></td>
-        <td class="doctor-appointments">
-          ${progressHtml}
-          ${total ? `<small>${escapeHtml(text)}</small>` : ""}
-        </td>
         <td>
-          <div class="btn-group doctor-actions">
-            <a href="/admin/doctors/${safeDoctorId}/detail/" class="btn btn-sm btn-outline-info" title="View ${doctorName}" aria-label="View ${doctorName}"><i class="bi bi-eye" aria-hidden="true"></i></a>
-            <a href="/admin/doctors/${safeDoctorId}/edit/" class="btn btn-sm btn-outline-warning" title="Edit ${doctorName}" aria-label="Edit ${doctorName}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-            <a href="/admin/doctors/${safeDoctorId}/schedules/" class="btn btn-sm btn-outline-dark" title="View ${doctorName}'s schedule" aria-label="View ${doctorName}'s schedule"><i class="bi bi-calendar" aria-hidden="true"></i></a>
-            <button type="button" class="btn btn-sm btn-outline-danger delete-btn" data-id="${safeDoctorId}" data-name="${doctorName}" title="Delete ${doctorName}" aria-label="Delete ${doctorName}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+          <div class="d-flex flex-column small">
+            ${email ? `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>` : '<span class="text-muted">No email</span>'}
+            ${phone ? `<a href="tel:${escapeHtml(phone)}" class="text-muted">${escapeHtml(phone)}</a>` : '<span class="text-muted">No phone</span>'}
+          </div>
+        </td>
+        <td><span class="cx-badge ${badgeClass} cx-badge-dot">${badgeLabel}</span></td>
+        <td>${progressHtml}</td>
+        <td class="text-end">
+          <div class="cx-row-actions">
+            <a href="/admin/doctors/${safeDoctorId}/detail/" class="cx-btn-icon cx-btn-icon-info" title="View ${doctorName}" aria-label="View ${doctorName}"><i class="bi bi-eye" aria-hidden="true"></i></a>
+            <a href="/admin/doctors/${safeDoctorId}/edit/" class="cx-btn-icon cx-btn-icon-warning" title="Edit ${doctorName}" aria-label="Edit ${doctorName}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+            <a href="/admin/doctors/${safeDoctorId}/schedules/" class="cx-btn-icon" title="Schedule for ${doctorName}" aria-label="Schedule for ${doctorName}"><i class="bi bi-calendar" aria-hidden="true"></i></a>
+            <button type="button" class="cx-btn-icon cx-btn-icon-danger delete-btn" data-id="${safeDoctorId}" data-name="${doctorName}" title="Delete ${doctorName}" aria-label="Delete ${doctorName}"><i class="bi bi-trash" aria-hidden="true"></i></button>
           </div>
         </td>
       </tr>`;
   }).join("");
 }
-
-// ─── Render pagination ───────────────────────────────────────────────────────
-
-function renderPagination(page, pages, hasNext, hasPrev) {
-  if (!pages || pages <= 1) {
-    pagination.innerHTML = "";
-    return;
-  }
-  const visiblePages = pages <= 5
-    ? Array.from({ length: pages }, (_, index) => index + 1)
-    : [...new Set([1, page - 1, page, page + 1, pages].filter(number => number >= 1 && number <= pages))].sort((a, b) => a - b);
-  const pageButton = (target, label, disabled = false, current = false) => `
-    <li class="page-item ${disabled ? "disabled" : ""} ${current ? "active" : ""}">
-      <button type="button" class="page-link" data-page="${target}" ${disabled ? 'disabled aria-disabled="true"' : ""} ${current ? 'aria-current="page"' : ""} aria-label="${label}">${label}</button>
-    </li>`;
-  let html = pageButton(Math.max(1, page - 1), "Previous", !hasPrev);
-  let previousPage = 0;
-  visiblePages.forEach(number => {
-    if (previousPage && number - previousPage > 1) {
-      html += '<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>';
-    }
-    html += pageButton(number, String(number), false, number === page);
-    previousPage = number;
-  });
-  html += pageButton(Math.min(pages, page + 1), "Next", !hasNext);
-  pagination.innerHTML = html;
-}
-
-// ─── Fetch doctors from API ──────────────────────────────────────────────────
 
 function fetchDoctors() {
   if (activeRequest) activeRequest.abort();
@@ -436,9 +405,10 @@ function fetchDoctors() {
   const request = activeRequest;
   const params = new URLSearchParams(state);
   tableBody.setAttribute("aria-busy", "true");
-  tableBody.innerHTML = '<tr><td colspan="7"><div class="doctor-table-state"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading doctors...</div></td></tr>';
-  paginationSummary.textContent = "Loading doctors...";
+  tableBody.innerHTML = '<tr><td colspan="7"><div class="cx-state-box"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span class="cx-state-desc">Loading doctors...</span></div></td></tr>';
+  paginationSummary.textContent = "Loading...";
   pagination.innerHTML = "";
+
   fetch(`/api/doctors/?${params}`, { signal: request.signal })
     .then(res => {
       if (!res.ok) throw new Error("Could not load doctors.");
@@ -448,16 +418,25 @@ function fetchDoctors() {
       if (request !== activeRequest) return;
       tableBody.innerHTML = renderRows(data.results);
       tableBody.setAttribute("aria-busy", "false");
-      renderPagination(data.page, data.pages, data.has_next, data.has_prev);
-      const firstResult = data.total === 0 ? 0 : ((data.page - 1) * data.limit) + 1;
-      const lastResult = data.total === 0 ? 0 : Math.min(data.page * data.limit, data.total);
-      paginationSummary.textContent = `Showing ${firstResult}-${lastResult} of ${data.total}`;
+      window.CurexaAdmin.renderPagination({
+        listEl: pagination,
+        summaryEl: paginationSummary,
+        page: data.page,
+        total: data.total,
+        limit: data.limit,
+        totalPages: data.pages,
+        noun: "doctors",
+        hideSinglePage: true,
+        onPageChange: function (targetPage) {
+          state.page = targetPage;
+          fetchDoctors();
+        }
+      });
     })
     .catch(err => {
       if (err.name === "AbortError" || request !== activeRequest) return;
-      console.error("Failed to fetch doctors:", err);
       tableBody.setAttribute("aria-busy", "false");
-      tableBody.innerHTML = '<tr><td colspan="7"><div class="doctor-table-state doctor-load-error"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Could not load doctors.</span><button type="button" class="btn btn-sm btn-outline-primary" data-retry-doctors>Try again</button></div></td></tr>';
+      tableBody.innerHTML = '<tr><td colspan="7"><div class="cx-state-box is-error"><div class="cx-state-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div><p class="cx-state-title">Could not load doctors</p><button type="button" class="btn btn-sm btn-outline-primary mt-2" data-retry-doctors>Try again</button></div></td></tr>';
       paginationSummary.textContent = "";
     });
 }
@@ -469,15 +448,10 @@ function updateSearchControls() {
 function updateActiveFilters() {
   const activeFilters = document.getElementById("doctorActiveFilters");
   activeFilters.replaceChildren();
-
   const filters = [];
   if (state.search.trim()) filters.push(`Search: ${state.search.trim()}`);
   if (state.status) {
-    const statusLabels = {
-      active: "Active today",
-      on_leave: "On leave",
-      not_scheduled: "Not scheduled"
-    };
+    const statusLabels = { active: "Active today", on_leave: "On leave", not_scheduled: "Not scheduled" };
     filters.push(statusLabels[state.status]);
   }
   if (state.specialization) filters.push(state.specialization);
@@ -486,20 +460,20 @@ function updateActiveFilters() {
   if (!filters.length) return;
 
   const label = document.createElement("span");
-  label.className = "doctor-active-filters-label";
-  label.textContent = "Showing:";
+  label.className = "small fw-semibold text-muted";
+  label.textContent = "Active filters:";
   activeFilters.append(label);
 
   filters.forEach(filter => {
     const chip = document.createElement("span");
-    chip.className = "doctor-active-filter";
+    chip.className = "cx-filter-chip";
     chip.textContent = filter;
     activeFilters.append(chip);
   });
 
   const clearButton = document.createElement("button");
   clearButton.type = "button";
-  clearButton.className = "doctor-active-filters-clear";
+  clearButton.className = "btn btn-sm btn-outline-secondary ms-auto";
   clearButton.textContent = "Clear all";
   clearButton.addEventListener("click", clearDoctorFilters);
   activeFilters.append(clearButton);
@@ -519,11 +493,9 @@ function clearDoctorFilters() {
   fetchDoctors();
 }
 
-// ─── Realtime search ─────────────────────────────────────────────────────────
-
 searchInput.addEventListener("input", e => {
   state.search = e.target.value;
-  state.page   = 1;
+  state.page = 1;
   updateSearchControls();
   updateActiveFilters();
   clearTimeout(searchTimer);
@@ -533,7 +505,7 @@ searchInput.addEventListener("input", e => {
 document.getElementById("searchButton").addEventListener("click", () => {
   clearTimeout(searchTimer);
   state.search = searchInput.value;
-  state.page   = 1;
+  state.page = 1;
   updateActiveFilters();
   fetchDoctors();
 });
@@ -547,8 +519,6 @@ clearSearchButton.addEventListener("click", () => {
   fetchDoctors();
   searchInput.focus();
 });
-
-// ─── Filter dropdown ─────────────────────────────────────────────────────────
 
 const availabilityMenu = document.querySelector(".doctor-availability-menu");
 const specialtyMenu = document.querySelector(".doctor-specialty-menu");
@@ -568,13 +538,11 @@ function updateFilterMenus() {
     option.classList.toggle("is-selected", isSelected);
     option.setAttribute("aria-pressed", String(isSelected));
   });
-
   specialtyMenu.querySelectorAll("[data-specialization-filter]").forEach(option => {
     const isSelected = option.dataset.specializationFilter === state.specialization;
     option.classList.toggle("is-selected", isSelected);
     option.setAttribute("aria-pressed", String(isSelected));
   });
-
   clearAvailabilityButton.disabled = !state.status;
   clearSpecializationButton.disabled = !state.specialization;
   availabilityFilterCount.textContent = state.status ? "1" : "0";
@@ -602,7 +570,7 @@ updateActiveFilters();
 availabilityOptions.forEach(item => {
   item.addEventListener("click", () => {
     state.status = item.dataset.availabilityFilter;
-    state.page           = 1;
+    state.page = 1;
     updateFilterMenus();
     updateActiveFilters();
     fetchDoctors();
@@ -619,11 +587,7 @@ specialtyMenu.querySelectorAll("[data-specialization-filter]").forEach(item => {
   });
 });
 
-// ─── Specialization search inside dropdown ───────────────────────────────────
-
-specializationSearch.addEventListener("input", e => {
-  filterSpecializations(e.target.value);
-});
+specializationSearch.addEventListener("input", e => filterSpecializations(e.target.value));
 
 clearAvailabilityButton.addEventListener("click", () => {
   state.status = "";
@@ -648,16 +612,6 @@ specialtyMenu.parentElement.addEventListener("hidden.bs.dropdown", () => {
   filterSpecializations("");
 });
 
-// ─── Pagination click ────────────────────────────────────────────────────────
-
-pagination.addEventListener("click", e => {
-  const link = e.target.closest("[data-page]");
-  if (!link || link.disabled) return;
-  e.preventDefault();
-  state.page = parseInt(link.dataset.page);
-  fetchDoctors();
-});
-
 pageLimitSelect.addEventListener("change", e => {
   const selectedLimit = parseInt(e.target.value, 10);
   if (!allowedPageLimits.includes(selectedLimit)) return;
@@ -667,10 +621,8 @@ pageLimitSelect.addEventListener("change", e => {
   fetchDoctors();
 });
 
-// ─── Delete modal ────────────────────────────────────────────────────────────
-
 let doctorToDelete = null;
-const deleteModal  = new bootstrap.Modal(document.getElementById("deleteDoctorModal"));
+const deleteModal = new bootstrap.Modal(document.getElementById("deleteDoctorModal"));
 
 document.addEventListener("click", function (e) {
   const btn = e.target.closest(".delete-btn");
@@ -697,6 +649,7 @@ document.getElementById("confirmDeleteBtn").addEventListener("click", function (
     if (!res.ok || !data.success) throw new Error(data.message || "Failed to delete doctor.");
     deleteModal.hide();
     doctorToDelete = null;
+    window.CurexaAdmin.toast("Doctor profile removed.", "success");
     fetchDoctors();
   })
   .catch(error => {
@@ -705,19 +658,16 @@ document.getElementById("confirmDeleteBtn").addEventListener("click", function (
   })
   .finally(() => {
     confirmButton.disabled = false;
-    confirmButton.innerHTML = '<i class="fas fa-trash-alt" aria-hidden="true"></i> Delete doctor';
+    confirmButton.innerHTML = '<i class="fas fa-trash-alt" aria-hidden="true"></i> Delete Doctor';
   });
 });
 
-tableBody.addEventListener("click", function(event) {
+tableBody.addEventListener("click", function (event) {
   if (event.target.closest("[data-retry-doctors]")) fetchDoctors();
   if (event.target.closest("[data-clear-doctor-filters]")) clearDoctorFilters();
 });
 
-// ─── Initial load ────────────────────────────────────────────────────────────
-
 window.adminRefreshData = fetchDoctors;
 document.addEventListener("DOMContentLoaded", fetchDoctors);
 </script>
-</div>
 {% endblock %}

@@ -3,103 +3,129 @@
 
 {% block title %}Specializations - Curexa Admin{% endblock %}
 
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/department_management.css' %}">
+{% block page_header %}
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'doctor-list' %}">Medical Staff</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Specializations</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-stethoscope"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Medical Staff</span>
+      <h1 class="cx-page-title">Specialization Management</h1>
+      <p class="cx-page-subtitle">Manage doctor specialties and assign them to clinical departments.</p>
+    </div>
+  </div>
+  <div class="cx-page-actions">
+    <a class="btn btn-primary" href="{% url 'specialization_add' %}">
+      <i class="fas fa-plus" aria-hidden="true"></i> Add Specialization
+    </a>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
-<div class="department-page">
-    <section class="department-page-heading">
-        <div>
-            <span class="department-eyebrow">MEDICAL STAFF</span>
-            <h1><i class="fas fa-stethoscope me-2" aria-hidden="true"></i>Specialization Management</h1>
-            <p>Manage doctor specialties and assign them to departments.</p>
-        </div>
-        <a class="btn btn-success" href="{% url 'specialization_add' %}">
-            <i class="fas fa-plus me-1" aria-hidden="true"></i> Add Specialization
-        </a>
-    </section>
+<section class="cx-stat-grid cx-stat-grid-2" aria-label="Specialization summary">
+  {% include "admin/components/_stat_card.html" with label="Active Specializations" value=total_specializations icon="fas fa-stethoscope" tone="info" %}
+  {% include "admin/components/_stat_card.html" with label="Assigned to Departments" value=assigned_specializations icon="fas fa-hospital-alt" tone="primary" %}
+</section>
 
-    <section class="row g-3 mb-4" aria-label="Specialization summary">
-        <div class="col-sm-6">
-            <div class="department-stat-card">
-                <span class="department-stat-icon text-info"><i class="fas fa-stethoscope"></i></span>
-                <div><strong>{{ total_specializations }}</strong><span>Active specializations</span></div>
-            </div>
-        </div>
-        <div class="col-sm-6">
-            <div class="department-stat-card">
-                <span class="department-stat-icon text-primary"><i class="fas fa-hospital-alt"></i></span>
-                <div><strong>{{ assigned_specializations }}</strong><span>Assigned to departments</span></div>
-            </div>
-        </div>
-    </section>
+<section class="cx-card">
+  <div class="cx-card-header">
+    <div>
+      <h2 class="cx-card-title"><i class="fas fa-list" aria-hidden="true"></i> Specializations</h2>
+      <p class="cx-card-subtitle">Add, edit, or deactivate doctor specialties.</p>
+    </div>
+    <span class="cx-badge cx-badge-neutral">{{ specializations.paginator.count }} results</span>
+  </div>
 
-    <section class="card department-table-card">
-        <div class="card-header">
-            <div><h2><i class="fas fa-list me-2"></i>Specializations</h2><p>Add, edit, or deactivate doctor specialties.</p></div>
-            <span class="department-result-count">{{ specializations.paginator.count }} results</span>
-        </div>
-        <div class="card-body">
-            <form method="get" class="department-filters" role="search">
-                <label class="visually-hidden" for="specialization-search">Search specializations</label>
-                <div class="department-search"><i class="fas fa-search"></i><input id="specialization-search" name="q" type="search" class="form-control" value="{{ query }}" placeholder="Search name or description"></div>
-                <select name="department" class="form-select" aria-label="Filter by department">
-                    <option value="">All departments</option>
-                    {% for department in departments %}
-                        <option value="{{ department.id }}" {% if department_id == department.id|stringformat:"s" %}selected{% endif %}>{{ department.name }}</option>
-                    {% endfor %}
-                </select>
-                <button class="btn btn-primary" type="submit"><i class="fas fa-search me-1"></i> Search</button>
-                {% if query or department_id %}<a class="btn btn-outline-secondary" href="{% url 'specialization_list' %}">Reset</a>{% endif %}
-            </form>
+  <form method="get" class="cx-toolbar" role="search">
+    <div class="cx-toolbar-filters">
+      <div class="cx-search-box">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="specialization-search">Search specializations</label>
+        <input id="specialization-search" name="q" type="search" class="form-control" value="{{ query }}" placeholder="Search name or description" />
+      </div>
+      <select name="department" class="form-select" style="width:auto;min-width:190px;" aria-label="Filter by department">
+        <option value="">All departments</option>
+        {% for department in departments %}
+          <option value="{{ department.id }}" {% if department_id == department.id|stringformat:"s" %}selected{% endif %}>{{ department.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary" type="submit">
+        <i class="fas fa-search" aria-hidden="true"></i> Search
+      </button>
+      {% if query or department_id %}
+        <a class="btn btn-outline-secondary" href="{% url 'specialization_list' %}">Reset</a>
+      {% endif %}
+    </div>
+  </form>
 
-            <div class="table-responsive">
-                <table class="table align-middle department-table">
-                    <thead><tr><th>Specialization</th><th>Department</th><th>Description</th><th>Doctors</th><th class="text-end">Actions</th></tr></thead>
-                    <tbody>
-                    {% for specialization in specializations %}
-                        <tr>
-                            <td><div class="department-name">{{ specialization.name }}</div></td>
-                            <td>{% if specialization.department %}{{ specialization.department.name }}{% else %}<span class="text-muted">Not assigned</span>{% endif %}</td>
-                            <td><div class="department-description">{{ specialization.description|default:"No description provided."|truncatechars:100 }}</div></td>
-                            <td>{{ specialization.doctor_count }}</td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-sm btn-outline-primary" href="{% url 'specialization_edit' specialization.pk %}" title="Edit specialization"><i class="fas fa-edit"></i></a>
-                                <form method="post" action="{% url 'specialization_delete' specialization.pk %}" class="d-inline specialization-delete-form">
-                                    {% csrf_token %}
-                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete specialization"><i class="fas fa-trash-alt"></i></button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr><td colspan="5"><div class="department-empty-state"><i class="fas fa-stethoscope"></i><h3>No specializations found</h3><p>Create a specialization or adjust the filters.</p><a class="btn btn-primary" href="{% url 'specialization_add' %}">Add Specialization</a></div></td></tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+  <div class="cx-table-wrap">
+    <table class="cx-table">
+      <thead>
+        <tr>
+          <th>Specialization</th>
+          <th>Department</th>
+          <th>Description</th>
+          <th>Doctors</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for specialization in specializations %}
+          <tr>
+            <td><strong style="color: var(--cx-text);">{{ specialization.name }}</strong></td>
+            <td>{% if specialization.department %}{{ specialization.department.name }}{% else %}<span class="text-muted">Not assigned</span>{% endif %}</td>
+            <td><div class="small text-muted">{{ specialization.description|default:"No description provided."|truncatechars:100 }}</div></td>
+            <td><span class="cx-badge cx-badge-primary">{{ specialization.doctor_count }}</span></td>
+            <td class="text-end text-nowrap">
+              <div class="cx-row-actions">
+                <a class="cx-btn-icon cx-btn-icon-warning" href="{% url 'specialization_edit' specialization.pk %}" title="Edit specialization"><i class="fas fa-edit"></i></a>
+                <form method="post" action="{% url 'specialization_delete' specialization.pk %}" class="d-inline specialization-delete-form">
+                  {% csrf_token %}
+                  <button class="cx-btn-icon cx-btn-icon-danger" type="submit" title="Delete specialization"><i class="fas fa-trash-alt"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5">
+              {% include "admin/components/_empty_state.html" with icon="fas fa-stethoscope" title="No specializations found" description="Create a specialization or adjust your search filters." %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 
-            {% if specializations.has_other_pages %}
-                <nav aria-label="Specialization pages"><ul class="pagination justify-content-end mb-0">
-                    {% if specializations.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ query|urlencode }}&amp;department={{ department_id|urlencode }}&amp;page={{ specializations.previous_page_number }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
-                    <li class="page-item disabled"><span class="page-link">Page {{ specializations.number }} of {{ specializations.paginator.num_pages }}</span></li>
-                    {% if specializations.has_next %}<li class="page-item"><a class="page-link" href="?q={{ query|urlencode }}&amp;department={{ department_id|urlencode }}&amp;page={{ specializations.next_page_number }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
-                </ul></nav>
-            {% endif %}
-        </div>
-    </section>
-</div>
+  {% if specializations.has_other_pages %}
+    {% with q_prefix="q="|add:query|add:"&department="|add:department_id %}
+      {% include "admin/components/_pagination_server.html" with page_obj=specializations query_prefix=q_prefix aria_label="Specialization pages" %}
+    {% endwith %}
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
 <script>
-document.querySelectorAll(".specialization-delete-form").forEach(form => {
-    form.addEventListener("submit", event => {
-        event.preventDefault();
-        if (window.Swal) {
-            Swal.fire({title:"Delete specialization?",text:"This hides the specialization from active doctor choices.",icon:"warning",showCancelButton:true,confirmButtonText:"Delete",confirmButtonColor:"#dc2626"})
-                .then(result => { if (result.isConfirmed) form.submit(); });
-        } else if (confirm("Delete this specialization?")) {
-            form.submit();
-        }
+document.querySelectorAll(".specialization-delete-form").forEach(function (form) {
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    window.CurexaAdmin.confirm({
+      title: "Delete specialization?",
+      text: "This hides the specialization from active doctor choices.",
+      confirmText: "Delete",
+      tone: "danger"
+    }).then(function (ok) {
+      if (ok) form.submit();
     });
+  });
 });
 </script>
 {% endblock %}

@@ -3,48 +3,64 @@
 
 {% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Specialization - Curexa Admin{% endblock %}
 
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/department_management.css' %}">
+{% block page_header %}
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'specialization_list' %}">Specializations</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">{% if is_edit %}Edit{% else %}Add{% endif %} Specialization</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-stethoscope"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Medical Staff</span>
+      <h1 class="cx-page-title">{% if is_edit %}Edit{% else %}Add{% endif %} Specialization</h1>
+      <p class="cx-page-subtitle">{% if is_edit %}Update this doctor specialization.{% else %}Create a reusable doctor specialization.{% endif %}</p>
+    </div>
+  </div>
+  <div class="cx-page-actions">
+    <a class="btn btn-outline-secondary" href="{% url 'specialization_list' %}">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to list
+    </a>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
-<div class="department-page">
-    <section class="department-page-heading">
-        <div>
-            <span class="department-eyebrow">MEDICAL STAFF</span>
-            <h1><i class="fas fa-stethoscope me-2"></i>{% if is_edit %}Edit{% else %}Add{% endif %} Specialization</h1>
-            <p>{% if is_edit %}Update this doctor specialization.{% else %}Create a reusable doctor specialization.{% endif %}</p>
+<section class="cx-card">
+  <div class="cx-card-header">
+    <h2 class="cx-card-title"><i class="fas fa-stethoscope" aria-hidden="true"></i> Specialization Details</h2>
+  </div>
+  <div class="cx-card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <label class="form-label" for="{{ form.name.id_for_label }}">Name <span class="text-danger">*</span></label>
+          {{ form.name }}
+          {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
         </div>
-        <a class="btn btn-outline-secondary" href="{% url 'specialization_list' %}"><i class="fas fa-arrow-left me-1"></i> Back to list</a>
-    </section>
-
-    <section class="card department-table-card department-form-card">
-        <div class="card-body">
-            <form method="post" novalidate>
-                {% csrf_token %}
-                <div class="row g-3">
-                    <div class="col-lg-6">
-                        <label class="form-label" for="{{ form.name.id_for_label }}">Name <span class="text-danger">*</span></label>
-                        {{ form.name }}
-                        {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
-                    </div>
-                    <div class="col-lg-6">
-                        <label class="form-label" for="{{ form.department.id_for_label }}">Department</label>
-                        {{ form.department }}
-                        {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>{% endif %}
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
-                        {{ form.description }}
-                        {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
-                    </div>
-                </div>
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a class="btn btn-outline-secondary" href="{% url 'specialization_list' %}">Cancel</a>
-                    <button class="btn btn-success" type="submit"><i class="fas fa-save me-1"></i>{% if is_edit %}Save Changes{% else %}Create Specialization{% endif %}</button>
-                </div>
-            </form>
+        <div class="col-lg-6">
+          <label class="form-label" for="{{ form.department.id_for_label }}">Department</label>
+          {{ form.department }}
+          {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>{% endif %}
         </div>
-    </section>
-</div>
+        <div class="col-12">
+          <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+          {{ form.description }}
+          {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a class="btn btn-outline-secondary" href="{% url 'specialization_list' %}">Cancel</a>
+        <button class="btn btn-primary" type="submit">
+          <i class="fas fa-save" aria-hidden="true"></i>
+          {% if is_edit %}Save Changes{% else %}Create Specialization{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
 {% endblock %}

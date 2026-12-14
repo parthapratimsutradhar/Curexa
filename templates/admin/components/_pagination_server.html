@@ -1,0 +1,33 @@
+{% if page_obj.paginator.count %}
+<div class="cx-pagination-bar">
+  <div class="cx-pagination-limit">
+    <span>{{ page_obj.paginator.per_page }} per page</span>
+  </div>
+  <nav aria-label="{{ aria_label|default:'Pagination' }}">
+    <ul class="cx-pagination-list">
+      {% if page_obj.has_previous %}
+        <li><a class="cx-page-btn" href="?{% if query_prefix %}{{ query_prefix }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Prev</a></li>
+      {% else %}
+        <li><span class="cx-page-btn is-disabled">Prev</span></li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li><span class="cx-page-btn is-active" aria-current="page">{{ num }}</span></li>
+        {% elif num == 1 or num == page_obj.paginator.num_pages or num >= page_obj.number|add:"-1" and num <= page_obj.number|add:"1" %}
+          <li><a class="cx-page-btn" href="?{% if query_prefix %}{{ query_prefix }}&amp;{% endif %}page={{ num }}">{{ num }}</a></li>
+        {% elif num == 2 or num == page_obj.paginator.num_pages|add:"-1" %}
+          <li class="cx-page-ellipsis" aria-hidden="true">...</li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li><a class="cx-page-btn" href="?{% if query_prefix %}{{ query_prefix }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a></li>
+      {% else %}
+        <li><span class="cx-page-btn is-disabled">Next</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+  <span class="cx-pagination-summary">
+    Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+  </span>
+</div>
+{% endif %}

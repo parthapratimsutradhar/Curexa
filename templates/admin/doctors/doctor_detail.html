@@ -1,557 +1,352 @@
-{% extends 'admin/base.html' %} {% load static %} 
-{% block title %} Doctor Details | Curexa Admin{% endblock %} 
+{% extends 'admin/base.html' %}
+{% load static %}
 
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/doctor_details.css' %}" />
-{% endblock %}
+{% block title %}Doctor Details | Curexa Admin{% endblock %}
 
 {% block page_header %}
-<!-- Breadcrumb above title -->
-<div class="breadcrumb-above-title">
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item">
-        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-      </li>
-      <li class="breadcrumb-item" aria-current="page">
-        <a href="{% url 'doctor-list' %}">Doctors</a></li>
-      <li class="breadcrumb-item active" aria-current="page">Dr. {{doctor.doctor_name}}</li>
-    </ol>
-  </nav>
-</div>
-
-<!-- Page Title Section -->
-<div class="page-title-section doctor-detail-hero">
-    <div class="row align-items-center">
-        <div class="col-md-8">
-            <h2><i class="fas fa-user-md me-2"></i>Doctor Profile</h2>
-            <p class="mb-0">View and manage doctor information</p>
-        </div>
-        <div class="col-md-4 text-end">
-            <div class="action-buttons justify-content-end">
-                <a class="btn btn-med-outline" href="{% url 'doctor_edit' doctor.id %}">
-                    <i class="fas fa-edit me-1"></i> Edit
-                </a>
-                <a class="btn btn-med-outline" href="{% url 'doctor_schedules' doctor.id %}">
-                    <i class="fas fa-calendar me-1"></i> Schedule
-                </a>
-                <button class="btn btn-med-outline" onclick="goBack()">
-                    <i class="fas fa-arrow-left me-1"></i> Back
-                </button>
-            </div>
-        </div>
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'doctor-list' %}">Doctors</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Dr. {{ doctor.doctor_name }}</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-user-md"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Medical Staff</span>
+      <h1 class="cx-page-title">Dr. {{ doctor.doctor_name }}</h1>
+      <p class="cx-page-subtitle">{{ doctor.specialization|default:"General Practice" }} &middot; {{ doctor.department|default:"No department assigned" }}</p>
     </div>
-</div>
+  </div>
+  <div class="cx-page-actions">
+    <a class="btn btn-outline-secondary" href="{% url 'doctor-list' %}">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i> Back
+    </a>
+    <a class="btn btn-outline-primary" href="{% url 'doctor_schedules' doctor.id %}">
+      <i class="fas fa-calendar" aria-hidden="true"></i> Schedule
+    </a>
+    <a class="btn btn-primary" href="{% url 'doctor_edit' doctor.id %}">
+      <i class="fas fa-edit" aria-hidden="true"></i> Edit Profile
+    </a>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
-        <div class="doctor-detail-page">
-        <div class="row mt-4 doctor-detail-layout">
-            <!-- Left Column: Doctor Profile -->
-            <div class="col-lg-4 col-md-5 mb-4">
-                <div class="card medical-border doctor-profile-card h-100">
-                    <div class="card-body">
-                        <!-- Profile Image -->
-                        <div class="text-center mb-4">
-                        <div class="profile-img-container">
-                            <img 
-                                src="{{ doctor.profile_picture.0|default:'/static/images/doctor_profiles/default-doctor.jpg' }}" 
-                                alt="{{ doctor.doctor_name }}"
-                            >
-                        </div>
-
-                            <h3 class="mb-1">Dr. {{doctor.doctor_name}}</h3>
-                            <p class="text-muted mb-3">
-                                <i class="fas fa-briefcase-medical me-1"></i>
-                                {{doctor.specialization}}
-                            </p>
-                            
-                        <!-- Status Indicators -->
-                        <div class="d-flex justify-content-center gap-3 mb-4">
-                            {% if doctor.is_available_today %}
-                                <span class="badge doctor-profile-status doctor-profile-status--available">
-                                    <span class="status-indicator status-available"></span> Available Today
-                                </span>
-                            {% else %}
-                                <span class="badge doctor-profile-status doctor-profile-status--unavailable">
-                                    <span class="status-indicator status-leave"></span> Not Available Today
-                                </span>
-                            {% endif %}
-                        </div>
-                        </div>
-                        
-                        <!-- Quick Stats -->
-                        <div class="row g-3 mb-4">
-                            <div class="col-6">
-                                <div class="card stats-card h-100">
-                                    <div class="card-body">
-                                        <div class="stats-number">{{total_appointments}}</div>
-                                        <div class="stats-label">Total Appointments</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="card stats-card h-100">
-                                    <div class="card-body">
-                                        <div class="stats-number">{{total_completed_appointments}}</div>
-                                        <div class="stats-label">Completed</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Contact Information -->
-                        <h5 class="mb-3"><i class="fas fa-address-card me-2"></i> Contact Information</h5>
-                        <div class="contact-info-list">
-                            <div class="contact-info-item">
-                                <i class="fas fa-envelope"></i>
-                                <div class="ms-3">
-                                    <div class="detail-label">Email</div>
-                                    {% if doctor.email %}
-                                        <a href="mailto:{{ doctor.email }}" class="detail-value">{{ doctor.email }}</a>
-                                    {% else %}
-                                        <span class="detail-value">Not provided</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="contact-info-item">
-                                <i class="fas fa-phone"></i>
-                                <div class="ms-3">
-                                    <div class="detail-label">Phone</div>
-                                    <div class="detail-value">{{doctor.contact_number|default:"Not provided"}}</div>
-                                </div>
-                            </div>
-                            <div class="contact-info-item">
-                                <i class="fas fa-map-marker-alt"></i>
-                                <div class="ms-3">
-                                    <div class="detail-label">Clinic Address</div>
-                                    <div class="detail-value">{{doctor.clinic_address|default:"Not provided"}}</div>
-                                </div>
-                            </div>
-                            <div class="contact-info-item">
-                                <i class="fas fa-id-badge"></i>
-                                <div class="ms-3">
-                                    <div class="detail-label">Doctor ID</div>
-                                    <div class="detail-value">{{doctor.public_id|default:"Not assigned"}}</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Right Column: Details & Appointments -->
-            <div class="col-lg-8 col-md-7">
-                <!-- Professional Details Card -->
-                <div class="card medical-border doctor-professional-card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Professional Details</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-4">
-                                    <div class="detail-label">License Number</div>
-                                    <div class="detail-value">{{doctor.license_number|default:"Not provided"}}</div>
-                                </div>
-                                <div class="mb-4">
-                                    <div class="detail-label">Experience</div>
-                                    <div class="detail-value">{{doctor.experience_years|default:"0"}} years</div>
-                                </div>
-                                <div class="mb-4">
-                                    <div class="detail-label">Consultation Fee</div>
-                                    <div class="detail-value">₹ {{doctor.consultation_fee}} <small class="text-muted">per session</small></div>
-                                </div>
-                                <div class="mb-4">
-                                    <div class="detail-label">Department</div>
-                                    <div class="detail-value">{{doctor.department|default:"Not assigned"}}</div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-4">
-                                    <div class="detail-label">Date of Birth</div>
-                                    <div class="detail-value">
-                                        {{ doctor.dob|date:"d M, Y"|default:"Not provided" }}{% if doctor.age %} ({{ doctor.age }} years){% endif %}
-                                    </div>
-                                </div>
-                                <div class="mb-4">
-                                    <div class="detail-label">License Expiry</div>
-                                    <div class="detail-value{% if doctor.license_expiry %} license-expired{% endif %}">{{doctor.license_expiry|date:"d M, Y"|default:"Not provided"}}</div>
-                                </div>
-                                <div class="mb-4">
-                                    <div class="detail-label">Qualifications</div>
-                                    <div class="detail-value">{{quali|default:"Not provided"}}</div>
-                                </div>
-
-                            </div>
-                        </div>
-                        
-                        <!-- Bio Section -->
-                        <div class="bio-section mt-3">
-                            <div class="detail-label mb-2"><i class="fas fa-book-medical me-2"></i> Bio</div>
-                            <p class="mb-0">
-                                {{doctor.bio|default:"No biography has been added for this doctor."}}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Today's Appointments -->
-                <div class="card medical-border doctor-appointments-card mb-4">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-calendar-day me-2"></i> Today's Appointments</h5>
-                        <span class="badge bg-primary">{{today_appointments_count}} appointments</span>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
-                                    <tr>
-                                        <th width="15%">Time</th>
-                                        <th width="30%">Patient</th>
-                                        <th width="20%">Type</th>
-                                        <th width="20%">Status</th>
-                                        <th width="15%">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for appt in today_appointments %}
-                                    <tr>
-                                        <td><span class="time-badge">{{ appt.start_time|time:"h:i A" }}</span></td>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                {% if appt.patient_avatar %}
-                                                <img src="{{ appt.patient_avatar }}" class="patient-avatar me-2">
-                                                {% else %}
-                                                <div class="patient-avatar bg-secondary d-flex align-items-center justify-content-center me-2 text-white">
-                                                    <i class="fas fa-user"></i>
-                                                </div>
-                                                {% endif %}
-                                                <div>{{ appt.patient_name }}</div>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge {% if appt.appt_type == 'Emergency' %}bg-danger{% elif appt.appt_type == 'New Patient' %}bg-warning{% else %}bg-info{% endif %}">{{ appt.appt_type }}</span></td>
-                                        <td><span class="badge {% if appt.appt_status == 'Completed' %}bg-success{% elif appt.appt_status == 'In Progress' %}bg-primary{% else %}bg-warning{% endif %}">{{ appt.appt_status }}</span></td>
-                                        <td>
-                                            <button class="action-btn btn-view" title="View Details">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="5">
-                                            <div class="doctor-detail-empty-state">
-                                                <i class="fas fa-calendar-check" aria-hidden="true"></i>
-                                                <span>No appointments scheduled for today.</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="text-end mt-3">
-                            <a class="btn btn-med-outline btn-sm" href="{% url 'appointment_add' %}?doctor={{ doctor.id }}">
-                                <i class="fas fa-plus me-1"></i> Add Appointment
-                            </a>
-                            <a class="btn btn-med-primary btn-sm ms-2" href="{% url 'appointment_list' %}?doctor={{ doctor.id }}">
-                                <i class="fas fa-list me-1"></i> View All Today
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Upcoming Appointments -->
-                <div class="card medical-border doctor-upcoming-card">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i> Upcoming Appointments (Next 7 Days)</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="list-group">
-                            {% for appt in weekly_appointments %}
-                            <div class="list-group-item">
-                                <div class="d-flex w-100 justify-content-between align-items-center">
-                                    <div>
-                                        <!-- Patient Name -->
-                                        <h6 class="mb-1">{{ appt.patient_name }}</h6>
-
-                                        <!-- Appointment Date & Time + Type Badge -->
-                                        <small class="text-muted">
-                                            <i class="fas fa-calendar me-1"></i>
-                                            {{ appt.date|date:"l" }}, {{ appt.start_time|time:"h:i A" }}
-                                            <span class="badge 
-                                                {% if appt.appt_type == 'Emergency' %}bg-danger
-                                                {% elif appt.appt_type == 'New Patient' %}bg-warning
-                                                {% else %}bg-info{% endif %} ms-2">
-                                                {{ appt.appt_type }}
-                                            </span>
-                                        </small>
-                                    </div>
-
-                                    <!-- Action Button -->
-                                    <div>
-                                        <button class="action-btn btn-view" title="View Details">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            {% empty %}
-                            <div class="list-group-item text-center text-muted">
-                                No upcoming appointments this week.
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="row g-4 mb-4">
+  <!-- Left Column: Profile Summary -->
+  <div class="col-lg-4 col-md-5">
+    <section class="cx-card h-100">
+      <div class="cx-card-body">
+        <div class="text-center pb-4 mb-4" style="border-bottom: 1px solid var(--cx-border-subtle);">
+          <img
+            src="{{ doctor.profile_picture.0|default:'/static/images/doctor_profiles/default-doctor.jpg' }}"
+            alt="{{ doctor.doctor_name }}"
+            class="rounded-circle mb-3"
+            width="112"
+            height="112"
+            style="object-fit: cover; border: 3px solid var(--cx-border);"
+          />
+          <h2 class="h5 fw-bold mb-1" style="color: var(--cx-text);">Dr. {{ doctor.doctor_name }}</h2>
+          <p class="small mb-2" style="color: var(--cx-text-muted);">{{ doctor.specialization|default:"General" }}</p>
+          {% if doctor.is_available_today %}
+            <span class="cx-badge cx-badge-success cx-badge-dot">Available Today</span>
+          {% else %}
+            <span class="cx-badge cx-badge-warning cx-badge-dot">Not Available Today</span>
+          {% endif %}
         </div>
-        
-        <!-- Statistics Row -->
-        <div class="row mt-4 doctor-summary-grid">
-            <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border doctor-stat-tile">
-                    <div class="card-body text-center">
-                        <i class="fas fa-users fa-3x text-primary mb-3"></i>
-                        <h2 class="stats-number">{{unique_patients}}</h2>
-                        <p class="stats-label">Unique Patients</p>
-                    </div>
-                </div>
+
+        <div class="row g-2 mb-4">
+          <div class="col-6">
+            <div class="p-3 rounded-3 text-center" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="h4 fw-bold mb-0" style="color: var(--cx-text);">{{ total_appointments }}</div>
+              <div class="small text-muted">Total Visits</div>
             </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border doctor-stat-tile">
-                    <div class="card-body text-center">
-                        <i class="fas fa-calendar-check fa-3x text-success mb-3"></i>
-                        <h2 class="stats-number">{{total_appointments_month}}</h2>
-                        <p class="stats-label">This Month</p>
-                    </div>
-                </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 text-center" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="h4 fw-bold mb-0" style="color: var(--cx-success);">{{ total_completed_appointments }}</div>
+              <div class="small text-muted">Completed</div>
             </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border doctor-stat-tile">
-                    <div class="card-body text-center">
-                        <i class="fas fa-percentage fa-3x text-info mb-3"></i>
-                        <h2 class="stats-number">{{completion_rate}}%</h2>
-                        <p class="stats-label">Completion Rate</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="card medical-border doctor-stat-tile">
-                    <div class="card-body text-center">
-                        <i class="fas fa-money-bill-wave fa-3x text-warning mb-3"></i>
-                        <h2 class="stats-number">₹ {{doctor.consultation_fee}}</h2>
-                        <p class="stats-label">Consultation Fee</p>
-                    </div>
-                </div>
-            </div>
+          </div>
         </div>
-        
-        <!-- Action Buttons -->
-        <div class="row mt-4 doctor-management-actions">
-            <div class="col-12">
-                <div class="card medical-border">
-                    <div class="card-body">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center">
-                            <div class="action-buttons mb-3 mb-md-0">
-                                <button class="btn btn-med-outline" onclick="sendReminder()">
-                                    <i class="fas fa-bell me-2"></i> Send Reminder
-                                </button>
-                                <button class="btn btn-med-outline" onclick="generateReport()">
-                                    <i class="fas fa-chart-bar me-2"></i> Generate Report
-                                </button>
-                                <a class="btn btn-med-outline" href="{% url 'doctor_schedules' doctor.id %}">
-                                    <i class="fas fa-clock me-2"></i> View Schedule
-                                </a>
-                            </div>
-                            <div class="action-buttons">
-                                <button class="btn btn-med-outline" onclick="toggleAvailability()">
-                                    <i class="fas fa-toggle-on me-2"></i> Toggle Availability
-                                </button>
-                                <button class="btn btn-med-outline btn-delete" onclick="confirmDelete()">
-                                    <i class="fas fa-trash-alt me-2"></i> Delete Doctor
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+        <h3 class="cx-section-title mb-3"><i class="fas fa-address-card" aria-hidden="true"></i> Contact Information</h3>
+        <div class="d-flex flex-column gap-3 small">
+          <div>
+            <div class="text-muted">Email</div>
+            {% if doctor.email %}
+              <a href="mailto:{{ doctor.email }}" class="fw-semibold">{{ doctor.email }}</a>
+            {% else %}
+              <span class="text-muted">Not provided</span>
+            {% endif %}
+          </div>
+          <div>
+            <div class="text-muted">Phone</div>
+            <div class="fw-semibold" style="color: var(--cx-text);">{{ doctor.contact_number|default:"Not provided" }}</div>
+          </div>
+          <div>
+            <div class="text-muted">Clinic Address</div>
+            <div class="fw-semibold" style="color: var(--cx-text);">{{ doctor.clinic_address|default:"Not provided" }}</div>
+          </div>
+          <div>
+            <div class="text-muted">Doctor ID</div>
+            <code>{{ doctor.public_id|default:"Not assigned" }}</code>
+          </div>
         </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right Column: Professional Details & Appointments -->
+  <div class="col-lg-8 col-md-7 d-flex flex-column gap-4">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-info-circle" aria-hidden="true"></i> Professional Details</h2>
+      </div>
+      <div class="cx-card-body">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="small text-muted mb-1">License Number</div>
+              <div class="fw-semibold" style="color: var(--cx-text);">{{ doctor.license_number|default:"Not provided" }}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="small text-muted mb-1">License Expiry</div>
+              <div class="fw-semibold" style="color: var(--cx-text);">{{ doctor.license_expiry|date:"d M, Y"|default:"Not provided" }}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="small text-muted mb-1">Experience</div>
+              <div class="fw-semibold" style="color: var(--cx-text);">{{ doctor.experience_years|default:"0" }} years</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="small text-muted mb-1">Consultation Fee</div>
+              <div class="fw-semibold" style="color: var(--cx-text);">₹{{ doctor.consultation_fee }} <small class="text-muted fw-normal">/ session</small></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="small text-muted mb-1">Date of Birth</div>
+              <div class="fw-semibold" style="color: var(--cx-text);">{{ doctor.dob|date:"d M, Y"|default:"Not provided" }}{% if doctor.age %} ({{ doctor.age }} yrs){% endif %}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+              <div class="small text-muted mb-1">Qualifications</div>
+              <div class="fw-semibold" style="color: var(--cx-text);">{{ quali|default:"Not provided" }}</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="small fw-semibold mb-1" style="color: var(--cx-text-muted);">Biography</div>
+          <p class="mb-0 small" style="color: var(--cx-text-secondary);">{{ doctor.bio|default:"No biography has been added for this doctor." }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-calendar-day" aria-hidden="true"></i> Today's Appointments</h2>
+        <span class="cx-badge cx-badge-primary">{{ today_appointments_count }} appointments</span>
+      </div>
+      <div class="cx-table-wrap">
+        <table class="cx-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Patient</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in today_appointments %}
+              <tr>
+                <td><span class="cx-badge cx-badge-neutral">{{ appt.start_time|time:"h:i A" }}</span></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    {% if appt.patient_avatar %}
+                      <img src="{{ appt.patient_avatar }}" class="rounded-circle" width="30" height="30" alt="" style="object-fit: cover;" />
+                    {% else %}
+                      <span class="rounded-circle d-inline-grid place-items-center" style="width:30px;height:30px;background:var(--cx-primary-soft);color:var(--cx-primary);"><i class="fas fa-user small"></i></span>
+                    {% endif %}
+                    <span class="fw-semibold" style="color: var(--cx-text);">{{ appt.patient_name }}</span>
+                  </div>
+                </td>
+                <td><span class="cx-badge {% if appt.appt_type == 'Emergency' %}cx-badge-danger{% elif appt.appt_type == 'New Patient' %}cx-badge-warning{% else %}cx-badge-info{% endif %}">{{ appt.appt_type }}</span></td>
+                <td><span class="cx-badge {% if appt.appt_status == 'Completed' %}cx-badge-success{% elif appt.appt_status == 'In Progress' %}cx-badge-info{% else %}cx-badge-warning{% endif %} cx-badge-dot">{{ appt.appt_status }}</span></td>
+                <td class="text-end">
+                  <button type="button" class="cx-btn-icon cx-btn-icon-info btn-view" title="View Details"><i class="fas fa-eye"></i></button>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5">
+                  {% include "admin/components/_empty_state.html" with icon="fas fa-calendar-check" title="No appointments today" description="This doctor has no appointments scheduled for today." %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="cx-card-footer d-flex justify-content-end gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'appointment_add' %}?doctor={{ doctor.id }}">
+          <i class="fas fa-plus" aria-hidden="true"></i> Add Appointment
+        </a>
+        <a class="btn btn-sm btn-primary" href="{% url 'appointment_list' %}?doctor={{ doctor.id }}">
+          <i class="fas fa-list" aria-hidden="true"></i> View All Today
+        </a>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Upcoming Appointments (Next 7 Days)</h2>
+      </div>
+      <div class="cx-card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for appt in weekly_appointments %}
+            <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-4 py-3" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
+              <div>
+                <div class="fw-semibold">{{ appt.patient_name }}</div>
+                <small class="text-muted">
+                  <i class="fas fa-calendar me-1"></i>{{ appt.date|date:"l" }}, {{ appt.start_time|time:"h:i A" }}
+                  <span class="cx-badge {% if appt.appt_type == 'Emergency' %}cx-badge-danger{% elif appt.appt_type == 'New Patient' %}cx-badge-warning{% else %}cx-badge-info{% endif %} ms-2">{{ appt.appt_type }}</span>
+                </small>
+              </div>
+              <button type="button" class="cx-btn-icon cx-btn-icon-info btn-view" title="View Details"><i class="fas fa-eye"></i></button>
+            </div>
+          {% empty %}
+            {% include "admin/components/_empty_state.html" with icon="fas fa-calendar-alt" title="No upcoming appointments" description="No appointments scheduled for the next 7 days." %}
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Summary Stats Row -->
+<section class="cx-stat-grid mb-4" aria-label="Doctor performance">
+  {% include "admin/components/_stat_card.html" with label="Unique Patients" value=unique_patients icon="fas fa-users" tone="primary" %}
+  {% include "admin/components/_stat_card.html" with label="This Month" value=total_appointments_month icon="fas fa-calendar-check" tone="success" %}
+  {% include "admin/components/_stat_card.html" with label="Completion Rate" value=completion_rate|stringformat:"s"|add:"%" icon="fas fa-percentage" tone="info" %}
+  {% include "admin/components/_stat_card.html" with label="Consultation Fee" value="₹"|add:doctor.consultation_fee|stringformat:"s" icon="fas fa-money-bill-wave" tone="warning" %}
+</section>
+
+<!-- Quick Management Actions -->
+<section class="cx-card">
+  <div class="cx-card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-secondary" onclick="sendReminder()"><i class="fas fa-bell"></i> Send Reminder</button>
+      <button type="button" class="btn btn-outline-secondary" onclick="generateReport()"><i class="fas fa-chart-bar"></i> Generate Report</button>
+      <a class="btn btn-outline-secondary" href="{% url 'doctor_schedules' doctor.id %}"><i class="fas fa-clock"></i> View Schedule</a>
     </div>
-    
-    <!-- Delete Confirmation Modal -->
-    <div class="modal fade custom-modal" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i> Confirm Deletion</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p>Are you sure you want to delete <strong>Dr. {{doctor.doctor_name}}</strong>?</p>
-                    <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-circle me-2"></i>
-                        This action will:
-                        <ul class="mb-0 mt-2">
-                            <li>Remove the doctor from the system</li>
-                            <li>Cancel all future appointments</li>
-                            <li>Archive medical records</li>
-                            <li><strong>This action cannot be undone!</strong></li>
-                        </ul>
-                    </div>
-                    <div class="mb-3">
-                        <label for="confirmDeleteInput" class="form-label">Type "DELETE" to confirm:</label>
-                        <input type="text" class="form-control" id="confirmDeleteInput" placeholder="Type DELETE here">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger" id="confirmDeleteBtn" disabled>Delete Doctor</button>
-                </div>
-            </div>
-        </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-secondary" onclick="toggleAvailability()"><i class="fas fa-toggle-on"></i> Toggle Availability</button>
+      <button type="button" class="btn btn-danger" onclick="confirmDelete()"><i class="fas fa-trash-alt"></i> Delete Doctor</button>
     </div>
-    
-    <!-- Toast Container for Alerts -->
-    <div id="toastContainer" style="position: fixed; top: 20px; right: 20px; z-index: 9999;"></div>
-    
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function getCookie(name) {
-            const cookieString = document.cookie || '';
-            const cookies = cookieString.split(';').map(c => c.trim());
-            for (const cookie of cookies) {
-                if (cookie.startsWith(name + '=')) {
-                    return decodeURIComponent(cookie.substring(name.length + 1));
-                }
-            }
-            return null;
-        }
+  </div>
+</section>
 
-        // Initialize Bootstrap components
-        document.addEventListener('DOMContentLoaded', function() {
-            // Delete confirmation modal logic
-            const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
-            const confirmInput = document.getElementById('confirmDeleteInput');
-            const confirmBtn = document.getElementById('confirmDeleteBtn');
-            
-            window.confirmDelete = function() {
-                confirmInput.value = '';
-                confirmBtn.disabled = true;
-                deleteModal.show();
-            };
-            
-            confirmInput.addEventListener('input', function() {
-                confirmBtn.disabled = this.value !== 'DELETE';
-            });
-            
-            confirmBtn.addEventListener('click', async function() {
-                const csrfToken = getCookie('csrftoken');
-                const deleteUrl = "{% url 'doctor_delete' doctor.id %}";
-                const redirectUrl = "{% url 'doctor-list' %}";
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel"><i class="fas fa-exclamation-triangle" style="color: var(--cx-danger);"></i> Confirm Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Are you sure you want to delete <strong>Dr. {{ doctor.doctor_name }}</strong>?</p>
+        <div class="cx-alert is-warning mb-3">
+          <i class="fas fa-exclamation-circle mt-1" style="color: var(--cx-warning);"></i>
+          <div>
+            <strong>This action cannot be undone.</strong>
+            <ul class="mb-0 mt-1 ps-3 small">
+              <li>Removes the doctor from active listings</li>
+              <li>Cancels future appointments</li>
+              <li>Archives medical records</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <label for="confirmDeleteInput" class="form-label">Type <code>DELETE</code> to confirm:</label>
+          <input type="text" class="form-control" id="confirmDeleteInput" placeholder="Type DELETE here" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn" disabled>Delete Doctor</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
 
-                confirmBtn.disabled = true;
-                confirmBtn.setAttribute('data-original-text', confirmBtn.innerHTML);
-                confirmBtn.innerHTML = 'Deleting...';
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    const confirmInput = document.getElementById('confirmDeleteInput');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
 
-                try {
-                    const response = await fetch(deleteUrl, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRFToken': csrfToken || '',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
+    window.confirmDelete = function () {
+      confirmInput.value = '';
+      confirmBtn.disabled = true;
+      deleteModal.show();
+    };
 
-                    const data = await response.json().catch(() => null);
-                    if (!response.ok || !data || !data.success) {
-                        const message = (data && data.message) ? data.message : 'Failed to delete doctor.';
-                        showAlert(message, 'danger');
-                        return;
-                    }
+    confirmInput.addEventListener('input', function () {
+      confirmBtn.disabled = this.value !== 'DELETE';
+    });
 
-                    showAlert(data.message || 'Doctor deleted successfully!', 'success');
-                    deleteModal.hide();
-                    setTimeout(() => {
-                        window.location.href = redirectUrl;
-                    }, 800);
-                } catch (err) {
-                    showAlert('Network error while deleting doctor.', 'danger');
-                } finally {
-                    confirmBtn.innerHTML = confirmBtn.getAttribute('data-original-text') || 'Delete Doctor';
-                    confirmBtn.disabled = confirmInput.value !== 'DELETE';
-                }
-            });
+    confirmBtn.addEventListener('click', async function () {
+      const csrfToken = window.CurexaAdmin.getCsrfToken();
+      const deleteUrl = "{% url 'doctor_delete' doctor.id %}";
+      const redirectUrl = "{% url 'doctor-list' %}";
+
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Deleting...';
+
+      try {
+        const response = await fetch(deleteUrl, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' }
         });
-        
-        // Show alert/toast message
-        function showAlert(message, type) {
-            const toastContainer = document.getElementById('toastContainer');
-            const alertId = 'alert-' + Date.now();
-            
-            const alertHtml = `
-                <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show alert-toast" role="alert">
-                    <div class="d-flex align-items-center">
-                        <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
-                        <div>${message}</div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            `;
-            
-            toastContainer.insertAdjacentHTML('afterbegin', alertHtml);
-            
-            // Auto remove after 5 seconds
-            setTimeout(() => {
-                const alertElement = document.getElementById(alertId);
-                if (alertElement) {
-                    const bsAlert = new bootstrap.Alert(alertElement);
-                    bsAlert.close();
-                }
-            }, 5000);
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data || !data.success) {
+          window.CurexaAdmin.toast((data && data.message) || 'Failed to delete doctor.', 'error');
+          return;
         }
-        
-        // Button action functions
-        function editDoctor() {
-            window.location.href = "{% url 'doctor_edit' doctor.id %}";
-        }
-        
-        function viewSchedule() {
-            window.location.href = "{% url 'doctor_schedules' doctor.id %}";
-        }
-        
-        function goBack() {
-            window.history.back();
-        }
-        
-        function sendReminder() {
-            showAlert('Reminder sent to doctor successfully!', 'success');
-        }
-        
-        function generateReport() {
-            showAlert('Generating doctor report...', 'info');
-            // In real implementation: window.open('/reports/doctor/1/', '_blank');
-        }
-        
-        function toggleAvailability() {
-            showAlert('Doctor availability toggled successfully!', 'success');
-        }
-        
-        function viewAppointment(appointmentId) {
-            showAlert(`Viewing appointment ${appointmentId} details...`, 'info');
-        }
-        
-        // View appointment button handlers
-        document.addEventListener('click', function(e) {
-            if (e.target.closest('.action-btn.btn-view')) {
-                showAlert('Viewing appointment details...', 'info');
-            }
-        });
-    </script>
+        window.CurexaAdmin.toast(data.message || 'Doctor deleted successfully!', 'success');
+        deleteModal.hide();
+        setTimeout(() => { window.location.href = redirectUrl; }, 800);
+      } catch (err) {
+        window.CurexaAdmin.toast('Network error while deleting doctor.', 'error');
+      } finally {
+        confirmBtn.textContent = 'Delete Doctor';
+        confirmBtn.disabled = confirmInput.value !== 'DELETE';
+      }
+    });
+  });
 
+  function sendReminder() { window.CurexaAdmin.toast('Reminder sent to doctor successfully!', 'success'); }
+  function generateReport() { window.CurexaAdmin.toast('Generating doctor report...', 'info'); }
+  function toggleAvailability() { window.CurexaAdmin.toast('Doctor availability toggled successfully!', 'success'); }
 
-
-{%endblock%}
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('.btn-view')) {
+      window.CurexaAdmin.toast('Viewing appointment details...', 'info');
+    }
+  });
+</script>
+{% endblock %}

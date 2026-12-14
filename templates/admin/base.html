@@ -6,35 +6,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}Curexa Healthcare Admin{% endblock %}</title>
 
-    {% block extra_head %}
-    {% endblock %}
+    <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon" />
 
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-    <link
-      rel="icon"
-      href="{% static 'images/favicon.ico' %}"
-      type="image/x-icon"
-    />
+    <!-- Vendor CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.17.2/dist/sweetalert2.min.css" />
 
-    <!-- Bootstrap & Icons -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"
-    />
-    <link rel="stylesheet" href="{% static 'css/custom_select.css' %}?v=20261213-2" />
+    <!-- Curexa Admin Design System -->
+    <link rel="stylesheet" href="{% static 'css/admin/design-system.css' %}?v=20261214-1" />
+    <link rel="stylesheet" href="{% static 'css/admin/layout.css' %}?v=20261214-1" />
+    <link rel="stylesheet" href="{% static 'css/admin/components.css' %}?v=20261214-1" />
+    <link rel="stylesheet" href="{% static 'css/custom_select.css' %}?v=20261214-1" />
 
+    {% block extra_head %}{% endblock %}
+
+    <!-- Vendor JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.17.2/dist/sweetalert2.all.min.js"></script>
 
-    <!-- Toast Message Implementation-->
+    <!-- Django Messages -->
     <script>
       window.djangoMessages = [
         {% for message in messages %}
@@ -46,1015 +44,373 @@
       ];
     </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.17.2/dist/sweetalert2.all.min.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/sweetalert2@11.17.2/dist/sweetalert2.min.css"
-    />
-
-    <!-- Include external toast script -->
     <script src="{% static 'js/toast_message.js' %}"></script>
-    <script src="{% static 'js/custom_select.js' %}?v=20261213-2" defer></script>
-
-    <script>
-      document.addEventListener("DOMContentLoaded", function () {
-        // Theme toggle functionality
-        if (localStorage.getItem("theme") === "dark") {
-          document.body.classList.add("dark-theme");
-          document
-            .getElementById("themeIcon")
-            .classList.replace("bi-moon", "bi-sun");
-        }
-
-        const themeToggle = document.getElementById("themeToggle");
-        const themeIcon = document.getElementById("themeIcon");
-
-        if (themeToggle) {
-          themeToggle.addEventListener("click", function () {
-            document.body.classList.toggle("dark-theme");
-
-            if (document.body.classList.contains("dark-theme")) {
-              themeIcon.classList.replace("bi-moon", "bi-sun");
-              localStorage.setItem("theme", "dark");
-            } else {
-              themeIcon.classList.replace("bi-sun", "bi-moon");
-              localStorage.setItem("theme", "light");
-            }
-          });
-        }
-
-        // Auto-update time in navbar
-        updateDateTime();
-        setInterval(updateDateTime, 60000);
-      });
-
-      function updateDateTime() {
-        const now = new Date();
-        const dateTimeElement = document.getElementById("currentDateTime");
-        if (dateTimeElement) {
-          const options = {
-            weekday: "short",
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          };
-          dateTimeElement.textContent = now.toLocaleDateString(
-            "en-US",
-            options
-          );
-        }
-      }
-    </script>
-
-    <style>
-      :root {
-        --medical-blue: #1a5f7a;
-        --medical-teal: #2d8c8c;
-        --medical-green: #57cc99;
-        --medical-light-blue: #c7f9cc;
-        --medical-dark: #0a1931;
-        --medical-light: #f8f9fa;
-        --medical-alert: #ff6b6b;
-        --medical-warning: #ffd93d;
-        --medical-purple: #6a67ce;
-        --medical-gray: #6c757d;
-      }
-
-      body {
-        background: linear-gradient(135deg, #f0f8ff 0%, #e6f7ff 100%);
-        color: #333;
-        font-family: "Segoe UI", "Roboto", "Open Sans", sans-serif;
-        min-height: 100vh;
-        padding-top: 30px;
-      }
-
-      .dark-theme {
-        background-color: #343a40 !important;
-        color: #f8f9fa !important;
-      }
-      .dark-theme a {
-        color: #f8f9fa !important;
-      }
-      .dark-theme .navbar {
-        background-color: #212529 !important;
-      }
-      .dark-theme #sidebar {
-        background-color: #212529;
-        color: #f8f9fa;
-      }
-      .dark-theme .list-group-item {
-        background-color: #343a40;
-        border-color: #495057;
-        color: #f8f9fa;
-      }
-      .dark-theme .list-group-item:hover,
-      .dark-theme .list-group-item.active {
-        background-color: #495057;
-        color: #fff;
-      }
-      .dark-theme .submenu {
-        background-color: #343a40;
-        color: #f8f9fa;
-      }
-      .dark-theme .submenu-header {
-        color: #f8f9fa;
-      }
-      .dark-theme .center-bodycontent {
-        background-color: #343a40;
-        color: #f8f9fa;
-      }
-
-      .navbar {
-        z-index: 1030;
-        background: linear-gradient(
-          135deg,
-          var(--medical-blue),
-          var(--medical-teal)
-        ) !important;
-        border-bottom: 3px solid var(--medical-green);
-        box-shadow: 0 2px 15px rgba(26, 95, 122, 0.2);
-      }
-
-      .navbar-brand {
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        font-size: 1.2rem;
-      }
-
-      /* Page Title Section with Dot Pattern */
-      .page-title-section {
-        background: linear-gradient(
-          135deg,
-          var(--medical-blue),
-          var(--medical-teal)
-        );
-        padding: 25px 30px;
-        margin: -20px -20px 30px -20px;
-        border-radius: 0 0 15px 15px;
-        box-shadow: 0 4px 20px rgba(26, 95, 122, 0.15);
-        position: relative;
-        overflow: hidden;
-      }
-
-      .page-title-section::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
-      }
-
-      .page-title {
-        font-size: 1.8rem;
-        font-weight: 700;
-        color: white;
-        margin: 0;
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-      }
-
-      .page-title i {
-        margin-right: 10px;
-        background: rgba(255, 255, 255, 0.2);
-        padding: 8px;
-        border-radius: 8px;
-      }
-
-      .page-subtitle {
-        color: rgba(255, 255, 255, 0.9);
-        font-size: 1rem;
-        margin-top: 5px;
-        position: relative;
-        z-index: 1;
-      }
-      /* Add this to your base.html CSS, after the existing .page-title-section styles */
-
-      /* Breadcrumb above title section */
-      .breadcrumb-above-title {
-        margin: -20px -20px 15px -20px;
-        padding: 15px 30px;
-        background: rgba(26, 95, 122, 0.9);
-        border-radius: 15px 15px 0 0;
-        position: relative;
-        z-index: 5;
-      }
-
-      .breadcrumb-above-title .breadcrumb {
-        margin-bottom: 0;
-        padding: 0;
-        background: transparent;
-      }
-
-      .breadcrumb-above-title .breadcrumb-item a {
-        color: rgba(255, 255, 255, 0.9) !important;
-        text-decoration: none;
-      }
-
-      .breadcrumb-above-title .breadcrumb-item.active {
-        color: white !important;
-        font-weight: 500;
-      }
-
-      .breadcrumb-above-title .breadcrumb-item + .breadcrumb-item::before {
-        color: rgba(255, 255, 255, 0.5);
-      }
-
-      /* Adjust page-title-section to sit below breadcrumb */
-      .page-title-section {
-        margin-top: -15px; /* Pull up to connect with breadcrumb */
-        border-radius: 0 0 15px 15px;
-      }
-
-      /* Responsive adjustments */
-      @media (max-width: 768px) {
-        .breadcrumb-above-title {
-          margin: -20px -15px 15px -15px;
-          padding: 15px 20px;
-          border-radius: 0;
-        }
-
-        .page-title-section {
-          margin-top: -15px;
-          border-radius: 0;
-        }
-      }
-
-      /* Sidebar Implementation like Quick-come */
-      #sidebar {
-        position: fixed;
-        top: 56px;
-        left: 0;
-        height: calc(100vh - 56px);
-        background-color: #fff;
-        border-right: 1px solid #ddd;
-        transition: width 0.3s ease;
-        overflow: visible;
-        width: 60px;
-        z-index: 1020;
-        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
-      }
-
-      #sidebar.expanded {
-        width: 250px;
-      }
-
-      /* Profile Section */
-      .profile-section {
-        padding: 1rem;
-        border-bottom: 1px solid #ddd;
-        background-color: #f8f9fa;
-        display: flex;
-        align-items: center;
-      }
-
-      .profile-section img {
-        width: 40px;
-        height: 40px;
-        object-fit: cover;
-        border-radius: 50%;
-      }
-
-      #sidebar .profile-text {
-        opacity: 0;
-        transition: opacity 0.3s ease;
-        margin-left: 10px;
-        white-space: nowrap;
-      }
-
-      #sidebar.expanded .profile-text {
-        opacity: 1;
-      }
-
-      /* Menu Items */
-      #sidebar .list-group-item {
-        border: none;
-        height: 50px;
-        padding: 0.75rem 1rem;
-        cursor: pointer;
-        position: relative;
-        transition: background-color 0.3s ease;
-        color: #333;
-      }
-
-      #sidebar .list-group-item:hover {
-        background-color: #e9ecef;
-      }
-
-      #sidebar .list-group-item.active {
-        background: linear-gradient(90deg, var(--medical-blue), transparent);
-        color: white;
-        border-left: 3px solid var(--medical-green);
-      }
-
-      .sidebar-icon {
-        display: inline-block;
-        width: 30px;
-        text-align: center;
-        font-size: 1.1rem;
-      }
-
-      .sidebar-text {
-        opacity: 0;
-        transition: opacity 0.3s ease;
-        margin-left: 10px;
-        white-space: nowrap;
-        font-size: 0.95rem;
-      }
-
-      #sidebar.expanded .sidebar-text {
-        opacity: 1;
-      }
-
-      /* Dropdown caret: hidden in collapsed mode, visible in expanded mode */
-      #sidebar:not(.expanded) .sidebar-caret {
-        display: none;
-      }
-
-      #sidebar.expanded .sidebar-caret {
-        display: inline-block;
-        margin-left: auto;
-        transition: transform 0.3s ease;
-      }
-
-      #sidebar.expanded .sidebar-dropdown.open .sidebar-caret {
-        transform: rotate(180deg);
-      }
-
-      /* Force parent items in expanded mode to use flex layout */
-      #sidebar.expanded .list-group-item.parent-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-
-      /* Sidebar Dropdown container */
-      .sidebar-dropdown {
-        position: relative;
-      }
-
-      /* Highlight effect for parent items in collapsed mode */
-      #sidebar:not(.expanded) .sidebar-dropdown:hover > .list-group-item {
-        background-color: #e0e0e0;
-        border-right: 4px solid var(--medical-blue);
-      }
-
-      /* Custom submenu styles */
-      .submenu {
-        display: none;
-      }
-
-      /* In collapsed mode: show submenu on hover attached to the parent container */
-      #sidebar:not(.expanded) .sidebar-dropdown:hover .submenu {
-        display: block !important;
-        position: absolute;
-        top: 0;
-        left: 60px;
-        width: 170px;
-        background-color: #fff;
-        border: 1px solid #ddd;
-        box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
-        z-index: 1100;
-        border-radius: 0 5px 5px 0;
-        overflow: hidden;
-      }
-
-      /* Expanded mode: animate submenu open/close */
-      #sidebar.expanded .sidebar-dropdown .submenu {
-        display: block;
-        position: static;
-        max-height: 0;
-        overflow: hidden;
-        opacity: 0;
-        transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
-        background: rgba(26, 95, 122, 0.05);
-        border-left: 2px solid var(--medical-teal);
-        margin-left: 10px;
-      }
-
-      #sidebar.expanded .sidebar-dropdown.open .submenu {
-        max-height: 300px;
-        opacity: 1;
-      }
-
-      /* Add header and divider for submenu pop-up in collapsed mode */
-      .submenu-header {
-        font-weight: bold;
-        padding: 0.75rem 1rem;
-        background: linear-gradient(
-          90deg,
-          var(--medical-blue),
-          var(--medical-teal)
-        );
-        color: white;
-        font-size: 0.9rem;
-      }
-
-      .submenu-divider {
-        margin: 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.2);
-      }
-
-      /* Hide submenu header and divider in expanded mode */
-      #sidebar.expanded .submenu .submenu-header,
-      #sidebar.expanded .submenu .submenu-divider {
-        display: none;
-      }
-
-      /* Style submenu links */
-      .submenu a {
-        display: flex;
-        align-items: center;
-        padding: 0.75rem 1rem;
-        color: #333;
-        text-decoration: none;
-        transition: all 0.3s ease;
-        border-left: 3px solid transparent;
-      }
-
-      .submenu a:hover {
-        background-color: #f1f1f1;
-        border-left: 3px solid var(--medical-green);
-        padding-left: 1.25rem;
-      }
-
-      .submenu a i {
-        margin-right: 10px;
-        width: 20px;
-        text-align: center;
-      }
-
-      /* Dashboard hover tooltip effect in collapsed mode */
-      #sidebar:not(.expanded) .dashboard:hover::after {
-        content: attr(data-title);
-        position: absolute;
-        left: 60px;
-        top: 50%;
-        transform: translateY(-50%);
-        background-color: #fff;
-        border: 1px solid #ddd;
-        padding: 0.55rem 0.75rem;
-        width: max-content;
-        max-width: 110px;
-        z-index: 1100;
-        white-space: nowrap;
-        font-size: 14px;
-        color: #333;
-        border-radius: 0 5px 5px 0;
-        box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
-      }
-
-      /* Main Content Area */
-      .center-bodycontent {
-        margin-top: 56px;
-        margin-left: 60px;
-        transition: margin-left 0.3s ease;
-        padding: 20px;
-        min-height: calc(100vh - 56px);
-        background: #f8fafc;
-      }
-
-      .center-bodycontent.expanded {
-        margin-left: 250px;
-      }
-
-      .list-group-item:first-child {
-        border-top-left-radius: 0 !important;
-        border-top-right-radius: 0 !important;
-      }
-
-      /* Medical badges and status indicators */
-      .notification-badge {
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        background: var(--medical-alert);
-        color: white;
-        border-radius: 50%;
-        min-width: 20px;
-        height: 20px;
-        font-size: 0.7rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-      }
-
-      .status-indicator {
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        margin-right: 8px;
-      }
-
-      .status-indicator.active {
-        background: var(--medical-green);
-      }
-
-      .status-indicator.pending {
-        background: var(--medical-warning);
-      }
-
-      .status-indicator.emergency {
-        background: var(--medical-alert);
-      }
-
-      /* Medical Form Elements */
-      .medical-form-control {
-        border: 2px solid #e9ecef;
-        border-radius: 8px;
-        padding: 10px 15px;
-        transition: all 0.3s;
-      }
-
-      .medical-form-control:focus {
-        border-color: var(--medical-teal);
-        box-shadow: 0 0 0 0.25rem rgba(26, 95, 122, 0.1);
-      }
-
-      .btn-medical-primary {
-        background: linear-gradient(
-          135deg,
-          var(--medical-blue),
-          var(--medical-teal)
-        );
-        color: white;
-        border: none;
-        border-radius: 8px;
-        font-weight: 600;
-        padding: 10px 25px;
-        transition: all 0.3s;
-      }
-
-      .btn-medical-primary:hover {
-        background: linear-gradient(
-          135deg,
-          var(--medical-teal),
-          var(--medical-blue)
-        );
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(26, 95, 122, 0.3);
-      }
-
-      /* Responsive adjustments */
-      @media (max-width: 768px) {
-        body {
-          padding-top: 66px;
-        }
-
-        #sidebar {
-          width: 0;
-          transform: translateX(-100%);
-        }
-
-        #sidebar.expanded {
-          width: 250px;
-          transform: translateX(0);
-        }
-
-        .center-bodycontent {
-          margin-left: 0;
-        }
-
-        .center-bodycontent.expanded {
-          margin-left: 0;
-        }
-
-        #sidebar:not(.expanded) .dashboard:hover::after {
-          display: none;
-        }
-
-        .page-title-section {
-          margin: -20px -15px 25px -15px;
-          border-radius: 0;
-          padding: 20px;
-        }
-      }
-    </style>
+    <script src="{% static 'js/custom_select.js' %}?v=20261214-1" defer></script>
+    <script src="{% static 'js/admin/components.js' %}?v=20261214-1" defer></script>
   </head>
-  <body>
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg fixed-top">
-      <div class="container-fluid">
-        <button class="btn btn-outline-light me-2" id="sidebarToggle">
-          <i class="fas fa-bars"></i>
+  <body class="cx-admin-body">
+    <!-- Topbar -->
+    <header class="cx-topbar">
+      <div class="cx-topbar-left">
+        <button
+          class="cx-icon-btn"
+          id="sidebarToggle"
+          type="button"
+          aria-label="Toggle navigation sidebar"
+          aria-expanded="false"
+          aria-controls="sidebar"
+        >
+          <i class="fas fa-bars" aria-hidden="true"></i>
         </button>
 
+        <a href="{% url 'admin_dashboard' %}" class="cx-topbar-brand">
+          <span class="cx-brand-mark" aria-hidden="true">
+            <i class="fas fa-heartbeat"></i>
+          </span>
+          <span>Curexa</span>
+          <span class="cx-brand-sub">Admin</span>
+        </a>
+
         {% block navbar_extra %}{% endblock %}
+      </div>
 
-        <span class="navbar-brand fw-bold text-white">
-          <i class="fas fa-heartbeat me-2"></i>Curexa Healthcare Admin
-          <small
-            class="d-none d-md-inline ms-2"
-            style="font-size: 0.8rem; opacity: 0.9"
-            >Comprehensive Healthcare Management</small
-          >
-        </span>
+      <div class="cx-topbar-right">
+        <div class="cx-topbar-clock d-none d-lg-inline-flex" aria-label="Current date and time">
+          <i class="far fa-clock" aria-hidden="true"></i>
+          <span id="currentDateTime"></span>
+        </div>
 
-        <div class="d-flex align-items-center ms-auto">
-          <!-- Current Date/Time -->
-          <div class="text-white me-3 d-none d-md-block">
-            <i class="fas fa-clock me-1"></i>
-            <span id="currentDateTime" style="font-size: 0.85rem"></span>
-          </div>
+        <button
+          class="cx-icon-btn"
+          id="adminRefreshButton"
+          type="button"
+          title="Refresh current data"
+          aria-label="Refresh current data"
+        >
+          <i class="fas fa-sync-alt" aria-hidden="true"></i>
+        </button>
 
+        <div class="dropdown">
           <button
-            class="btn btn-outline-light me-2"
-            id="adminRefreshButton"
+            class="cx-user-trigger dropdown-toggle"
             type="button"
-            title="Refresh current data"
-            aria-label="Refresh current data"
+            id="userDropdown"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
           >
-            <i class="fas fa-sync-alt"></i>
+            <img
+              src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
+              alt=""
+              class="cx-user-avatar"
+            />
+            <span class="d-none d-md-inline">{{ user.first_name|default:"Admin" }}</span>
           </button>
-
-          <!-- Notifications -->
-
-          <!-- User Profile & Theme Toggle -->
-          <div class="dropdown">
-            <button
-              class="btn btn-outline-light dropdown-toggle d-flex align-items-center"
-              type="button"
-              id="userDropdown"
-              data-bs-toggle="dropdown"
-              aria-expanded="false"
-            >
-              <i class="fas fa-user-md me-2"></i>
-              <span class="d-none d-md-inline">{{ user.first_name }}</span>
-            </button>
-            <ul
-              class="dropdown-menu dropdown-menu-end"
-              aria-labelledby="userDropdown"
-            >
-              <li class="dropdown-header">
-                <div class="d-flex align-items-center">
-                  <img
-                    src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
-                    alt="Profile"
-                    class="rounded-circle me-2"
-                    width="40"
-                    height="40"
-                  />
-                  <div>
-                    <strong>{{ user.first_name }}</strong>
-                    <div class="small text-muted">Healthcare Administrator</div>
-                  </div>
+          <ul class="dropdown-menu dropdown-menu-end cx-topbar-dropdown" aria-labelledby="userDropdown">
+            <li class="dropdown-header">
+              <div class="d-flex align-items-center gap-2">
+                <img
+                  src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
+                  alt=""
+                  class="cx-user-avatar"
+                  style="width: 36px; height: 36px;"
+                />
+                <div class="min-w-0">
+                  <div class="fw-semibold text-truncate">{{ user.get_full_name|default:user.first_name|default:"Administrator" }}</div>
+                  <div class="small text-muted text-truncate">{{ user.email }}</div>
                 </div>
-              </li>
-              <li><hr class="dropdown-divider" /></li>
-              <li>
-                <button id="themeToggle" class="dropdown-item">
-                  <i id="themeIcon" class="bi bi-moon me-2"></i>Toggle Theme
-                </button>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'admin_profile' %}"
-                  ><i class="fas fa-user-circle me-2"></i>My Profile</a
-                >
-              </li>            
-              <li><hr class="dropdown-divider" /></li>
-              <li>
-                <a
-                  class="dropdown-item text-danger"
-                  href="{% url 'admin_logout' %}"
-                  ><i class="fas fa-sign-out-alt me-2"></i>Logout</a
-                >
-              </li>
-            </ul>
-          </div>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+              <button id="themeToggle" type="button" class="dropdown-item">
+                <i id="themeIcon" class="bi bi-moon" aria-hidden="true"></i>
+                <span>Toggle Theme</span>
+              </button>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'admin_profile' %}">
+                <i class="fas fa-user-circle" aria-hidden="true"></i>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+              <a class="dropdown-item text-danger" href="{% url 'admin_logout' %}">
+                <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+                <span>Logout</span>
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
-    </nav>
+    </header>
+
+    <!-- Mobile Backdrop -->
+    <div class="cx-sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
     <!-- Sidebar -->
-    <div id="sidebar">
-      <!-- Profile -->
-      <div class="profile-section">
+    <aside id="sidebar" class="cx-sidebar" aria-label="Admin navigation">
+      <div class="cx-sidebar-profile">
         <img
           src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
           alt="Profile"
         />
-        <div class="profile-text">
-          <strong>{{ user.first_name }}</strong>
+        <div class="cx-sidebar-profile-meta">
+          <strong>{{ user.first_name|default:"Admin" }}</strong>
           <small>{{ user.email }}</small>
         </div>
       </div>
 
-      <!-- Menu -->
-      <div class="list-group">
-        <!-- Dashboard with hover tooltip -->
+      <nav class="cx-sidebar-nav">
+        <div class="cx-sidebar-section-label">Overview</div>
         <a
           href="{% url 'admin_dashboard' %}"
-          class="list-group-item dashboard"
+          class="cx-nav-link cx-nav-tooltip"
           data-title="Dashboard"
         >
-          <i class="fas fa-tachometer-alt sidebar-icon"></i>
-          <span class="sidebar-text">Medical Dashboard</span>
+          <i class="fas fa-tachometer-alt cx-nav-icon" aria-hidden="true"></i>
+          <span class="cx-nav-text">Medical Dashboard</span>
         </a>
 
-        <!-- Medical Staff with submenu -->
+        <div class="cx-sidebar-section-label">Clinical</div>
         <div class="sidebar-dropdown">
-          <a href="{% url 'doctor-list' %}" class="list-group-item parent-item">
-            <i class="fas fa-user-md sidebar-icon"></i>
-            <span class="sidebar-text">Medical Staff</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'doctor-list' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-user-md cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Medical Staff</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Medical Staff</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'doctor-list' %}"
-              ><i class="fas fa-list me-2"></i>All Doctors</a
-            >
-            <a href="{% url 'doctor_add' %}"
-              ><i class="fas fa-plus-circle me-2"></i>Add Doctor</a
-            >
-            <a href="{% url 'doctors_schedules' %}">
-              <i class="fas fa-calendar-check me-2"></i>Schedules</a
-            >
-            <a href="{% url 'department_list' %}">
-              <i class="fas fa-hospital-alt me-2"></i>Departments</a
-            >
-            <a href="{% url 'specialization_list' %}">
-              <i class="fas fa-stethoscope me-2"></i>Specializations</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Medical Staff</div>
+            <a href="{% url 'doctor-list' %}"><i class="fas fa-list"></i>All Doctors</a>
+            <a href="{% url 'doctor_add' %}"><i class="fas fa-plus-circle"></i>Add Doctor</a>
+            <a href="{% url 'doctors_schedules' %}"><i class="fas fa-calendar-check"></i>Schedules</a>
+            <a href="{% url 'department_list' %}"><i class="fas fa-hospital-alt"></i>Departments</a>
+            <a href="{% url 'specialization_list' %}"><i class="fas fa-stethoscope"></i>Specializations</a>
           </div>
         </div>
 
-        <!-- Pharmacy with submenu -->
         <div class="sidebar-dropdown">
-          <a
-            href="{% url 'medicine_list' %}"
-            class="list-group-item parent-item"
-          >
-            <i class="fas fa-pills sidebar-icon"></i>
-            <span class="sidebar-text">Pharmacy</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'patient_list' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-procedures cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Patients</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Pharmacy</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'medicine_list' %}"
-              ><i class="fas fa-capsules me-2"></i>Medicine List</a
-            >
-            <a href="{% url 'inventory_list' %}"
-              ><i class="fas fa-cube me-2"></i>Inventory</a
-            >
-            <a href="{% url 'category_list' %}"
-              ><i class="fas fa-tags me-2"></i>Categories</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Patients</div>
+            <a href="{% url 'patient_list' %}"><i class="fas fa-users"></i>All Patients</a>
+            <a href="{% url 'patient_add' %}"><i class="fas fa-user-plus"></i>Add Patient</a>
+            <a href="{% url 'appointment_history' %}"><i class="fas fa-file-medical"></i>Medical Records</a>
           </div>
         </div>
 
-        <!-- Patients with submenu -->
         <div class="sidebar-dropdown">
-          <a
-            href="{% url 'patient_list' %}"
-            class="list-group-item parent-item"
-          >
-            <i class="fas fa-procedures sidebar-icon"></i>
-            <span class="sidebar-text">Patients</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'appointment_list' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-calendar-alt cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Appointments</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Patients</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'patient_list' %}"
-              ><i class="fas fa-users me-2"></i>All Patients</a
-            >
-            <a href="{% url 'patient_add' %}"
-              ><i class="fas fa-user-plus me-2"></i>Add Patient</a
-            >
-            <a href="{% url 'appointment_history' %}"
-              ><i class="fas fa-file-medical me-2"></i>Medical Records</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Appointments</div>
+            <a href="{% url 'appointment_list' %}"><i class="fas fa-calendar-day"></i>Today's Appointments</a>
+            <a href="{% url 'appointment_add' %}"><i class="fas fa-plus-circle"></i>Book Appointment</a>
+            <a href="{% url 'appointment_history' %}"><i class="fas fa-history"></i>Appointment History</a>
           </div>
         </div>
 
-        <!-- Lab Tests -->
+        <div class="cx-sidebar-section-label">Pharmacy &amp; Lab</div>
         <div class="sidebar-dropdown">
-          <a href="{% url 'labtest_catalog' %}" class="list-group-item parent-item">
-            <i class="fas fa-flask sidebar-icon"></i>
-            <span class="sidebar-text">Lab Tests</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'medicine_list' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-pills cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Pharmacy</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Lab Tests</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'labtest_catalog' %}"
-              ><i class="fas fa-vial me-2"></i>Test Catalog</a
-            >
-            <a href="{% url 'labtest_categories' %}"
-              ><i class="fas fa-tags me-2"></i>Test Categories</a
-            >
-            <a href="{% url 'labtest_bookings' %}"
-              ><i class="fas fa-calendar-check me-2"></i>Bookings</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Pharmacy</div>
+            <a href="{% url 'medicine_list' %}"><i class="fas fa-capsules"></i>Medicine List</a>
+            <a href="{% url 'inventory_list' %}"><i class="fas fa-cube"></i>Inventory</a>
+            <a href="{% url 'category_list' %}"><i class="fas fa-tags"></i>Categories</a>
           </div>
         </div>
 
-        <!-- Appointments with submenu -->
         <div class="sidebar-dropdown">
-          <a
-            href="{% url 'appointment_list' %}"
-            class="list-group-item parent-item"
-          >
-            <i class="fas fa-calendar-alt sidebar-icon"></i>
-            <span class="sidebar-text">Appointments</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'labtest_catalog' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-flask cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Lab Tests</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Appointments</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'appointment_list' %}"
-              ><i class="fas fa-calendar-day me-2"></i>Today's Appointments</a
-            >
-            <a href="{% url 'appointment_add' %}"
-              ><i class="fas fa-plus-circle me-2"></i>Book Appointment</a
-            >
-            <a href="{% url 'appointment_history' %}"
-              ><i class="fas fa-history me-2"></i>Appointment History</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Lab Tests</div>
+            <a href="{% url 'labtest_catalog' %}"><i class="fas fa-vial"></i>Test Catalog</a>
+            <a href="{% url 'labtest_categories' %}"><i class="fas fa-tags"></i>Test Categories</a>
+            <a href="{% url 'labtest_bookings' %}"><i class="fas fa-calendar-check"></i>Bookings</a>
           </div>
         </div>
 
-        <!-- Finance with submenu -->
+        <div class="cx-sidebar-section-label">Operations</div>
         <div class="sidebar-dropdown">
-          <a
-            href="{% url 'finance_orders' %}"
-            class="list-group-item parent-item"
-          >
-            <i class="fas fa-wallet sidebar-icon"></i>
-            <span class="sidebar-text">Finance</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'finance_orders' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-wallet cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Finance</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Finance</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'finance_orders' %}"
-              ><i class="fas fa-shopping-cart me-2"></i>Orders</a
-            >
-            <a href="{% url 'finance_payments' %}"
-              ><i class="fas fa-credit-card me-2"></i>Payments</a
-            >
-            <a href="{% url 'finance_invoices' %}"
-              ><i class="fas fa-file-invoice-dollar me-2"></i>Invoices</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Finance</div>
+            <a href="{% url 'finance_orders' %}"><i class="fas fa-shopping-cart"></i>Orders</a>
+            <a href="{% url 'finance_payments' %}"><i class="fas fa-credit-card"></i>Payments</a>
+            <a href="{% url 'finance_invoices' %}"><i class="fas fa-file-invoice-dollar"></i>Invoices</a>
           </div>
         </div>
 
-        <!-- Reports with submenu -->
         <div class="sidebar-dropdown">
-          <a
-            href="{% url 'sales_reports' %}"
-            class="list-group-item parent-item"
-          >
-            <i class="fas fa-chart-line sidebar-icon"></i>
-            <span class="sidebar-text">Reports</span>
-            <i class="bi bi-chevron-down sidebar-caret"></i>
+          <a href="{% url 'sales_reports' %}" class="cx-nav-link parent-item">
+            <i class="fas fa-chart-line cx-nav-icon" aria-hidden="true"></i>
+            <span class="cx-nav-text">Reports</span>
+            <i class="bi bi-chevron-down cx-nav-caret" aria-hidden="true"></i>
           </a>
-          <div class="submenu">
-            <div class="submenu-header">Reports</div>
-            <hr class="submenu-divider" />
-            <a href="{% url 'sales_reports' %}"
-              ><i class="fas fa-file-invoice-dollar me-2"></i>Financial
-              Reports</a
-            >
-            <a href="{% url 'inventory_reports' %}"
-              ><i class="fas fa-pills me-2"></i>Pharmacy Reports</a
-            >
-            <a href="{% url 'appoinment_reports' %}"
-              ><i class="fas fa-user-md me-2"></i>Clinical Reports</a
-            >
+          <div class="cx-submenu">
+            <div class="cx-submenu-header">Reports</div>
+            <a href="{% url 'sales_reports' %}"><i class="fas fa-file-invoice-dollar"></i>Financial Reports</a>
+            <a href="{% url 'inventory_reports' %}"><i class="fas fa-pills"></i>Pharmacy Reports</a>
+            <a href="{% url 'appoinment_reports' %}"><i class="fas fa-user-md"></i>Clinical Reports</a>
           </div>
         </div>
 
-        <!-- Settings -->
-        <a href="#" class="list-group-item">
-          <i class="fas fa-cogs sidebar-icon"></i>
-          <span class="sidebar-text">System Settings</span>
+        <a href="{% url 'admin_profile' %}" class="cx-nav-link cx-nav-tooltip" data-title="Account Profile">
+          <i class="fas fa-user-shield cx-nav-icon" aria-hidden="true"></i>
+          <span class="cx-nav-text">Admin Profile</span>
         </a>
-      </div>
-    </div>
+      </nav>
+    </aside>
 
     <!-- Main Content -->
-    <div class="center-bodycontent" id="mainContent">
-      <main class="container-fluid">
-        {% block page_header %}
-        <!-- [page-specific page header goes here -->
-        {% endblock %} {% block content %}
-        <!-- Page-specific content goes here -->
-        {% endblock %}
+    <div class="cx-main-wrapper" id="mainContent">
+      <main class="cx-page-container cx-admin-main">
+        {% block page_header %}{% endblock %}
+        {% block content %}{% endblock %}
       </main>
     </div>
 
     <script>
-      // Toggle sidebar expanded/collapsed state
-      const sidebarToggle = document.getElementById("sidebarToggle");
-      const sidebar = document.getElementById("sidebar");
-      const mainContent = document.getElementById("mainContent");
-      const sidebarStateKey = "adminSidebarExpanded";
+      (function () {
+        const sidebarToggle = document.getElementById("sidebarToggle");
+        const sidebar = document.getElementById("sidebar");
+        const mainContent = document.getElementById("mainContent");
+        const backdrop = document.getElementById("sidebarBackdrop");
+        const sidebarStateKey = "adminSidebarExpanded";
 
-      const savedSidebarState = localStorage.getItem(sidebarStateKey);
-      if (
-        savedSidebarState === "true" &&
-        window.innerWidth >= 768
-      ) {
-        sidebar.classList.add("expanded");
-        mainContent.classList.add("expanded");
-        sidebarToggle.setAttribute("aria-expanded", "true");
-      } else {
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      }
+        function setSidebarExpanded(expanded) {
+          sidebar.classList.toggle("expanded", expanded);
+          mainContent.classList.toggle("expanded", expanded);
+          sidebarToggle.setAttribute("aria-expanded", String(expanded));
+          if (backdrop) {
+            backdrop.classList.toggle("show", expanded && window.innerWidth < 768);
+          }
+        }
 
-      sidebarToggle.addEventListener("click", function () {
-        sidebar.classList.toggle("expanded");
-        mainContent.classList.toggle("expanded");
-        const isExpanded = sidebar.classList.contains("expanded");
-        localStorage.setItem(sidebarStateKey, String(isExpanded));
-        sidebarToggle.setAttribute("aria-expanded", String(isExpanded));
-      });
+        const savedSidebarState = localStorage.getItem(sidebarStateKey);
+        if (savedSidebarState !== "false" && window.innerWidth >= 992) {
+          setSidebarExpanded(true);
+        } else if (savedSidebarState === "true" && window.innerWidth >= 768) {
+          setSidebarExpanded(true);
+        }
 
-      // In expanded mode, toggle submenu on click of parent item and close others
-      document
-        .querySelectorAll("#sidebar .sidebar-dropdown .parent-item")
-        .forEach((item) => {
-          item.addEventListener("click", function (e) {
+        sidebarToggle.addEventListener("click", function () {
+          const nextState = !sidebar.classList.contains("expanded");
+          setSidebarExpanded(nextState);
+          localStorage.setItem(sidebarStateKey, String(nextState));
+        });
+
+        if (backdrop) {
+          backdrop.addEventListener("click", function () {
+            setSidebarExpanded(false);
+            localStorage.setItem(sidebarStateKey, "false");
+          });
+        }
+
+        document.querySelectorAll("#sidebar .sidebar-dropdown .parent-item").forEach(function (item) {
+          item.addEventListener("click", function (event) {
             if (sidebar.classList.contains("expanded")) {
-              e.preventDefault();
+              event.preventDefault();
               const currentDropdown = this.closest(".sidebar-dropdown");
-              // Close any other open submenus
-              document
-                .querySelectorAll("#sidebar .sidebar-dropdown.open")
-                .forEach((dropdown) => {
-                  if (dropdown !== currentDropdown) {
-                    dropdown.classList.remove("open");
-                  }
-                });
+              document.querySelectorAll("#sidebar .sidebar-dropdown.open").forEach(function (dropdown) {
+                if (dropdown !== currentDropdown) dropdown.classList.remove("open");
+              });
               currentDropdown.classList.toggle("open");
             }
           });
         });
 
-      // Auto-close sidebar on mobile when clicking outside
-      document.addEventListener("click", function (event) {
-        if (window.innerWidth < 768 && sidebar.classList.contains("expanded")) {
-          if (
-            !sidebar.contains(event.target) &&
-            event.target !== sidebarToggle &&
-            !sidebarToggle.contains(event.target)
-          ) {
-            sidebar.classList.remove("expanded");
-            mainContent.classList.remove("expanded");
-            localStorage.setItem(sidebarStateKey, "false");
-            sidebarToggle.setAttribute("aria-expanded", "false");
-          }
-        }
-      });
-
-      // Highlight current page in sidebar
-      document.addEventListener("DOMContentLoaded", function () {
-        const currentPath = window.location.pathname;
-
-        // Remove active class from all menu items
-        document
-          .querySelectorAll("#sidebar .list-group-item")
-          .forEach((item) => {
-            item.classList.remove("active");
-          });
-
-        // Find and activate current page
-        document.querySelectorAll("#sidebar a[href]").forEach((link) => {
-          if (link.getAttribute("href") === currentPath) {
-            link.classList.add("active");
-
-            // Also activate parent dropdown if it exists
-            const parentDropdown = link.closest(".sidebar-dropdown");
-            if (parentDropdown) {
-              parentDropdown.classList.add("open");
-            }
+        window.addEventListener("resize", function () {
+          if (backdrop) {
+            backdrop.classList.toggle("show", sidebar.classList.contains("expanded") && window.innerWidth < 768);
           }
         });
-      });
 
-      document.getElementById("adminRefreshButton")?.addEventListener("click", async function () {
-        const icon = this.querySelector("i");
-        icon?.classList.add("fa-spin");
-        try {
-          if (typeof window.adminRefreshData === "function") {
-            await window.adminRefreshData();
-          } else {
-            window.location.reload();
+        document.addEventListener("DOMContentLoaded", function () {
+          // Theme initialization
+          const themeIcon = document.getElementById("themeIcon");
+          const themeToggle = document.getElementById("themeToggle");
+          if (localStorage.getItem("theme") === "dark") {
+            document.body.classList.add("dark-theme");
+            if (themeIcon) themeIcon.classList.replace("bi-moon", "bi-sun");
           }
-        } finally {
-          icon?.classList.remove("fa-spin");
-        }
-      });
+          if (themeToggle) {
+            themeToggle.addEventListener("click", function () {
+              document.body.classList.toggle("dark-theme");
+              const isDark = document.body.classList.contains("dark-theme");
+              if (themeIcon) {
+                themeIcon.classList.toggle("bi-sun", isDark);
+                themeIcon.classList.toggle("bi-moon", !isDark);
+              }
+              localStorage.setItem("theme", isDark ? "dark" : "light");
+              document.dispatchEvent(new CustomEvent("curexa:themechange", { detail: { dark: isDark } }));
+            });
+          }
+
+          // Clock
+          function updateDateTime() {
+            const el = document.getElementById("currentDateTime");
+            if (!el) return;
+            el.textContent = new Date().toLocaleDateString("en-US", {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            });
+          }
+          updateDateTime();
+          setInterval(updateDateTime, 60000);
+
+          // Highlight active route in sidebar
+          const currentPath = window.location.pathname;
+          document.querySelectorAll("#sidebar a[href]").forEach(function (link) {
+            const href = link.getAttribute("href");
+            if (href === currentPath) {
+              link.classList.add("active");
+              const parentDropdown = link.closest(".sidebar-dropdown");
+              if (parentDropdown) {
+                parentDropdown.classList.add("open");
+                parentDropdown.querySelector(".parent-item")?.classList.add("active");
+              }
+            }
+          });
+        });
+
+        document.getElementById("adminRefreshButton")?.addEventListener("click", async function () {
+          const icon = this.querySelector("i");
+          icon?.classList.add("fa-spin");
+          try {
+            if (typeof window.adminRefreshData === "function") {
+              await window.adminRefreshData();
+            } else {
+              window.location.reload();
+            }
+          } finally {
+            icon?.classList.remove("fa-spin");
+          }
+        });
+      })();
     </script>
     {% block extra_scripts %}{% endblock %}
   </body>

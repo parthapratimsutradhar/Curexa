@@ -2,600 +2,315 @@
 {% load static %}
 
 {% block title %}Add Patient - Curexa Admin{% endblock %}
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/patient_add.css' %}?v=20261212-1">
-{% endblock %}
 
 {% block page_header %}
-<div class="breadcrumb-above-title">
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item">
-        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-      </li>
-      <li class="breadcrumb-item active" aria-current="page">Add New Patient</li>
-    </ol>
-  </nav>
-</div>
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <a href="{% url 'patient_list' %}">Patients</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Add Patient</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-user-plus"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Patients</span>
+      <h1 class="cx-page-title">Add New Patient</h1>
+      <p class="cx-page-subtitle">Register a new patient profile with contact and medical history details.</p>
+    </div>
+  </div>
+  <div class="cx-page-actions">
+    <span class="cx-badge cx-badge-neutral"><span class="text-danger me-1">*</span> Required fields</span>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
-<div class="patient-add-page">
-<div class="row">
-    <div class="col-12">
-        <div class="page-title-section">
-            <h2><i class="fas fa-user-plus me-2"></i>Add New Patient</h2>
-        </div>
-    </div>
-</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-info-circle" aria-hidden="true"></i> Patient Information</h2>
+      </div>
+      <div class="cx-card-body">
+        <form id="addPatientForm" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
 
-<div class="row mt-4">
-    <div class="col-lg-8">
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Patient Information</h5>
-            </div>
-            <div class="card-body">
-                <form id="addPatientForm" method="post" enctype="multipart/form-data">
-                    {% csrf_token %}
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="firstName" name="first_name" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="lastName" name="last_name" required>
-                        </div>
-                    </div>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-                            <input type="email" class="form-control" id="email" name="email" required>
-                            <div class="patient-field-error" id="emailError" role="alert"></div>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="phone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
-                            <input type="tel" class="form-control" id="phone" name="phone"
-                                   required maxlength="10" pattern="[0-9]{10}" inputmode="numeric"
-                                   placeholder="10-digit mobile number">
-                        </div>
-                    </div>
-                    
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="dob" class="form-label">Date of Birth <span class="text-danger">*</span></label>
-                            <div class="patient-dob-picker">
-                                <input type="text" class="form-control" id="dob"
-                                       required readonly placeholder="DD/MM/YYYY">
-                                <input type="hidden" id="dobIso" name="dob">
-                                <button type="button" class="patient-dob-button" id="dobCalendarButton"
-                                        aria-label="Open date of birth calendar" aria-expanded="false">
-                                    <i class="fas fa-calendar-alt"></i>
-                                </button>
-                                <div class="patient-dob-calendar" id="dobCalendar" role="dialog"
-                                     aria-label="Choose date of birth" hidden>
-                                    <div class="patient-dob-calendar-header">
-                                        <button type="button" id="dobPrevMonth" aria-label="Previous month">
-                                            <i class="fas fa-chevron-left"></i>
-                                        </button>
-                                        <div class="patient-dob-selectors">
-                                            <select class="form-select" id="dobMonthSelect" aria-label="Birth month">
-                                                <option value="0">January</option>
-                                                <option value="1">February</option>
-                                                <option value="2">March</option>
-                                                <option value="3">April</option>
-                                                <option value="4">May</option>
-                                                <option value="5">June</option>
-                                                <option value="6">July</option>
-                                                <option value="7">August</option>
-                                                <option value="8">September</option>
-                                                <option value="9">October</option>
-                                                <option value="10">November</option>
-                                                <option value="11">December</option>
-                                            </select>
-                                            <select class="form-select" id="dobYearSelect" aria-label="Birth year">
-                                                {% for year in birth_years %}
-                                                <option value="{{ year }}">{{ year }}</option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                        <button type="button" id="dobNextMonth" aria-label="Next month">
-                                            <i class="fas fa-chevron-right"></i>
-                                        </button>
-                                    </div>
-                                    <div class="patient-dob-weekdays">
-                                        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span>
-                                        <span>Th</span><span>Fr</span><span>Sa</span>
-                                    </div>
-                                    <div class="patient-dob-days" id="dobCalendarDays"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="gender" class="form-label">Gender <span class="text-danger">*</span></label>
-                            <select class="form-select" id="gender" name="gender" required>
-                                <option value="" selected disabled>Select Gender</option>
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="bloodGroup" class="form-label">Blood Group</label>
-                            <select class="form-select" id="bloodGroup" name="blood_group">
-                                <option value="" selected disabled>Select Blood Group</option>
-                                <option value="A+">A+</option>
-                                <option value="A-">A-</option>
-                                <option value="B+">B+</option>
-                                <option value="B-">B-</option>
-                                <option value="AB+">AB+</option>
-                                <option value="AB-">AB-</option>
-                                <option value="O+">O+</option>
-                                <option value="O-">O-</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="address" class="form-label">Address <span class="text-danger">*</span></label>
-                        <textarea class="form-control" id="address" name="address" rows="2" required></textarea>
-                    </div>
-                    
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="city" class="form-label">City <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="city" name="city" required>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="state" class="form-label">State <span class="text-danger">*</span></label>
-                            <select class="form-select" id="state" name="state" data-visible-options="5" required>
-                                <option value="" selected disabled>Select State</option>
-                                {% for state in indian_states %}
-                                <option value="{{ state }}">{{ state }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="pinCode" class="form-label">PIN Code <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="pinCode" name="pin_code"
-                                   required maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
-                                   placeholder="6-digit PIN code">
-                        </div>
-                    </div>
-                    
-                    <hr>
-                    
-                    <h5 class="mb-3"><i class="fas fa-stethoscope me-2"></i>Medical Information</h5>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="height" class="form-label">Height (cm)</label>
-                            <input type="number" class="form-control" id="height">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="weight" class="form-label">Weight (kg)</label>
-                            <input type="number" class="form-control" id="weight">
-                        </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="allergies" class="form-label">Allergies</label>
-                        <textarea class="form-control" id="allergies" name="allergies" rows="2" placeholder="List any known allergies"></textarea>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="medicalHistory" class="form-label">Medical History</label>
-                        <textarea class="form-control" id="medicalHistory" name="medical_history" rows="3" placeholder="Previous medical conditions, surgeries, etc."></textarea>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="currentMedications" class="form-label">Current Medications</label>
-                        <textarea class="form-control" id="currentMedications" name="current_medications" rows="2" placeholder="List any current medications"></textarea>
-                    </div>
-                    
-                    <div class="d-flex justify-content-end mt-4">
-                        <a href="{% url 'patient_list' %}" class="btn btn-secondary me-2">Cancel</a>
-                        <button type="submit" class="btn btn-primary">Add Patient</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-4">
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-image me-2"></i>Profile Photo</h5>
-            </div>
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <img src="{% static 'images/default_pic.jpg' %}" id="profilePreview" class="rounded-circle" width="150" height="150" alt="Profile Preview">
+          <div class="cx-form-section">
+            <h3 class="cx-section-title"><i class="fas fa-user" aria-hidden="true"></i> Personal &amp; Contact Details</h3>
+            <p class="cx-section-desc">Basic identification, date of birth, and address details.</p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="firstName" name="first_name" required />
+              </div>
+              <div class="col-md-6">
+                <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="lastName" name="last_name" required />
+              </div>
+              <div class="col-md-6">
+                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="email" name="email" required />
+                <div class="small text-danger mt-1" id="emailError" role="alert"></div>
+              </div>
+              <div class="col-md-6">
+                <label for="phone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" id="phone" name="phone" required maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10-digit mobile number" />
+              </div>
+              <div class="col-md-4">
+                <label for="dobCalendarButton" class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                <div class="cx-picker-wrap" data-cx-datepicker data-max-date="today" data-display-format="dd/mm/yyyy" data-placeholder="DD/MM/YYYY" data-show-today="false">
+                  <input type="hidden" id="dobIso" name="dob" data-cx-date-value required />
+                  <button type="button" class="cx-picker-trigger" id="dobCalendarButton" data-cx-date-trigger aria-expanded="false">
+                    <span class="cx-picker-placeholder" id="dob" data-cx-date-display>DD/MM/YYYY</span>
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                  </button>
                 </div>
-                <div class="mb-3">
-                    <input type="file" class="form-control" id="profilePhoto" name="profile_photo" accept="image/*" style="display: none;">
-                    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('profilePhoto').click()">
-                        <i class="fas fa-upload me-1"></i> Upload Photo
-                    </button>
-                </div>
-                <small class="text-muted">JPG, PNG or GIF. Max size 2MB.</small>
+              </div>
+              <div class="col-md-4">
+                <label for="gender" class="form-label">Gender <span class="text-danger">*</span></label>
+                <select class="form-select" id="gender" name="gender" required>
+                  <option value="" selected disabled>Select Gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="bloodGroup" class="form-label">Blood Group</label>
+                <select class="form-select" id="bloodGroup" name="blood_group">
+                  <option value="" selected disabled>Select Blood Group</option>
+                  <option value="A+">A+</option><option value="A-">A-</option>
+                  <option value="B+">B+</option><option value="B-">B-</option>
+                  <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                  <option value="O+">O+</option><option value="O-">O-</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label for="address" class="form-label">Address <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="address" name="address" rows="2" required></textarea>
+              </div>
+              <div class="col-md-4">
+                <label for="city" class="form-label">City <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="city" name="city" required />
+              </div>
+              <div class="col-md-4">
+                <label for="state" class="form-label">State <span class="text-danger">*</span></label>
+                <select class="form-select" id="state" name="state" data-visible-options="5" required>
+                  <option value="" selected disabled>Select State</option>
+                  {% for state in indian_states %}
+                    <option value="{{ state }}">{{ state }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="pinCode" class="form-label">PIN Code <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="pinCode" name="pin_code" required maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="6-digit PIN code" />
+              </div>
             </div>
-        </div>
-        
-        <div class="card medical-border mt-4 patient-id-card">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-qrcode me-2"></i>Patient ID</h5>
-            </div>
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <div id="patientIdDisplay" class="fw-bold fs-5">PT-<span id="generatedId">XXXXXXXX</span></div>
-                    <small class="text-muted">This ID will be assigned to the patient</small>
-                </div>
-                <button type="button" class="btn btn-outline-primary btn-sm" id="generateNewId">
-                    <i class="fas fa-sync-alt me-1"></i> Generate New ID
-                </button>
-            </div>
-        </div>
-        
-        <div class="card medical-border mt-4">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Tips</h5>
-            </div>
-            <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Ensure all required fields are filled</small>
-                    </li>
-                    <li class="list-group-item">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Verify contact information accuracy</small>
-                    </li>
-                    <li class="list-group-item">
-                        <small><i class="fas fa-check-circle text-success me-2"></i> Add detailed medical history for better care</small>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-</div>
+          </div>
 
+          <div class="cx-form-section">
+            <h3 class="cx-section-title"><i class="fas fa-stethoscope" aria-hidden="true"></i> Medical Information</h3>
+            <p class="cx-section-desc">Baseline measurements, allergies, and medical history.</p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="height" class="form-label">Height (cm)</label>
+                <input type="number" class="form-control" id="height" />
+              </div>
+              <div class="col-md-6">
+                <label for="weight" class="form-label">Weight (kg)</label>
+                <input type="number" class="form-control" id="weight" />
+              </div>
+              <div class="col-12">
+                <label for="allergies" class="form-label">Allergies</label>
+                <textarea class="form-control" id="allergies" name="allergies" rows="2" placeholder="List any known allergies"></textarea>
+              </div>
+              <div class="col-12">
+                <label for="medicalHistory" class="form-label">Medical History</label>
+                <textarea class="form-control" id="medicalHistory" name="medical_history" rows="3" placeholder="Previous medical conditions, surgeries, etc."></textarea>
+              </div>
+              <div class="col-12">
+                <label for="currentMedications" class="form-label">Current Medications</label>
+                <textarea class="form-control" id="currentMedications" name="current_medications" rows="2" placeholder="List any current medications"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'patient_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus" aria-hidden="true"></i> Add Patient</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-image" aria-hidden="true"></i> Profile Photo</h2>
+      </div>
+      <div class="cx-card-body text-center">
+        <img src="{% static 'images/default_pic.jpg' %}" id="profilePreview" class="rounded-circle mb-3" width="132" height="132" alt="Profile Preview" style="object-fit: cover; border: 3px solid var(--cx-border);" />
+        <input type="file" id="profilePhoto" name="profile_photo" form="addPatientForm" accept="image/*" class="d-none" />
+        <div class="mb-2">
+          <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('profilePhoto').click()">
+            <i class="fas fa-upload" aria-hidden="true"></i> Upload Photo
+          </button>
+        </div>
+        <div class="small text-muted">JPG, PNG or GIF &middot; Max size 2MB.</div>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-qrcode" aria-hidden="true"></i> Patient ID</h2>
+      </div>
+      <div class="cx-card-body text-center">
+        <div id="patientIdDisplay" class="p-3 rounded-3 fw-bold fs-5 mb-2" style="background: var(--cx-surface-subtle); border: 1px dashed var(--cx-border-strong); color: var(--cx-primary);">
+          PT-<span id="generatedId">XXXXXXXX</span>
+        </div>
+        <p class="small text-muted mb-3">A unique public ID will be assigned to the patient.</p>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="generateNewId">
+          <i class="fas fa-sync-alt" aria-hidden="true"></i> Regenerate Preview
+        </button>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-lightbulb" aria-hidden="true"></i> Quick Tips</h2>
+      </div>
+      <div class="cx-card-body">
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small" style="color: var(--cx-text-secondary);">
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Ensure all required fields are filled</li>
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Verify contact information accuracy</li>
+          <li><i class="fas fa-check-circle me-2" style="color: var(--cx-success);"></i>Add detailed medical history for better care</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const phoneInput = document.getElementById('phone');
-        const pinCodeInput = document.getElementById('pinCode');
-        const dobInput = document.getElementById('dob');
-        const dobIsoInput = document.getElementById('dobIso');
-        const dobCalendarButton = document.getElementById('dobCalendarButton');
-        const dobCalendar = document.getElementById('dobCalendar');
-        const dobCalendarDays = document.getElementById('dobCalendarDays');
-        const dobPrevMonth = document.getElementById('dobPrevMonth');
-        const dobNextMonth = document.getElementById('dobNextMonth');
-        const dobMonthSelect = document.getElementById('dobMonthSelect');
-        const dobYearSelect = document.getElementById('dobYearSelect');
-        const emailInput = document.getElementById('email');
-        const emailError = document.getElementById('emailError');
+  document.addEventListener('DOMContentLoaded', function () {
+    const phoneInput = document.getElementById('phone');
+    const pinCodeInput = document.getElementById('pinCode');
+    const dobIsoInput = document.getElementById('dobIso');
+    const dobBtn = document.getElementById('dobCalendarButton');
+    const emailInput = document.getElementById('email');
+    const emailError = document.getElementById('emailError');
 
-        [phoneInput, pinCodeInput].forEach(function(input) {
-            input.addEventListener('input', function() {
-                input.value = input.value.replace(/\D/g, '').slice(0, input === phoneInput ? 10 : 6);
-            });
-        });
-
-        function formatDateISO(date) {
-            return [
-                date.getFullYear(),
-                String(date.getMonth() + 1).padStart(2, '0'),
-                String(date.getDate()).padStart(2, '0')
-            ].join('-');
-        }
-
-        function formatDateDisplay(isoDate) {
-            const parts = isoDate.split('-');
-            return parts.length === 3
-                ? parts[2] + '/' + parts[1] + '/' + parts[0]
-                : '';
-        }
-
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const minimumDate = new Date(1900, 0, 1);
-        let calendarDate = new Date(2000, 0, 1);
-        let selectedDate = null;
-
-        dobMonthSelect.addEventListener('change', function() {
-            let month = Number(dobMonthSelect.value);
-            const year = Number(dobYearSelect.value);
-            if (year === today.getFullYear() && month > today.getMonth()) {
-                month = today.getMonth();
-            }
-            calendarDate = new Date(year, month, 1);
-            renderDobCalendar();
-        });
-
-        dobYearSelect.addEventListener('change', function() {
-            let month = Number(dobMonthSelect.value);
-            const year = Number(dobYearSelect.value);
-            if (year === today.getFullYear() && month > today.getMonth()) {
-                month = today.getMonth();
-            }
-            calendarDate = new Date(year, month, 1);
-            renderDobCalendar();
-        });
-
-        function renderDobCalendar() {
-            dobMonthSelect.value = String(calendarDate.getMonth());
-            dobYearSelect.value = String(calendarDate.getFullYear());
-
-            dobCalendarDays.replaceChildren();
-            const firstDay = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
-            const gridStart = new Date(firstDay);
-            gridStart.setDate(firstDay.getDate() - firstDay.getDay());
-
-            for (let index = 0; index < 42; index++) {
-                const date = new Date(gridStart);
-                date.setDate(gridStart.getDate() + index);
-                const isoDate = formatDateISO(date);
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = date.getDate();
-                button.dataset.date = isoDate;
-
-                if (date.getMonth() !== calendarDate.getMonth()) {
-                    button.classList.add('is-outside');
-                }
-                if (selectedDate === isoDate) {
-                    button.classList.add('is-selected');
-                }
-                if (date > today || date < minimumDate) {
-                    button.disabled = true;
-                }
-
-                button.addEventListener('click', function() {
-                    selectedDate = isoDate;
-                    dobInput.value = formatDateDisplay(isoDate);
-                    dobIsoInput.value = isoDate;
-                    dobInput.classList.remove('is-invalid');
-                    closeDobCalendar();
-                });
-                dobCalendarDays.appendChild(button);
-            }
-
-            dobPrevMonth.disabled = calendarDate <= new Date(1900, 0, 1);
-            dobNextMonth.disabled =
-                calendarDate.getFullYear() === today.getFullYear() &&
-                calendarDate.getMonth() >= today.getMonth();
-        }
-
-        function openDobCalendar() {
-            if (dobIsoInput.value) {
-                const parts = dobIsoInput.value.split('-').map(Number);
-                if (parts.length === 3) {
-                    selectedDate = dobIsoInput.value;
-                    calendarDate = new Date(parts[0], parts[1] - 1, 1);
-                }
-            }
-            renderDobCalendar();
-            dobCalendar.hidden = false;
-            dobCalendarButton.setAttribute('aria-expanded', 'true');
-        }
-
-        function closeDobCalendar() {
-            dobCalendar.hidden = true;
-            dobCalendarButton.setAttribute('aria-expanded', 'false');
-        }
-
-        dobCalendarButton.addEventListener('click', function() {
-            if (dobCalendar.hidden) {
-                openDobCalendar();
-            } else {
-                closeDobCalendar();
-            }
-        });
-
-        dobPrevMonth.addEventListener('click', function() {
-            calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1);
-            renderDobCalendar();
-        });
-
-        dobNextMonth.addEventListener('click', function() {
-            const nextMonth = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1);
-            if (nextMonth <= new Date(today.getFullYear(), today.getMonth(), 1)) {
-                calendarDate = nextMonth;
-                renderDobCalendar();
-            }
-        });
-
-        document.addEventListener('click', function(event) {
-            if (
-                !event.target.closest('.patient-dob-picker') &&
-                !event.target.closest('.curexa-select-menu.is-dob-selector')
-            ) {
-                closeDobCalendar();
-            }
-        });
-
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closeDobCalendar();
-            }
-        });
-
-        emailInput.addEventListener('blur', function() {
-            const value = emailInput.value.trim();
-            const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-            if (!value) {
-                emailInput.classList.add('is-invalid');
-                emailError.textContent = 'Email address is required.';
-            } else if (!isValidEmail) {
-                emailInput.classList.add('is-invalid');
-                emailError.textContent = 'Enter a valid email address (example: name@domain.com).';
-            } else {
-                emailInput.classList.remove('is-invalid');
-                emailError.textContent = '';
-            }
-        });
-
-        emailInput.addEventListener('input', function() {
-            if (emailInput.classList.contains('is-invalid')) {
-                const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim());
-                if (isValidEmail) {
-                    emailInput.classList.remove('is-invalid');
-                    emailError.textContent = '';
-                }
-            }
-        });
-
-        // Profile photo preview
-        const profilePhoto = document.getElementById('profilePhoto');
-        const profilePreview = document.getElementById('profilePreview');
-        
-        profilePhoto.addEventListener('change', function() {
-            const file = this.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    profilePreview.src = e.target.result;
-                }
-                reader.readAsDataURL(file);
-            }
-        });
-        
-        // Generate new patient ID
-        const generateNewIdBtn = document.getElementById('generateNewId');
-        const generatedIdSpan = document.getElementById('generatedId');
-
-        function generateCompactId() {
-            const bytes = new Uint8Array(4);
-            if (window.crypto && window.crypto.getRandomValues) {
-                window.crypto.getRandomValues(bytes);
-            } else {
-                for (let i = 0; i < bytes.length; i++) {
-                    bytes[i] = Math.floor(Math.random() * 256);
-                }
-            }
-            generatedIdSpan.textContent = Array.from(bytes, function(byte) {
-                return byte.toString(16).padStart(2, '0');
-            }).join('').toUpperCase();
-        }
-
-        generateCompactId();
-        generateNewIdBtn.addEventListener('click', generateCompactId);
-        
-        // Form submission
-        const addPatientForm = document.getElementById('addPatientForm');
-        
-        addPatientForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            // Basic validation
-            let isValid = true;
-            const requiredFields = addPatientForm.querySelectorAll('[required]');
-            
-            requiredFields.forEach(field => {
-                if (!field.value.trim()) {
-                    isValid = false;
-                    field.classList.add('is-invalid');
-                } else {
-                    field.classList.remove('is-invalid');
-                }
-            });
-
-            if (!/^[0-9]{10}$/.test(phoneInput.value)) {
-                isValid = false;
-                phoneInput.classList.add('is-invalid');
-            } else {
-                phoneInput.classList.remove('is-invalid');
-            }
-
-            if (!/^[0-9]{6}$/.test(pinCodeInput.value)) {
-                isValid = false;
-                pinCodeInput.classList.add('is-invalid');
-            } else {
-                pinCodeInput.classList.remove('is-invalid');
-            }
-
-            if (dobIsoInput.value) {
-                const selectedDob = new Date(dobIsoInput.value + 'T00:00:00');
-                if (isNaN(selectedDob.getTime()) || selectedDob > today || selectedDob < minimumDate) {
-                    isValid = false;
-                    dobInput.classList.add('is-invalid');
-                } else {
-                    dobInput.classList.remove('is-invalid');
-                }
-            }
-
-            const emailValue = emailInput.value.trim();
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-                isValid = false;
-                emailInput.classList.add('is-invalid');
-                emailError.textContent = emailValue
-                    ? 'Enter a valid email address (example: name@domain.com).'
-                    : 'Email address is required.';
-            }
-            
-            if (isValid) {
-                const submitButton = addPatientForm.querySelector('[type="submit"]');
-                submitButton.disabled = true;
-                submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
-
-                fetch(window.location.href, {
-                    method: 'POST',
-                    body: new FormData(addPatientForm),
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                }).then(function(response) {
-                    const saved = response.url.endsWith('/admin/patients/') ||
-                        response.url.includes('/admin/patients/?');
-                    submitButton.disabled = false;
-                    submitButton.innerHTML = 'Add Patient';
-
-                    if (!saved) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Patient Not Added',
-                            text: 'Please check the form and try again.',
-                            confirmButtonText: 'OK'
-                        });
-                        return;
-                    }
-
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Patient Added Successfully!',
-                        text: 'The patient has been added to the system.',
-                        width: 420,
-                        padding: '1.5rem',
-                        timer: 3000,
-                        timerProgressBar: true,
-                        showConfirmButton: false,
-                        allowOutsideClick: false,
-                        allowEscapeKey: false
-                    }).then(() => {
-                        window.location.href = "{% url 'patient_list' %}";
-                    });
-                }).catch(function() {
-                    submitButton.disabled = false;
-                    submitButton.innerHTML = 'Add Patient';
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Unable to Save Patient',
-                        text: 'Please try again.',
-                        confirmButtonText: 'OK'
-                    });
-                });
-            } else {
-                // Show error message
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Missing Information',
-                    text: 'Please fill in all required fields.',
-                    confirmButtonText: 'OK',
-                    confirmButtonColor: 'var(--med-alert)'
-                });
-            }
-        });
+    [phoneInput, pinCodeInput].forEach(function (input) {
+      input.addEventListener('input', function () {
+        input.value = input.value.replace(/\D/g, '').slice(0, input === phoneInput ? 10 : 6);
+      });
     });
+
+    emailInput.addEventListener('blur', function () {
+      const value = emailInput.value.trim();
+      const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+      if (!value) {
+        emailInput.classList.add('is-invalid');
+        emailError.textContent = 'Email address is required.';
+      } else if (!isValidEmail) {
+        emailInput.classList.add('is-invalid');
+        emailError.textContent = 'Enter a valid email address (example: name@domain.com).';
+      } else {
+        emailInput.classList.remove('is-invalid');
+        emailError.textContent = '';
+      }
+    });
+
+    emailInput.addEventListener('input', function () {
+      if (emailInput.classList.contains('is-invalid') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+        emailInput.classList.remove('is-invalid');
+        emailError.textContent = '';
+      }
+    });
+
+    const profilePhoto = document.getElementById('profilePhoto');
+    const profilePreview = document.getElementById('profilePreview');
+    profilePhoto.addEventListener('change', function () {
+      const file = this.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => { profilePreview.src = e.target.result; };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    const generatedIdSpan = document.getElementById('generatedId');
+    function generateCompactId() {
+      const bytes = new Uint8Array(4);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+      else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      generatedIdSpan.textContent = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+    generateCompactId();
+    document.getElementById('generateNewId').addEventListener('click', generateCompactId);
+
+    const addPatientForm = document.getElementById('addPatientForm');
+    addPatientForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      let isValid = true;
+      addPatientForm.querySelectorAll('[required]').forEach(field => {
+        if (!field.value.trim()) {
+          isValid = false;
+          if (field === dobIsoInput) dobBtn.setAttribute('aria-invalid', 'true');
+          else field.classList.add('is-invalid');
+        } else {
+          if (field === dobIsoInput) dobBtn.removeAttribute('aria-invalid');
+          else field.classList.remove('is-invalid');
+        }
+      });
+
+      if (!/^[0-9]{10}$/.test(phoneInput.value)) { isValid = false; phoneInput.classList.add('is-invalid'); }
+      else phoneInput.classList.remove('is-invalid');
+
+      if (!/^[0-9]{6}$/.test(pinCodeInput.value)) { isValid = false; pinCodeInput.classList.add('is-invalid'); }
+      else pinCodeInput.classList.remove('is-invalid');
+
+      const emailValue = emailInput.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+        isValid = false;
+        emailInput.classList.add('is-invalid');
+        emailError.textContent = emailValue ? 'Enter a valid email address.' : 'Email address is required.';
+      }
+
+      if (!isValid) {
+        window.CurexaAdmin.toast('Please fill in all required fields accurately.', 'error');
+        return;
+      }
+
+      const submitButton = addPatientForm.querySelector('[type="submit"]');
+      submitButton.disabled = true;
+      submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+      fetch(window.location.href, {
+        method: 'POST',
+        body: new FormData(addPatientForm),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(response => {
+        const saved = response.url.endsWith('/admin/patients/') || response.url.includes('/admin/patients/?');
+        submitButton.disabled = false;
+        submitButton.innerHTML = '<i class="fas fa-user-plus"></i> Add Patient';
+        if (!saved) {
+          window.CurexaAdmin.toast('Patient could not be added. Check fields and try again.', 'error');
+          return;
+        }
+        window.CurexaAdmin.toast('Patient added successfully!', 'success');
+        setTimeout(() => { window.location.href = "{% url 'patient_list' %}"; }, 900);
+      }).catch(() => {
+        submitButton.disabled = false;
+        submitButton.innerHTML = '<i class="fas fa-user-plus"></i> Add Patient';
+        window.CurexaAdmin.toast('Unable to save patient. Please try again.', 'error');
+      });
+    });
+  });
 </script>
 {% endblock %}

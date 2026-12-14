@@ -1,379 +1,162 @@
 {% extends 'admin/base.html' %}
 {% load static %}
 
-{% block title %}Admin Profile Management - Curexa Admin{% endblock %}
+{% block title %}Admin Profile - Curexa Admin{% endblock %}
 
 {% block page_header %}
-<header class="profile-page-header">
-    <nav class="profile-breadcrumb" aria-label="breadcrumb">
-        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-        <i class="fas fa-chevron-right" aria-hidden="true"></i>
-        <span aria-current="page">Admin profile</span>
-    </nav>
-    <div class="profile-page-heading">
-        <span class="profile-page-icon" aria-hidden="true"><i class="fas fa-user-shield"></i></span>
-        <div>
-            <h1>Admin Profile</h1>
-            <p>Manage your administrator account details.</p>
-        </div>
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+  <i class="fas fa-chevron-right cx-breadcrumb-sep" aria-hidden="true"></i>
+  <span aria-current="page">Admin Profile</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-user-shield"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Account</span>
+      <h1 class="cx-page-title">Admin Profile</h1>
+      <p class="cx-page-subtitle">Manage your administrator account details.</p>
     </div>
+  </div>
+  <div class="cx-page-actions">
+    <button type="button" class="btn btn-primary" id="edit-profile-btn">
+      <i class="fas fa-edit" aria-hidden="true"></i> Edit Profile
+    </button>
+  </div>
 </header>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="card dashboard-card">
-                <div class="card-body">
-                    <div id="view-mode">
-                        <div class="profile-header mb-4">
-                            <div class="profile-avatar me-4">
-                                <img src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
-                                     alt="{{ user.get_full_name|default:user.email }} profile picture">
-                            </div>
-                            <div class="profile-info">
-                                <h2 class="mb-1">
-                                    {{ user.get_full_name|default:user.email }}
-                                </h2>
-                                <p class="text-muted mb-2">Administrator</p>
-                                <span class="badge bg-success">Active</span>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="detail-group mb-3">
-                                    <label class="form-label fw-bold">Full Name</label>
-                                    <div class="detail-value p-3 bg-light rounded">
-                                        {% if user.first_name and user.last_name %}
-                                            {{ user.first_name }} {{ user.last_name }}
-                                        {% else %}
-                                            Not set
-                                        {% endif %}
-                                    </div>
-                                </div>
-                                <div class="detail-group mb-3">
-                                    <label class="form-label fw-bold">Email Address</label>
-                                    <div class="detail-value p-3 bg-light rounded">{{ user.email }}</div>
-                                </div>
-                                <div class="detail-group mb-3">
-                                    <label class="form-label fw-bold">Phone Number</label>
-                                    <div class="detail-value p-3 bg-light rounded">
-                                        {% if user.phone %}
-                                            {{ user.phone }}
-                                        {% else %}
-                                            Not set
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="detail-group mb-3">
-                                    <label class="form-label fw-bold">Last Login</label>
-                                    <div class="detail-value p-3 bg-light rounded">
-                                        {% if user.last_login %}
-                                            {{ user.last_login|date:"F j, Y, g:i A" }}
-                                        {% else %}
-                                            Never
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="btn-group mt-4">
-                            <button class="btn btn-primary" id="edit-profile-btn">
-                                <i class="fas fa-edit me-2"></i> Edit Profile
-                            </button>
-                            <button class="btn btn-outline-secondary">
-                                <i class="fas fa-key me-2"></i> Change Password
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="edit-mode" class="d-none">
-                        <div class="alert alert-success d-flex align-items-center" role="alert" id="success-notification" style="display: none !important;">
-                            <i class="fas fa-check-circle me-2"></i>
-                            <span>Profile updated successfully!</span>
-                        </div>
-
-                        <div class="profile-header mb-4">
-                            <div class="profile-avatar me-4">
-                                <img src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
-                                     alt="{{ user.get_full_name|default:user.email }} profile picture">
-                            </div>
-                            <div class="profile-info">
-                                <h2 class="mb-1">Edit Profile</h2>
-                                <p class="text-muted">Update your personal information</p>
-                            </div>
-                        </div>
-
-                        <form id="profile-form" method="POST" action="{% url 'admin_profile_update' %}">
-                            {% csrf_token %}
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label for="first_name" class="form-label fw-bold">First Name</label>
-                                        <input type="text" id="first_name" name="first_name" class="form-control" 
-                                               value="{{ user.first_name|default:'' }}">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label for="email" class="form-label fw-bold">Email Address</label>
-                                        <input type="email" id="email" name="email" class="form-control" 
-                                               value="{{ user.email }}">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label for="phone" class="form-label fw-bold">Phone Number</label>
-                                        <input type="text" id="phone" name="phone" class="form-control" 
-                                               value="{{ user.phone|default:'' }}">
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label for="last_name" class="form-label fw-bold">Last Name</label>
-                                        <input type="text" id="last_name" name="last_name" class="form-control" 
-                                               value="{{ user.last_name|default:'' }}">
-                                    </div>
-                                    
-                                </div>
-                            </div>
-
-                            <div class="btn-group mt-4">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-save me-2"></i> Save Changes
-                                </button>
-                                <button type="button" class="btn btn-outline-secondary" id="cancel-edit-btn">
-                                    <i class="fas fa-times me-2"></i> Cancel
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
+<section class="cx-card">
+  <div class="cx-card-body">
+    <div id="view-mode">
+      <div class="d-flex flex-column flex-md-row align-items-center gap-4 pb-4 mb-4" style="border-bottom: 1px solid var(--cx-border-subtle);">
+        <img
+          src="{% if user.profile_picture %}{{ user.profile_picture }}{% else %}{% static 'images/default_pic.jpg' %}{% endif %}"
+          alt="{{ user.get_full_name|default:user.email }} profile picture"
+          class="rounded-circle"
+          width="96"
+          height="96"
+          style="object-fit: cover; border: 3px solid var(--cx-border);"
+        />
+        <div class="text-center text-md-start">
+          <h2 class="h4 fw-bold mb-1" id="profileDisplayName" style="color: var(--cx-text);">
+            {{ user.get_full_name|default:user.email }}
+          </h2>
+          <p class="mb-2" style="color: var(--cx-text-muted);">Healthcare Administrator</p>
+          <span class="cx-badge cx-badge-success cx-badge-dot">Active</span>
         </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+            <div class="small fw-semibold mb-1" style="color: var(--cx-text-muted);">Full Name</div>
+            <div class="fw-semibold" id="detailFullName" style="color: var(--cx-text);">
+              {% if user.first_name or user.last_name %}
+                {{ user.first_name }} {{ user.last_name }}
+              {% else %}
+                Not set
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+            <div class="small fw-semibold mb-1" style="color: var(--cx-text-muted);">Email Address</div>
+            <div class="fw-semibold" id="detailEmail" style="color: var(--cx-text);">{{ user.email }}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+            <div class="small fw-semibold mb-1" style="color: var(--cx-text-muted);">Phone Number</div>
+            <div class="fw-semibold" id="detailPhone" style="color: var(--cx-text);">{{ user.phone|default:"Not set" }}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3" style="background: var(--cx-surface-subtle); border: 1px solid var(--cx-border);">
+            <div class="small fw-semibold mb-1" style="color: var(--cx-text-muted);">Last Login</div>
+            <div class="fw-semibold" style="color: var(--cx-text);">
+              {% if user.last_login %}{{ user.last_login|date:"F j, Y, g:i A" }}{% else %}Never{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-</div>
 
-<style>
-    .profile-page-header {
-        margin: 14px 0 24px;
-        padding: 18px 24px;
-        background: #fff;
-        border: 1px solid #e3ebef;
-        border-left: 4px solid var(--medical-teal);
-        border-radius: 12px;
-        box-shadow: 0 4px 16px rgba(24, 57, 71, 0.06);
-    }
+    <div id="edit-mode" class="d-none">
+      <div class="mb-4 pb-3" style="border-bottom: 1px solid var(--cx-border-subtle);">
+        <h2 class="h5 fw-bold mb-1" style="color: var(--cx-text);">Edit Profile</h2>
+        <p class="small mb-0" style="color: var(--cx-text-muted);">Update your personal administrator information.</p>
+      </div>
 
-    .profile-breadcrumb {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 14px;
-        color: #71818a;
-        font-size: 0.85rem;
-    }
+      <form id="profile-form" method="POST" action="{% url 'admin_profile_update' %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="first_name" class="form-label">First Name</label>
+            <input type="text" id="first_name" name="first_name" class="form-control" value="{{ user.first_name|default:'' }}" />
+          </div>
+          <div class="col-md-6">
+            <label for="last_name" class="form-label">Last Name</label>
+            <input type="text" id="last_name" name="last_name" class="form-control" value="{{ user.last_name|default:'' }}" />
+          </div>
+          <div class="col-md-6">
+            <label for="email" class="form-label">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ user.email }}" />
+          </div>
+          <div class="col-md-6">
+            <label for="phone" class="form-label">Phone Number</label>
+            <input type="text" id="phone" name="phone" class="form-control" value="{{ user.phone|default:'' }}" />
+          </div>
+        </div>
 
-    .profile-breadcrumb a {
-        color: var(--medical-blue);
-        text-decoration: none;
-    }
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn btn-outline-secondary" id="cancel-edit-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save" aria-hidden="true"></i> Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
 
-    .profile-breadcrumb a:hover {
-        text-decoration: underline;
-    }
-
-    .profile-breadcrumb i {
-        font-size: 0.65rem;
-        color: #9aa8ae;
-    }
-
-    .profile-page-heading {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-    }
-
-    .profile-page-icon {
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        flex: 0 0 44px;
-        color: #fff;
-        background: linear-gradient(135deg, var(--medical-blue), var(--medical-teal));
-        border-radius: 12px;
-        font-size: 1.1rem;
-    }
-
-    .profile-page-heading h1 {
-        margin: 0;
-        color: var(--medical-dark);
-        font-size: 1.45rem;
-        font-weight: 700;
-    }
-
-    .profile-page-heading p {
-        margin: 4px 0 0;
-        color: #71818a;
-        font-size: 0.92rem;
-    }
-
-    .profile-header {
-        display: flex;
-        align-items: center;
-        padding-bottom: 22px;
-        border-bottom: 1px solid #dee2e6;
-    }
-
-    .profile-avatar {
-        width: 120px;
-        height: 120px;
-        flex: 0 0 120px;
-        overflow: hidden;
-        border-radius: 50%;
-        background: #eef3f5;
-        border: 4px solid #fff;
-        box-shadow: 0 2px 12px rgba(24, 57, 71, 0.16);
-    }
-
-    .profile-avatar img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .profile-info h2 {
-        font-size: 1.45rem;
-        margin-bottom: 5px;
-        color: var(--medical-dark);
-    }
-
-    .detail-group label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-        color: var(--medical-dark);
-    }
-
-    .detail-value {
-        padding: 12px 15px;
-        background-color: #f8f9fa;
-        border-radius: 8px;
-        border: 1px solid #eaecee;
-    }
-
-    .btn-group {
-        display: flex;
-        gap: 15px;
-    }
-
-    @media (max-width: 768px) {
-        .profile-page-header {
-            margin: 8px 0 18px;
-            padding: 16px;
-        }
-
-        .profile-header {
-            flex-direction: column;
-            text-align: center;
-        }
-        
-        .profile-avatar {
-            margin: 0 0 16px;
-        }
-        
-        .btn-group {
-            flex-direction: column;
-        }
-    }
-</style>
-
+{% block extra_scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const viewMode = document.getElementById('view-mode');
-        const editMode = document.getElementById('edit-mode');
-        const editProfileBtn = document.getElementById('edit-profile-btn');
-        const cancelEditBtn = document.getElementById('cancel-edit-btn');
-        const profileForm = document.getElementById('profile-form');
-        const successNotification = document.getElementById('success-notification');
-        
-        // Initialize Bootstrap tooltips
-        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-        
-        // Switch to edit mode
-        if (editProfileBtn) {
-            editProfileBtn.addEventListener('click', function() {
-                viewMode.classList.add('d-none');
-                editMode.classList.remove('d-none');
-            });
-        }
-        
-        // Switch back to view mode
-        if (cancelEditBtn) {
-            cancelEditBtn.addEventListener('click', function() {
-                editMode.classList.add('d-none');
-                viewMode.classList.remove('d-none');
-            });
-        }
-        
-        // Handle form submission
-        if (profileForm) {
-            profileForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                // In a real application, you would send the data to a server here
-                // For this example, we'll simulate a successful update
-                
-                // Show success notification
-                if (successNotification) {
-                    successNotification.style.display = 'flex !important';
-                }
-                
-                // Update the view with the new values
-                const firstName = document.getElementById('first_name').value;
-                const lastName = document.getElementById('last_name').value;
-                const email = document.getElementById('email').value;
-                const phone = document.getElementById('phone').value;
-                const department = document.getElementById('department').value;
-                
-                // Update view mode display
-                const fullNameDisplay = document.querySelector('.profile-info h2');
-                const fullNameDetail = document.querySelectorAll('.detail-value')[0];
-                const emailDetail = document.querySelectorAll('.detail-value')[1];
-                const phoneDetail = document.querySelectorAll('.detail-value')[2];
-                const departmentDetail = document.querySelectorAll('.detail-value')[4];
-                
-                if (firstName || lastName) {
-                    fullNameDisplay.textContent = `${firstName} ${lastName}`;
-                    fullNameDetail.textContent = `${firstName} ${lastName}`;
-                }
-                
-                emailDetail.textContent = email;
-                phoneDetail.textContent = phone || 'Not set';
-                departmentDetail.textContent = department;
-                
-                // Update avatar initials
-                const avatar = document.querySelector('.profile-avatar');
-                if (avatar) {
-                    avatar.textContent = (firstName ? firstName[0] : '') + (lastName ? lastName[0] : '');
-                    if (!firstName && !lastName) {
-                        avatar.textContent = email ? email[0].toUpperCase() : 'U';
-                    }
-                }
-                
-                // Switch back to view mode after a delay
-                setTimeout(function() {
-                    editMode.classList.add('d-none');
-                    viewMode.classList.remove('d-none');
-                }, 2000);
-            });
-        }
+  document.addEventListener("DOMContentLoaded", function () {
+    const viewMode = document.getElementById("view-mode");
+    const editMode = document.getElementById("edit-mode");
+    const editBtn = document.getElementById("edit-profile-btn");
+    const cancelBtn = document.getElementById("cancel-edit-btn");
+    const form = document.getElementById("profile-form");
+
+    function showEdit(editing) {
+      viewMode.classList.toggle("d-none", editing);
+      editMode.classList.toggle("d-none", !editing);
+      editBtn.classList.toggle("d-none", editing);
+    }
+
+    editBtn?.addEventListener("click", function () { showEdit(true); });
+    cancelBtn?.addEventListener("click", function () { showEdit(false); });
+
+    form?.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const first = document.getElementById("first_name").value.trim();
+      const last = document.getElementById("last_name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const fullName = [first, last].filter(Boolean).join(" ") || email || "Not set";
+
+      document.getElementById("profileDisplayName").textContent = fullName;
+      document.getElementById("detailFullName").textContent = fullName;
+      document.getElementById("detailEmail").textContent = email;
+      document.getElementById("detailPhone").textContent = phone || "Not set";
+
+      window.CurexaAdmin.toast("Profile changes updated.", "success");
+      showEdit(false);
     });
+  });
 </script>
 {% endblock %}

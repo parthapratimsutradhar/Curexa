@@ -3,829 +3,433 @@
 
 {% block title %}Dashboard - Curexa Admin{% endblock %}
 
+{% block page_header %}
+<nav class="cx-breadcrumbs" aria-label="Breadcrumb">
+  <span aria-current="page">Dashboard</span>
+</nav>
+<header class="cx-page-header">
+  <div class="cx-page-header-main">
+    <span class="cx-page-header-icon" aria-hidden="true"><i class="fas fa-tachometer-alt"></i></span>
+    <div>
+      <span class="cx-page-eyebrow">Overview</span>
+      <h1 class="cx-page-title">Medical Dashboard</h1>
+      <p class="cx-page-subtitle">Welcome back, {{ user.first_name|default:"Admin" }}. Here is your clinical and pharmacy operations summary.</p>
+    </div>
+  </div>
+  <div class="cx-page-actions">
+    <a href="{% url 'appointment_add' %}" class="btn btn-primary">
+      <i class="fas fa-plus" aria-hidden="true"></i> Book Appointment
+    </a>
+    <a href="{% url 'patient_add' %}" class="btn btn-outline-primary">
+      <i class="fas fa-user-plus" aria-hidden="true"></i> Add Patient
+    </a>
+  </div>
+</header>
+{% endblock %}
+
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        <div class="page-title-section">
-            <h2><i class="fas fa-tachometer-alt me-2"></i>Medical Dashboard</h2>
-            <p class="mb-0">Welcome back, {{ user.first_name }}! Here's your practice overview.</p>
+<!-- Primary KPI Row -->
+<section class="cx-stat-grid" aria-label="Key metrics">
+  {% include "admin/components/_stat_card.html" with label="Today's Appointments" value="18" meta="3 more than yesterday" meta_tone="up" meta_icon="bi bi-arrow-up" icon="fas fa-calendar-check" tone="primary" %}
+  {% include "admin/components/_stat_card.html" with label="Total Patients" value="1,248" meta="24 new this month" meta_tone="up" meta_icon="bi bi-arrow-up" icon="fas fa-user-injured" tone="info" %}
+  {% include "admin/components/_stat_card.html" with label="Monthly Revenue" value="₹48,256" meta="12.5% growth" meta_tone="up" meta_icon="bi bi-arrow-up" icon="bi bi-currency-rupee" tone="success" %}
+  {% include "admin/components/_stat_card.html" with label="Pending Tasks" value="8" meta="Requires attention" meta_tone="warn" meta_icon="bi bi-exclamation-triangle" icon="fas fa-tasks" tone="warning" %}
+</section>
+
+<!-- Charts & Side Panels -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <div>
+          <h2 class="cx-card-title"><i class="fas fa-chart-line" aria-hidden="true"></i> Revenue Overview</h2>
+          <p class="cx-card-subtitle">Revenue trajectory across clinical and pharmacy channels</p>
         </div>
-    </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Revenue period">
+          <button type="button" class="btn btn-outline-secondary active" data-period="month">Month</button>
+          <button type="button" class="btn btn-outline-secondary" data-period="quarter">Quarter</button>
+          <button type="button" class="btn btn-outline-secondary" data-period="year">Year</button>
+        </div>
+      </div>
+      <div class="cx-card-body">
+        <div style="height: 260px;">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <div>
+          <h2 class="cx-card-title"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Appointment Trends</h2>
+          <p class="cx-card-subtitle">Weekly consultation volume by day</p>
+        </div>
+      </div>
+      <div class="cx-card-body">
+        <div style="height: 240px;">
+          <canvas id="appointmentChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-bolt" aria-hidden="true"></i> Quick Actions</h2>
+      </div>
+      <div class="cx-card-body">
+        <div class="row g-2">
+          <div class="col-6">
+            <a href="{% url 'appointment_add' %}" class="btn btn-outline-primary w-100">
+              <i class="fas fa-calendar-plus" aria-hidden="true"></i> Appointment
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{% url 'patient_add' %}" class="btn btn-outline-secondary w-100">
+              <i class="fas fa-user-plus" aria-hidden="true"></i> Add Patient
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{% url 'medicine_list' %}" class="btn btn-outline-secondary w-100">
+              <i class="fas fa-pills" aria-hidden="true"></i> Medicines
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{% url 'inventory_list' %}" class="btn btn-outline-secondary w-100">
+              <i class="fas fa-boxes" aria-hidden="true"></i> Inventory
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cx-card flex-grow-1 d-flex flex-column">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-clock" aria-hidden="true"></i> Today's Schedule</h2>
+        <a href="{% url 'appointment_list' %}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="cx-card-body p-0 flex-grow-1">
+        <div class="list-group list-group-flush">
+          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
+            <div>
+              <div class="fw-semibold">09:00 AM</div>
+              <small class="text-muted">John Smith &middot; Consultation</small>
+            </div>
+            <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
+          </div>
+          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
+            <div>
+              <div class="fw-semibold">10:30 AM</div>
+              <small class="text-muted">Maria Garcia &middot; Follow-up</small>
+            </div>
+            <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
+          </div>
+          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
+            <div>
+              <div class="fw-semibold">11:45 AM</div>
+              <small class="text-muted">Robert Johnson &middot; Check-up</small>
+            </div>
+            <span class="cx-badge cx-badge-warning cx-badge-dot">Pending</span>
+          </div>
+          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
+            <div>
+              <div class="fw-semibold">02:15 PM</div>
+              <small class="text-muted">Sarah Williams &middot; Vaccination</small>
+            </div>
+            <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
+          </div>
+          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
+            <div>
+              <div class="fw-semibold">04:00 PM</div>
+              <small class="text-muted">Michael Brown &middot; Consultation</small>
+            </div>
+            <span class="cx-badge cx-badge-info cx-badge-dot">New Patient</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
 </div>
 
-<!-- Quick Stats Cards -->
-<div class="row mt-4">
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card dashboard-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title text-muted mb-2">Today's Appointments</h6>
-                        <h3 class="mb-0 text-primary">18</h3>
-                        <small class="text-success"><i class="bi bi-arrow-up"></i> 3 more than yesterday</small>
-                    </div>
-                    <div class="card-icon text-primary">
-                        <i class="fas fa-calendar-check"></i>
-                    </div>
+<!-- Secondary Metrics Row -->
+<section class="cx-stat-grid" aria-label="Patient and visit statistics">
+  {% include "admin/components/_stat_card.html" with label="Registered Patients" value="1,248" meta="+5.2% this month" meta_tone="up" icon="fas fa-user-friends" tone="primary" %}
+  {% include "admin/components/_stat_card.html" with label="New Patients" value="42" meta="+8% from last month" meta_tone="up" icon="fas fa-user-plus" tone="info" %}
+  {% include "admin/components/_stat_card.html" with label="Weekly Visits" value="156" meta="12% increase" meta_tone="up" icon="fas fa-stethoscope" tone="success" %}
+  {% include "admin/components/_stat_card.html" with label="Completion Rate" value="84%" meta="2.5% improvement" meta_tone="up" icon="fas fa-calendar-week" tone="warning" %}
+</section>
+
+<!-- Recent Patients & System Alerts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <section class="cx-card h-100">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-users" aria-hidden="true"></i> Recent Patients</h2>
+        <a href="{% url 'patient_list' %}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="cx-table-wrap">
+        <table class="cx-table">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Last Visit</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
+                  <span class="fw-semibold" style="color: var(--cx-text);">John Smith</span>
                 </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card dashboard-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title text-muted mb-2">Total Patients</h6>
-                        <h3 class="mb-0 text-info">1,248</h3>
-                        <small class="text-success"><i class="bi bi-arrow-up"></i> 24 new this month</small>
-                    </div>
-                    <div class="card-icon text-info">
-                        <i class="fas fa-user-injured"></i>
-                    </div>
+              </td>
+              <td>Today</td>
+              <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
+              <td class="text-end">
+                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
+                  <span class="fw-semibold" style="color: var(--cx-text);">Maria Garcia</span>
                 </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card dashboard-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title text-muted mb-2">Monthly Revenue</h6>
-                        <h3 class="mb-0 text-success"><i class="bi bi-currency-rupee"></i>48,256</h3>
-                        <small class="text-success"><i class="bi bi-arrow-up"></i> 12.5% growth</small>
-                    </div>
-                    <div class="card-icon text-success">
-                        <i class="bi bi-currency-rupee"></i>
-                    </div>
+              </td>
+              <td>Yesterday</td>
+              <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
+              <td class="text-end">
+                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
+                  <span class="fw-semibold" style="color: var(--cx-text);">Robert Johnson</span>
                 </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card medical-warning">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="card-title text-muted mb-2">Pending Tasks</h6>
-                        <h3 class="mb-0 text-warning">8</h3>
-                        <small class="text-warning"><i class="bi bi-exclamation-triangle"></i> Requires attention</small>
-                    </div>
-                    <div class="card-icon text-warning">
-                        <i class="fas fa-tasks"></i>
-                    </div>
+              </td>
+              <td>Dec 14</td>
+              <td><span class="cx-badge cx-badge-warning cx-badge-dot">Follow-up</span></td>
+              <td class="text-end">
+                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
+                  <span class="fw-semibold" style="color: var(--cx-text);">Sarah Williams</span>
                 </div>
-            </div>
-        </div>
-    </div>
+              </td>
+              <td>Dec 13</td>
+              <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
+              <td class="text-end">
+                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-6">
+    <section class="cx-card h-100">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-bell" aria-hidden="true"></i> System Alerts</h2>
+        <span class="cx-badge cx-badge-danger">3 Critical</span>
+      </div>
+      <div class="cx-card-body d-flex flex-column gap-3">
+        <a href="{% url 'inventory_list' %}" class="cx-alert is-warning text-decoration-none">
+          <i class="fas fa-exclamation-triangle mt-1" style="color: var(--cx-warning);" aria-hidden="true"></i>
+          <div>
+            <div class="fw-semibold">Low Stock Alert</div>
+            <div class="small" style="color: var(--cx-text-secondary);">5 medications are running low on stock</div>
+          </div>
+        </a>
+
+        <a href="{% url 'inventory_list' %}" class="cx-alert is-danger text-decoration-none">
+          <i class="fas fa-times-circle mt-1" style="color: var(--cx-danger);" aria-hidden="true"></i>
+          <div>
+            <div class="fw-semibold">Out of Stock</div>
+            <div class="small" style="color: var(--cx-text-secondary);">2 medications are currently out of stock</div>
+          </div>
+        </a>
+
+        <a href="{% url 'appointment_list' %}" class="cx-alert is-info text-decoration-none">
+          <i class="fas fa-calendar-times mt-1" style="color: var(--cx-info);" aria-hidden="true"></i>
+          <div>
+            <div class="fw-semibold">Appointment Cancellations</div>
+            <div class="small" style="color: var(--cx-text-secondary);">3 appointments cancelled today</div>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
 </div>
 
-<!-- Main Dashboard Content -->
-<div class="row mt-4">
-    <!-- Left Column - Charts -->
-    <div class="col-lg-8">
-        <!-- Revenue Chart -->
-        <div class="card medical-border mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0"><i class="fas fa-chart-line me-2"></i>Revenue Overview</h5>
-                <div class="btn-group btn-group-sm">
-                    <button class="btn btn-outline-light active" data-period="month">Month</button>
-                    <button class="btn btn-outline-light" data-period="quarter">Quarter</button>
-                    <button class="btn btn-outline-light" data-period="year">Year</button>
-                </div>
-            </div>
-            <div class="card-body">
-                <canvas id="revenueChart" height="250"></canvas>
-            </div>
+<!-- Distribution Charts -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-user-md" aria-hidden="true"></i> Doctor Performance</h2>
+      </div>
+      <div class="cx-card-body">
+        <div style="height: 240px;">
+          <canvas id="doctorChart"></canvas>
         </div>
+      </div>
+    </section>
+  </div>
 
-        <!-- Appointments Chart -->
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-calendar-alt me-2"></i>Appointment Trends</h5>
-            </div>
-            <div class="card-body">
-                <canvas id="appointmentChart" height="250"></canvas>
-            </div>
+  <div class="col-lg-6">
+    <section class="cx-card">
+      <div class="cx-card-header">
+        <h2 class="cx-card-title"><i class="fas fa-pills" aria-hidden="true"></i> Medicine Categories</h2>
+      </div>
+      <div class="cx-card-body">
+        <div style="height: 240px;">
+          <canvas id="medicineChart"></canvas>
         </div>
-    </div>
-
-    <!-- Right Column - Side Panels -->
-    <div class="col-lg-4">
-
-    
-                <!-- Quick Actions -->
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
-            </div>
-            <div class="card-body">
-                <div class="row g-2">
-                    <div class="col-6">
-                        <a href="{% url 'appointment_add' %}" class="btn btn-outline-primary w-100 mb-2">
-                            <i class="fas fa-plus me-1"></i> New Appointment
-                        </a>
-                    </div>
-                    <div class="col-6">
-                        <a href="{% url 'patient_add' %}" class="btn btn-outline-info w-100 mb-2">
-                            <i class="fas fa-user-plus me-1"></i> Add Patient
-                        </a>
-                    </div>
-                    <div class="col-6">
-                        <a href="{% url 'medicine_list' %}" class="btn btn-outline-success w-100 mb-2">
-                            <i class="fas fa-pills me-1"></i> Manage Medicines
-                        </a>
-                    </div>
-                    <div class="col-6">
-                        <a href="{% url 'inventory_list' %}" class="btn btn-outline-warning w-100 mb-2">
-                            <i class="fas fa-boxes me-1"></i> Inventory
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Today's Schedule -->
-        <div class="card medical-border mb-4">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-clock me-2"></i>Today's Schedule</h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">09:00 AM</h6>
-                                <small class="text-muted">John Smith - Consultation</small>
-                            </div>
-                            <span class="badge bg-success">Confirmed</span>
-                        </div>
-                    </div>
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">10:30 AM</h6>
-                                <small class="text-muted">Maria Garcia - Follow-up</small>
-                            </div>
-                            <span class="badge bg-success">Confirmed</span>
-                        </div>
-                    </div>
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">11:45 AM</h6>
-                                <small class="text-muted">Robert Johnson - Check-up</small>
-                            </div>
-                            <span class="badge bg-warning">Pending</span>
-                        </div>
-                    </div>
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">02:15 PM</h6>
-                                <small class="text-muted">Sarah Williams - Vaccination</small>
-                            </div>
-                            <span class="badge bg-success">Confirmed</span>
-                        </div>
-                    </div>
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">04:00 PM</h6>
-                                <small class="text-muted">Michael Brown - Consultation</small>
-                            </div>
-                            <span class="badge bg-info">New Patient</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer text-center">
-                <a href="{% url 'appointment_list' %}" class="btn btn-sm btn-outline-light">View All Appointments</a>
-            </div>
-        </div>
-
-
-    </div>
+      </div>
+    </section>
+  </div>
 </div>
+{% endblock %}
 
-<!-- Second Row - Additional Metrics -->
-<div class="row mt-4">
-    <!-- Patient Statistics -->
-    <div class="col-md-6 col-lg-3 mb-4">
-        <div class="card medical-border">
-            <div class="card-body text-center">
-                <i class="fas fa-user-friends fa-2x text-primary mb-3"></i>
-                <h4>1,248</h4>
-                <p class="text-muted mb-0">Total Patients</p>
-                <small class="text-success">+5.2% this month</small>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-6 col-lg-3 mb-4">
-        <div class="card medical-border">
-            <div class="card-body text-center">
-                <i class="fas fa-user-plus fa-2x text-info mb-3"></i>
-                <h4>42</h4>
-                <p class="text-muted mb-0">New Patients</p>
-                <small class="text-success">+8% from last month</small>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-6 col-lg-3 mb-4">
-        <div class="card medical-border">
-            <div class="card-body text-center">
-                <i class="fas fa-stethoscope fa-2x text-success mb-3"></i>
-                <h4>156</h4>
-                <p class="text-muted mb-0">This Week's Visits</p>
-                <small class="text-success">12% increase</small>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-6 col-lg-3 mb-4">
-        <div class="card medical-border">
-            <div class="card-body text-center">
-                <i class="fas fa-calendar-week fa-2x text-warning mb-3"></i>
-                <h4>84%</h4>
-                <p class="text-muted mb-0">Appointment Rate</p>
-                <small class="text-success">2.5% improvement</small>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Third Row - Tables and Alerts -->
-<div class="row mt-4">
-    <!-- Recent Patients -->
-    <div class="col-lg-6 mb-4">
-        <div class="card medical-border">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0"><i class="fas fa-users me-2"></i>Recent Patients</h5>
-                <a href="{% url 'patient_list' %}" class="btn btn-sm btn-outline-light">View All</a>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-sm table">
-                        <thead>
-                            <tr>
-                                <th>Patient</th>
-                                <th>Last Visit</th>
-                                <th>Status</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient1.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>John Smith</div>
-                                    </div>
-                                </td>
-                                <td>Today</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient2.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Maria Garcia</div>
-                                    </div>
-                                </td>
-                                <td>Yesterday</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient3.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Robert Johnson</div>
-                                    </div>
-                                </td>
-                                <td>Dec 14</td>
-                                <td><span class="badge bg-warning">Follow-up</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient4.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Sarah Williams</div>
-                                    </div>
-                                </td>
-                                <td>Dec 13</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                                                        <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient2.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Maria Garcia</div>
-                                    </div>
-                                </td>
-                                <td>Yesterday</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient2.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Maria Garcia</div>
-                                    </div>
-                                </td>
-                                <td>Yesterday</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient2.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Maria Garcia</div>
-                                    </div>
-                                </td>
-                                <td>Yesterday</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <img src="{% static 'images/patient2.jpg' %}" class="rounded-circle me-2" width="30" height="30" alt="Patient">
-                                        <div>Maria Garcia</div>
-                                    </div>
-                                </td>
-                                <td>Yesterday</td>
-                                <td><span class="badge bg-success">Active</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- System Alerts -->
-    <div class="col-lg-6 mb-4">
-        <div class="card medical-border">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0"><i class="fas fa-bell me-2"></i>System Alerts</h5>
-                <span class="badge bg-danger">3 Critical</span>
-            </div>
-            <div class="card-body">
-                <div class="alert alert-warning d-flex align-items-center">
-                    <i class="fas fa-exclamation-triangle me-3 fa-lg"></i>
-                    <div>
-                        <strong>Low Stock Alert</strong><br>
-                        <small>5 medications are running low on stock</small>
-                    </div>
-                </div>
-                
-                <div class="alert alert-danger d-flex align-items-center">
-                    <i class="fas fa-times-circle me-3 fa-lg"></i>
-                    <div>
-                        <strong>Out of Stock</strong><br>
-                        <small>2 medications are out of stock</small>
-                    </div>
-                </div>
-                
-                <div class="alert alert-info d-flex align-items-center">
-                    <i class="fas fa-calendar-times me-3 fa-lg"></i>
-                    <div>
-                        <strong>Appointment Cancellations</strong><br>
-                        <small>3 appointments cancelled today</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Fourth Row - Additional Charts -->
-<div class="row mt-4">
-    <!-- Doctor Performance -->
-    <div class="col-lg-6 mb-4">
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-user-md me-2"></i>Doctor Performance</h5>
-            </div>
-            <div class="card-body">
-                <canvas id="doctorChart" height="200"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- Medicine Categories -->
-    <div class="col-lg-6 mb-4">
-        <div class="card medical-border">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="fas fa-pills me-2"></i>Medicine Categories</h5>
-            </div>
-            <div class="card-body">
-                <canvas id="medicineChart" height="200"></canvas>
-            </div>
-        </div>
-    </div>
-</div>
-
-<style>
-    .card {
-        margin-bottom: 1.5rem;
-        transition: transform 0.2s ease-in-out;
-    }
-    
-    .card:hover {
-        transform: translateY(-2px);
-    }
-    
-    .medical-warning {
-        background: rgba(243, 156, 18, 0.1);
-        border-left: 4px solid var(--med-warning);
-    }
-    
-    .table th {
-        border-top: none;
-        border-bottom: 1px solid var(--med-primary);
-        font-weight: 600;
-    }
-    
-    .badge {
-        font-size: 0.75rem;
-        padding: 0.35em 0.65em;
-    }
-    
-    .list-group-item {
-        background-color: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #fff;
-    }
-    
-    .alert {
-        border: none;
-        border-left: 4px solid;
-        background-color: rgba(255, 255, 255, 0.05);
-    }
-    
-    .btn-group .btn.active {
-        background-color: var(--med-primary);
-        border-color: var(--med-primary);
-    }
-    
-    /* Chart containers */
-    #revenueChart, #appointmentChart, #doctorChart, #medicineChart {
-        max-height: 250px;
-        width: 100% !important;
-    }
-    
-    .quick-action-btn {
-        background: var(--med-dark-light);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #fff;
-        border-radius: 8px;
-        padding: 15px;
-        text-align: center;
-        transition: all 0.3s ease;
-        height: 100%;
-        text-decoration: none;
-        display: block;
-    }
-    
-    .quick-action-btn:hover {
-        background: var(--med-primary);
-        transform: translateY(-2px);
-        text-decoration: none;
-        color: #fff;
-    }
-</style>
-
+{% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Initialize charts
-        let revenueChart, appointmentChart, doctorChart, medicineChart;
-        
-        function initCharts() {
-            // Revenue Chart
-            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-            revenueChart = new Chart(revenueCtx, {
-                type: 'line',
-                data: {
-                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-                    datasets: [{
-                        label: 'Revenue ($)',
-                        data: [32000, 35000, 38000, 42000, 45000, 48000, 46000, 47000, 49000, 50000, 52000, 55000],
-                        borderColor: 'rgba(42, 107, 156, 1)',
-                        backgroundColor: 'rgba(42, 107, 156, 0.1)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        x: {
-                            grid: {
-                                color: 'rgba(255, 255, 255, 0.1)'
-                            },
-                            ticks: {
-                                color: '#ddd'
-                            }
-                        },
-                        y: {
-                            grid: {
-                                color: 'rgba(255, 255, 255, 0.1)'
-                            },
-                            ticks: {
-                                color: '#ddd',
-                                callback: function(value) {
-                                    return '$' + value.toLocaleString();
-                                }
-                            }
-                        }
-                    },
-                    plugins: {
-                        legend: {
-                            labels: {
-                                color: '#ddd'
-                            }
-                        }
-                    }
-                }
-            });
+  document.addEventListener("DOMContentLoaded", function () {
+    let revenueChart, appointmentChart, doctorChart, medicineChart;
 
-            // Appointment Chart
-            const appointmentCtx = document.getElementById('appointmentChart').getContext('2d');
-            appointmentChart = new Chart(appointmentCtx, {
-                type: 'bar',
-                data: {
-                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-                    datasets: [{
-                        label: 'Appointments',
-                        data: [45, 52, 48, 55, 50, 25],
-                        backgroundColor: 'rgba(76, 175, 80, 0.6)',
-                        borderColor: 'rgba(76, 175, 80, 1)',
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        x: {
-                            grid: {
-                                color: 'rgba(255, 255, 255, 0.1)'
-                            },
-                            ticks: {
-                                color: '#ddd'
-                            }
-                        },
-                        y: {
-                            grid: {
-                                color: 'rgba(255, 255, 255, 0.1)'
-                            },
-                            ticks: {
-                                color: '#ddd'
-                            }
-                        }
-                    },
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    }
-                }
-            });
+    function buildCharts() {
+      const theme = window.CurexaAdmin.getChartTheme();
+      [revenueChart, appointmentChart, doctorChart, medicineChart].forEach(function (c) {
+        if (c) c.destroy();
+      });
 
-            // Doctor Performance Chart
-            const doctorCtx = document.getElementById('doctorChart').getContext('2d');
-            doctorChart = new Chart(doctorCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Dr. Johnson', 'Dr. Chen', 'Dr. Patel', 'Dr. Wilson'],
-                    datasets: [{
-                        data: [35, 28, 22, 15],
-                        backgroundColor: [
-                            'rgba(42, 107, 156, 0.8)',
-                            'rgba(76, 175, 80, 0.8)',
-                            'rgba(243, 156, 18, 0.8)',
-                            'rgba(156, 39, 176, 0.8)'
-                        ],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                color: '#ddd',
-                                font: {
-                                    size: 10
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-
-            // Medicine Categories Chart
-            const medicineCtx = document.getElementById('medicineChart').getContext('2d');
-            medicineChart = new Chart(medicineCtx, {
-                type: 'pie',
-                data: {
-                    labels: ['Prescription', 'OTC', 'Medical Devices', 'Supplements'],
-                    datasets: [{
-                        data: [45, 30, 15, 10],
-                        backgroundColor: [
-                            'rgba(42, 107, 156, 0.8)',
-                            'rgba(76, 175, 80, 0.8)',
-                            'rgba(243, 156, 18, 0.8)',
-                            'rgba(156, 39, 176, 0.8)'
-                        ]
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                color: '#ddd',
-                                font: {
-                                    size: 10
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        // Initialize charts
-        initCharts();
-
-        // Period selector functionality
-        const periodButtons = document.querySelectorAll('.btn-group .btn');
-        periodButtons.forEach(btn => {
-            btn.addEventListener('click', function() {
-                periodButtons.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                
-                const period = this.getAttribute('data-period');
-                updateCharts(period);
-            });
-        });
-
-        function updateCharts(period) {
-            // Simulate data update based on period
-            let revenueData, appointmentData;
-            
-            switch(period) {
-                case 'month':
-                    revenueData = [32000, 35000, 38000, 42000, 45000, 48000, 46000, 47000, 49000, 50000, 52000, 55000];
-                    appointmentData = [45, 52, 48, 55, 50, 25];
-                    break;
-                case 'quarter':
-                    revenueData = [125000, 135000, 142000, 148000];
-                    appointmentData = [480, 520, 490, 510];
-                    break;
-                case 'year':
-                    revenueData = [420000, 480000, 520000, 580000];
-                    appointmentData = [5200, 5800, 6200, 6800];
-                    break;
+      const revenueCtx = document.getElementById("revenueChart").getContext("2d");
+      revenueChart = new Chart(revenueCtx, {
+        type: "line",
+        data: {
+          labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          datasets: [{
+            label: "Revenue (₹)",
+            data: [32000, 35000, 38000, 42000, 45000, 48000, 46000, 47000, 49000, 50000, 52000, 55000],
+            borderColor: theme.primary,
+            backgroundColor: theme.primarySoft,
+            borderWidth: 2,
+            fill: true,
+            tension: 0.35
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { color: theme.grid }, ticks: { color: theme.muted } },
+            y: {
+              grid: { color: theme.grid },
+              ticks: {
+                color: theme.muted,
+                callback: function (value) { return "₹" + value.toLocaleString(); }
+              }
             }
-            
-            revenueChart.data.datasets[0].data = revenueData;
-            revenueChart.update();
-            
-            // Show loading effect
-            Swal.fire({
-                title: 'Updating Data',
-                text: 'Loading ' + period + 'ly statistics...',
-                icon: 'info',
-                showConfirmButton: false,
-                timer: 800
-            });
+          },
+          plugins: { legend: { labels: { color: theme.text } } }
         }
+      });
 
-        // Quick stats animation
-        function animateValue(id, start, end, duration) {
-            const obj = document.getElementById(id);
-            let startTimestamp = null;
-            const step = (timestamp) => {
-                if (!startTimestamp) startTimestamp = timestamp;
-                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-                obj.innerHTML = Math.floor(progress * (end - start) + start);
-                if (progress < 1) {
-                    window.requestAnimationFrame(step);
-                }
-            };
-            window.requestAnimationFrame(step);
+      const appointmentCtx = document.getElementById("appointmentChart").getContext("2d");
+      appointmentChart = new Chart(appointmentCtx, {
+        type: "bar",
+        data: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+          datasets: [{
+            label: "Appointments",
+            data: [45, 52, 48, 55, 50, 25],
+            backgroundColor: theme.successSoft,
+            borderColor: theme.success,
+            borderWidth: 1.5,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { color: theme.grid }, ticks: { color: theme.muted } },
+            y: { grid: { color: theme.grid }, ticks: { color: theme.muted } }
+          },
+          plugins: { legend: { display: false } }
         }
+      });
 
-        // Animate stats on page load
-        setTimeout(() => {
-            animateValue('todayAppointments', 0, 18, 1000);
-            animateValue('totalPatients', 0, 1248, 1500);
-            animateValue('monthlyRevenue', 0, 48256, 2000);
-        }, 500);
+      const doctorCtx = document.getElementById("doctorChart").getContext("2d");
+      doctorChart = new Chart(doctorCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Dr. Johnson", "Dr. Chen", "Dr. Patel", "Dr. Wilson"],
+          datasets: [{
+            data: [35, 28, 22, 15],
+            backgroundColor: theme.palette.slice(0, 4),
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: theme.text, boxWidth: 12 } } }
+        }
+      });
 
-        // System alert interactions
-        document.querySelectorAll('.alert').forEach(alert => {
-            alert.addEventListener('click', function() {
-                const alertType = this.classList.contains('alert-warning') ? 'Low Stock' : 
-                                this.classList.contains('alert-danger') ? 'Out of Stock' :
-                                this.classList.contains('alert-info') ? 'Cancellations' : 'System Status';
-                
-                Swal.fire({
-                    title: alertType + ' Details',
-                    text: 'View detailed information about this alert.',
-                    icon: 'info',
-                    confirmButtonText: 'View Details',
-                    confirmButtonColor: 'var(--med-primary)'
-                });
-            });
-        });
+      const medicineCtx = document.getElementById("medicineChart").getContext("2d");
+      medicineChart = new Chart(medicineCtx, {
+        type: "pie",
+        data: {
+          labels: ["Prescription", "OTC", "Medical Devices", "Supplements"],
+          datasets: [{
+            data: [45, 30, 15, 10],
+            backgroundColor: theme.palette.slice(0, 4),
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: theme.text, boxWidth: 12 } } }
+        }
+      });
+    }
 
-        // Patient view buttons
-        document.querySelectorAll('.btn-outline-info').forEach(btn => {
-            btn.addEventListener('click', function() {
-                Swal.fire({
-                    title: 'Patient Details',
-                    text: 'View complete patient information and history.',
-                    icon: 'info',
-                    confirmButtonText: 'Open Patient Profile',
-                    confirmButtonColor: 'var(--med-primary)'
-                });
-            });
-        });
+    buildCharts();
+    document.addEventListener("curexa:themechange", buildCharts);
 
-        // Real-time updates simulation
-        setInterval(() => {
-            // Simulate live data updates
-            const appointmentsElement = document.querySelector('.card-body h3.mb-0');
-            const currentAppointments = parseInt(appointmentsElement.textContent);
-            
-            // Random small fluctuation
-            const fluctuation = Math.random() > 0.5 ? 1 : -1;
-            const newValue = Math.max(0, currentAppointments + fluctuation);
-            
-            if (newValue !== currentAppointments) {
-                appointmentsElement.textContent = newValue;
-                
-                // Add visual feedback
-                appointmentsElement.style.color = fluctuation > 0 ? 'var(--med-accent)' : 'var(--med-alert)';
-                setTimeout(() => {
-                    appointmentsElement.style.color = '';
-                }, 1000);
-            }
-        }, 10000); // Update every 10 seconds
+    const periodButtons = document.querySelectorAll("[data-period]");
+    periodButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        periodButtons.forEach(function (b) { b.classList.remove("active"); });
+        this.classList.add("active");
+        const period = this.dataset.period;
+        if (period === "month") {
+          revenueChart.data.labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          revenueChart.data.datasets[0].data = [32000, 35000, 38000, 42000, 45000, 48000, 46000, 47000, 49000, 50000, 52000, 55000];
+        } else if (period === "quarter") {
+          revenueChart.data.labels = ["Q1", "Q2", "Q3", "Q4"];
+          revenueChart.data.datasets[0].data = [125000, 135000, 142000, 148000];
+        } else {
+          revenueChart.data.labels = ["2023", "2024", "2025", "2026"];
+          revenueChart.data.datasets[0].data = [420000, 480000, 520000, 580000];
+        }
+        revenueChart.update();
+      });
     });
+  });
 </script>
-
 {% endblock %}
