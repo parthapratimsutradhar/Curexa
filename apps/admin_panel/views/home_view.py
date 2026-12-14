@@ -25,8 +25,8 @@ class AdminDashboardView(View):
         )
         completed_status = AppointmentStatus.COMPLETED.value
         cancelled_status = AppointmentStatus.CANCELLED.value
-        patients = PatientProfile.objects.filter(is_active=True)
-        doctors = DoctorProfile.objects.filter(is_active=True)
+        patients = PatientProfile.objects.filter(patient__is_active=True)
+        doctors = DoctorProfile.objects.filter(doctor__is_active=True)
         paid_invoices = Invoice.objects.filter(is_paid=True)
         pending_tasks = (
             Appointment.objects.filter(
@@ -52,7 +52,7 @@ class AdminDashboardView(View):
             quantity__lte=F("stock_alert_level"),
         ).count()
 
-        recent_patients = patients.select_related("patient").order_by("-created_at")[:5]
+        recent_patients = patients.select_related("patient").order_by("-patient__created_at")[:5]
         todays_schedule = todays_appointments.select_related(
             "patient__patient",
             "doctor__doctor",

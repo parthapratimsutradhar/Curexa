@@ -169,7 +169,7 @@
                   <span class="fw-semibold" style="color: var(--cx-text);">{{ patient.patient.get_full_name|default:patient.patient.email }}</span>
                 </div>
               </td>
-              <td>{{ patient.created_at|date:"M j" }}</td>
+              <td>{{ patient.patient.created_at|date:"M j" }}</td>
               <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
               <td class="text-end">
                 <a href="{% url 'patient_detail' patient.pk %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
