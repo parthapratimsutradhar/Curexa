@@ -1,0 +1,8 @@
+<div class="cx-skeleton-form" aria-label="Loading form" role="status">
+  {% for field in fields|default:"1234"|make_list %}
+    <div class="cx-skeleton-form-field">
+      <span class="cx-skeleton cx-skeleton-line cx-skeleton-line-sm"></span>
+      <span class="cx-skeleton cx-skeleton-control"></span>
+    </div>
+  {% endfor %}
+</div>

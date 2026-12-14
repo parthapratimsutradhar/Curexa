@@ -123,11 +123,23 @@
             </div>
             <div class="col-md-4">
               <label class="form-label" for="manufactureDate">Manufacture Date</label>
-              <input id="manufactureDate" name="manufacture_date" type="date" class="form-control" value="{{ medicine.manufacture_date|date:'Y-m-d' }}">
+              <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Manufacture date">
+                <input type="hidden" id="manufactureDate" name="manufacture_date" data-cx-date-value value="{{ medicine.manufacture_date|date:'Y-m-d' }}">
+                <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                  <span data-cx-date-display>Manufacture date</span>
+                  <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
             <div class="col-md-4">
               <label class="form-label" for="expiryDate">Expiry Date</label>
-              <input id="expiryDate" name="expiry_date" type="date" class="form-control" value="{{ medicine.expiry_date|date:'Y-m-d' }}">
+              <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Expiry date">
+                <input type="hidden" id="expiryDate" name="expiry_date" data-cx-date-value value="{{ medicine.expiry_date|date:'Y-m-d' }}">
+                <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                  <span data-cx-date-display>Expiry date</span>
+                  <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -235,7 +235,12 @@
                         <label for="appointmentDate" class="form-label fw-medium">Preferred Date *</label>
                         <div class="input-group">
                             <span class="input-group-text bg-transparent"><i class="bi bi-calendar"></i></span>
-                            <input type="date" class="form-control" id="appointmentDate" required min="2026-02-24">
+                            <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Preferred date">
+                                <input type="hidden" class="form-control" id="appointmentDate" data-cx-date-value value="" required>
+                                <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                                    <span data-cx-date-display>Preferred date</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="invalid-feedback" id="dateError">Please select an appointment date</div>
                     </div>

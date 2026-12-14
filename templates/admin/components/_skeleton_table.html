@@ -1,0 +1,14 @@
+<div class="cx-skeleton-table" aria-label="Loading table data" role="status">
+  <div class="cx-skeleton-table-head">
+    {% for column in columns|default:"12345"|make_list %}
+      <span class="cx-skeleton cx-skeleton-line"></span>
+    {% endfor %}
+  </div>
+  {% for row in rows|default:"12345"|make_list %}
+    <div class="cx-skeleton-table-row">
+      {% for column in columns|default:"12345"|make_list %}
+        <span class="cx-skeleton cx-skeleton-line"></span>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</div>

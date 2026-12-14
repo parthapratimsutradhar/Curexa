@@ -32,7 +32,13 @@
   <div class="col-md-8">
     <form class="row g-2" method="get">
       <div class="col-md-3">
-        <input type="date" class="form-control" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+        <div class="cx-picker-wrap" data-cx-datepicker data-display-format="locale" data-placeholder="Choose date" data-allow-clear="false">
+          <input type="hidden" name="date" data-cx-date-value value="{{ selected_date|date:'Y-m-d' }}">
+          <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+            <span data-cx-date-display>{{ selected_date|date:"M j, Y" }}</span>
+            <i class="far fa-calendar-alt" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
       <div class="col-md-3">
         <select class="form-select" name="status">

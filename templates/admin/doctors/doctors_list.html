@@ -405,7 +405,7 @@ function fetchDoctors() {
   const request = activeRequest;
   const params = new URLSearchParams(state);
   tableBody.setAttribute("aria-busy", "true");
-  tableBody.innerHTML = '<tr><td colspan="7"><div class="cx-state-box"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span class="cx-state-desc">Loading doctors...</span></div></td></tr>';
+  window.CurexaAdmin.renderTableSkeletonRows(tableBody, { rows: 6, columns: 7 });
   paginationSummary.textContent = "Loading...";
   pagination.innerHTML = "";
 

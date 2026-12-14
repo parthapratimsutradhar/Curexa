@@ -208,13 +208,25 @@
               </div>
               <div class="col-md-6 mb-4">
                 <div class="form-group floating-label">
-                  <input type="date" id="manufacture_date" name="manufacture_date" class="form-control floating-input" placeholder=" " value="{{ medicine.manufacture_date|date:'Y-m-d'|default:'' }}" />
+                  <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Manufacture date">
+                    <input type="hidden" id="manufacture_date" name="manufacture_date" data-cx-date-value value="{{ medicine.manufacture_date|date:'Y-m-d'|default:'' }}" />
+                    <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                      <span data-cx-date-display>Manufacture date</span>
+                      <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                    </button>
+                  </div>
                   <label for="manufacture_date" class="floating-label-text">Manufacture Date</label>
                 </div>
               </div>
               <div class="col-md-6 mb-4">
                 <div class="form-group floating-label">
-                  <input type="date" id="expiry_date" name="expiry_date" class="form-control floating-input" placeholder=" " value="{{ medicine.expiry_date|date:'Y-m-d'|default:'' }}" />
+                  <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Expiry date">
+                    <input type="hidden" id="expiry_date" name="expiry_date" data-cx-date-value value="{{ medicine.expiry_date|date:'Y-m-d'|default:'' }}" />
+                    <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                      <span data-cx-date-display>Expiry date</span>
+                      <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                    </button>
+                  </div>
                   <label for="expiry_date" class="floating-label-text">Expiry Date</label>
                 </div>
               </div>

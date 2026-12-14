@@ -418,15 +418,30 @@
       <div class="availability-form" id="addSlotForm">
         <div class="form-group">
           <label>Date</label>
-          <input type="date" id="slotDate" value="2026-03-20">
+          <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
+            <input type="hidden" id="slotDate" data-cx-date-value value="2026-03-20">
+            <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+              <span data-cx-date-display>20/03/2026</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <div class="form-group">
           <label>Start</label>
-          <input type="time" id="startTime" value="09:00">
+          <div class="cx-picker-wrap" data-cx-timepicker>
+            <input type="hidden" id="startTime" data-cx-time-value value="09:00">
+            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
+              <span data-cx-time-display>9:00 AM</span><i class="far fa-clock" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <div class="form-group">
           <label>End</label>
-          <input type="time" id="endTime" value="17:00">
+          <div class="cx-picker-wrap" data-cx-timepicker>
+            <input type="hidden" id="endTime" data-cx-time-value value="17:00">
+            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
+              <span data-cx-time-display>5:00 PM</span><i class="far fa-clock" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <div class="form-group">
           <label>Duration</label>
@@ -481,9 +496,30 @@
     <div class="modal-content">
       <h3><i class="fas fa-pen" style="margin-right:10px;"></i>Edit slot</h3>
       <div class="availability-form" style="flex-direction: column; gap:1rem;">
-        <div class="form-group"><label>Date</label><input type="date" id="editDate"></div>
-        <div class="form-group"><label>Start</label><input type="time" id="editStart"></div>
-        <div class="form-group"><label>End</label><input type="time" id="editEnd"></div>
+        <div class="form-group"><label>Date</label>
+          <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
+            <input type="hidden" id="editDate" data-cx-date-value value="">
+            <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+              <span data-cx-date-display>Select date</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group"><label>Start</label>
+          <div class="cx-picker-wrap" data-cx-timepicker>
+            <input type="hidden" id="editStart" data-cx-time-value value="">
+            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
+              <span data-cx-time-display>Choose time</span><i class="far fa-clock" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group"><label>End</label>
+          <div class="cx-picker-wrap" data-cx-timepicker>
+            <input type="hidden" id="editEnd" data-cx-time-value value="">
+            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
+              <span data-cx-time-display>Choose time</span><i class="far fa-clock" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
         <div class="form-group checkbox-group">
           <input type="checkbox" id="editLeave"><label for="editLeave">Mark as Leave</label>
         </div>

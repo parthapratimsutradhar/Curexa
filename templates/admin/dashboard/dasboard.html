@@ -30,10 +30,10 @@
 {% block content %}
 <!-- Primary KPI Row -->
 <section class="cx-stat-grid" aria-label="Key metrics">
-  {% include "admin/components/_stat_card.html" with label="Today's Appointments" value="18" meta="3 more than yesterday" meta_tone="up" meta_icon="bi bi-arrow-up" icon="fas fa-calendar-check" tone="primary" %}
-  {% include "admin/components/_stat_card.html" with label="Total Patients" value="1,248" meta="24 new this month" meta_tone="up" meta_icon="bi bi-arrow-up" icon="fas fa-user-injured" tone="info" %}
-  {% include "admin/components/_stat_card.html" with label="Monthly Revenue" value="₹48,256" meta="12.5% growth" meta_tone="up" meta_icon="bi bi-arrow-up" icon="bi bi-currency-rupee" tone="success" %}
-  {% include "admin/components/_stat_card.html" with label="Pending Tasks" value="8" meta="Requires attention" meta_tone="warn" meta_icon="bi bi-exclamation-triangle" icon="fas fa-tasks" tone="warning" %}
+  {% include "admin/components/_stat_card.html" with label="Today's Appointments" value=dashboard.todays_appointments meta="Scheduled for today" meta_tone="info" meta_icon="fas fa-calendar-day" icon="fas fa-calendar-check" tone="primary" %}
+  {% include "admin/components/_stat_card.html" with label="Total Patients" value=dashboard.total_patients meta="Active patient profiles" meta_tone="up" meta_icon="bi bi-arrow-up" icon="fas fa-user-injured" tone="info" %}
+  {% include "admin/components/_stat_card.html" with label="Monthly Revenue" value=dashboard.monthly_revenue meta="Paid invoices this month" meta_tone="up" meta_icon="bi bi-arrow-up" icon="bi bi-currency-rupee" tone="success" %}
+  {% include "admin/components/_stat_card.html" with label="Pending Tasks" value=dashboard.pending_tasks meta="Appointments and orders" meta_tone="warn" meta_icon="bi bi-exclamation-triangle" icon="fas fa-tasks" tone="warning" %}
 </section>
 
 <!-- Charts & Side Panels -->
@@ -47,8 +47,6 @@
         </div>
         <div class="btn-group btn-group-sm" role="group" aria-label="Revenue period">
           <button type="button" class="btn btn-outline-secondary active" data-period="month">Month</button>
-          <button type="button" class="btn btn-outline-secondary" data-period="quarter">Quarter</button>
-          <button type="button" class="btn btn-outline-secondary" data-period="year">Year</button>
         </div>
       </div>
       <div class="cx-card-body">
@@ -111,41 +109,25 @@
       </div>
       <div class="cx-card-body p-0 flex-grow-1">
         <div class="list-group list-group-flush">
+          {% for appointment in todays_schedule %}
           <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
             <div>
-              <div class="fw-semibold">09:00 AM</div>
-              <small class="text-muted">John Smith &middot; Consultation</small>
+              <div class="fw-semibold">{{ appointment.availability.start_time|time:"g:i A" }}</div>
+              <small class="text-muted">{{ appointment.patient.patient.get_full_name|default:"Patient" }} &middot; {{ appointment.get_appointment_type_display }}</small>
             </div>
-            <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
+            {% if appointment.appointment_status == 4 %}
+              <span class="cx-badge cx-badge-success cx-badge-dot">Completed</span>
+            {% elif appointment.appointment_status == 3 %}
+              <span class="cx-badge cx-badge-danger cx-badge-dot">Cancelled</span>
+            {% elif appointment.appointment_status == 2 %}
+              <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
+            {% else %}
+              <span class="cx-badge cx-badge-info cx-badge-dot">Scheduled</span>
+            {% endif %}
           </div>
-          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
-            <div>
-              <div class="fw-semibold">10:30 AM</div>
-              <small class="text-muted">Maria Garcia &middot; Follow-up</small>
-            </div>
-            <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
-          </div>
-          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
-            <div>
-              <div class="fw-semibold">11:45 AM</div>
-              <small class="text-muted">Robert Johnson &middot; Check-up</small>
-            </div>
-            <span class="cx-badge cx-badge-warning cx-badge-dot">Pending</span>
-          </div>
-          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
-            <div>
-              <div class="fw-semibold">02:15 PM</div>
-              <small class="text-muted">Sarah Williams &middot; Vaccination</small>
-            </div>
-            <span class="cx-badge cx-badge-success cx-badge-dot">Confirmed</span>
-          </div>
-          <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3 px-4" style="border-color: var(--cx-border-subtle); color: var(--cx-text);">
-            <div>
-              <div class="fw-semibold">04:00 PM</div>
-              <small class="text-muted">Michael Brown &middot; Consultation</small>
-            </div>
-            <span class="cx-badge cx-badge-info cx-badge-dot">New Patient</span>
-          </div>
+          {% empty %}
+          <div class="list-group-item bg-transparent text-center text-muted py-4">No appointments scheduled for today.</div>
+          {% endfor %}
         </div>
       </div>
     </section>
@@ -154,10 +136,10 @@
 
 <!-- Secondary Metrics Row -->
 <section class="cx-stat-grid" aria-label="Patient and visit statistics">
-  {% include "admin/components/_stat_card.html" with label="Registered Patients" value="1,248" meta="+5.2% this month" meta_tone="up" icon="fas fa-user-friends" tone="primary" %}
-  {% include "admin/components/_stat_card.html" with label="New Patients" value="42" meta="+8% from last month" meta_tone="up" icon="fas fa-user-plus" tone="info" %}
-  {% include "admin/components/_stat_card.html" with label="Weekly Visits" value="156" meta="12% increase" meta_tone="up" icon="fas fa-stethoscope" tone="success" %}
-  {% include "admin/components/_stat_card.html" with label="Completion Rate" value="84%" meta="2.5% improvement" meta_tone="up" icon="fas fa-calendar-week" tone="warning" %}
+  {% include "admin/components/_stat_card.html" with label="Registered Patients" value=dashboard.total_patients meta="Active profiles" meta_tone="up" icon="fas fa-user-friends" tone="primary" %}
+  {% include "admin/components/_stat_card.html" with label="Active Doctors" value=dashboard.total_doctors meta="Available clinical staff" meta_tone="up" icon="fas fa-user-md" tone="info" %}
+  {% include "admin/components/_stat_card.html" with label="Today's Appointments" value=dashboard.todays_appointments meta="Daily visit volume" meta_tone="up" icon="fas fa-stethoscope" tone="success" %}
+  {% include "admin/components/_stat_card.html" with label="Completed Today" value=dashboard.completed_appointments meta="Finished consultations" meta_tone="up" icon="fas fa-calendar-week" tone="warning" %}
 </section>
 
 <!-- Recent Patients & System Alerts -->
@@ -179,58 +161,23 @@
             </tr>
           </thead>
           <tbody>
+            {% for patient in recent_patients %}
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
                   <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
-                  <span class="fw-semibold" style="color: var(--cx-text);">John Smith</span>
+                  <span class="fw-semibold" style="color: var(--cx-text);">{{ patient.patient.get_full_name|default:patient.patient.email }}</span>
                 </div>
               </td>
-              <td>Today</td>
+              <td>{{ patient.created_at|date:"M j" }}</td>
               <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
               <td class="text-end">
-                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
+                <a href="{% url 'patient_detail' patient.pk %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
               </td>
             </tr>
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
-                  <span class="fw-semibold" style="color: var(--cx-text);">Maria Garcia</span>
-                </div>
-              </td>
-              <td>Yesterday</td>
-              <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
-              <td class="text-end">
-                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
-                  <span class="fw-semibold" style="color: var(--cx-text);">Robert Johnson</span>
-                </div>
-              </td>
-              <td>Dec 14</td>
-              <td><span class="cx-badge cx-badge-warning cx-badge-dot">Follow-up</span></td>
-              <td class="text-end">
-                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <img src="{% static 'images/default_pic.jpg' %}" class="rounded-circle" width="32" height="32" alt="" style="object-fit: cover;">
-                  <span class="fw-semibold" style="color: var(--cx-text);">Sarah Williams</span>
-                </div>
-              </td>
-              <td>Dec 13</td>
-              <td><span class="cx-badge cx-badge-success cx-badge-dot">Active</span></td>
-              <td class="text-end">
-                <a href="{% url 'patient_list' %}" class="cx-btn-icon cx-btn-icon-info" title="View patient"><i class="bi bi-eye"></i></a>
-              </td>
-            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No recent patients found.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
@@ -241,22 +188,14 @@
     <section class="cx-card h-100">
       <div class="cx-card-header">
         <h2 class="cx-card-title"><i class="fas fa-bell" aria-hidden="true"></i> System Alerts</h2>
-        <span class="cx-badge cx-badge-danger">3 Critical</span>
+        <span class="cx-badge cx-badge-danger">{{ dashboard.low_stock|add:dashboard.cancelled_appointments }} Attention</span>
       </div>
       <div class="cx-card-body d-flex flex-column gap-3">
         <a href="{% url 'inventory_list' %}" class="cx-alert is-warning text-decoration-none">
           <i class="fas fa-exclamation-triangle mt-1" style="color: var(--cx-warning);" aria-hidden="true"></i>
           <div>
             <div class="fw-semibold">Low Stock Alert</div>
-            <div class="small" style="color: var(--cx-text-secondary);">5 medications are running low on stock</div>
-          </div>
-        </a>
-
-        <a href="{% url 'inventory_list' %}" class="cx-alert is-danger text-decoration-none">
-          <i class="fas fa-times-circle mt-1" style="color: var(--cx-danger);" aria-hidden="true"></i>
-          <div>
-            <div class="fw-semibold">Out of Stock</div>
-            <div class="small" style="color: var(--cx-text-secondary);">2 medications are currently out of stock</div>
+            <div class="small" style="color: var(--cx-text-secondary);">{{ dashboard.low_stock }} medications need inventory attention</div>
           </div>
         </a>
 
@@ -264,7 +203,7 @@
           <i class="fas fa-calendar-times mt-1" style="color: var(--cx-info);" aria-hidden="true"></i>
           <div>
             <div class="fw-semibold">Appointment Cancellations</div>
-            <div class="small" style="color: var(--cx-text-secondary);">3 appointments cancelled today</div>
+            <div class="small" style="color: var(--cx-text-secondary);">{{ dashboard.cancelled_appointments }} appointments cancelled today</div>
           </div>
         </a>
       </div>
@@ -304,9 +243,25 @@
 
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ revenue_labels|json_script:"revenue-labels" }}
+{{ revenue_values|json_script:"revenue-values" }}
+{{ trend_labels|json_script:"trend-labels" }}
+{{ trend_values|json_script:"trend-values" }}
+{{ doctor_labels|json_script:"doctor-labels" }}
+{{ doctor_values|json_script:"doctor-values" }}
+{{ category_labels|json_script:"category-labels" }}
+{{ category_values|json_script:"category-values" }}
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     let revenueChart, appointmentChart, doctorChart, medicineChart;
+    const revenueLabels = JSON.parse(document.getElementById("revenue-labels").textContent);
+    const revenueValues = JSON.parse(document.getElementById("revenue-values").textContent);
+    const trendLabels = JSON.parse(document.getElementById("trend-labels").textContent);
+    const trendValues = JSON.parse(document.getElementById("trend-values").textContent);
+    const doctorLabels = JSON.parse(document.getElementById("doctor-labels").textContent);
+    const doctorValues = JSON.parse(document.getElementById("doctor-values").textContent);
+    const categoryLabels = JSON.parse(document.getElementById("category-labels").textContent);
+    const categoryValues = JSON.parse(document.getElementById("category-values").textContent);
 
     function buildCharts() {
       const theme = window.CurexaAdmin.getChartTheme();
@@ -318,10 +273,10 @@
       revenueChart = new Chart(revenueCtx, {
         type: "line",
         data: {
-          labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          labels: revenueLabels,
           datasets: [{
             label: "Revenue (₹)",
-            data: [32000, 35000, 38000, 42000, 45000, 48000, 46000, 47000, 49000, 50000, 52000, 55000],
+            data: revenueValues,
             borderColor: theme.primary,
             backgroundColor: theme.primarySoft,
             borderWidth: 2,
@@ -350,10 +305,10 @@
       appointmentChart = new Chart(appointmentCtx, {
         type: "bar",
         data: {
-          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+          labels: trendLabels,
           datasets: [{
             label: "Appointments",
-            data: [45, 52, 48, 55, 50, 25],
+            data: trendValues,
             backgroundColor: theme.successSoft,
             borderColor: theme.success,
             borderWidth: 1.5,
@@ -375,10 +330,10 @@
       doctorChart = new Chart(doctorCtx, {
         type: "doughnut",
         data: {
-          labels: ["Dr. Johnson", "Dr. Chen", "Dr. Patel", "Dr. Wilson"],
+          labels: doctorLabels,
           datasets: [{
-            data: [35, 28, 22, 15],
-            backgroundColor: theme.palette.slice(0, 4),
+            data: doctorValues,
+            backgroundColor: theme.palette.slice(0, Math.max(doctorLabels.length, 1)),
             borderWidth: 0
           }]
         },
@@ -393,10 +348,10 @@
       medicineChart = new Chart(medicineCtx, {
         type: "pie",
         data: {
-          labels: ["Prescription", "OTC", "Medical Devices", "Supplements"],
+          labels: categoryLabels,
           datasets: [{
-            data: [45, 30, 15, 10],
-            backgroundColor: theme.palette.slice(0, 4),
+            data: categoryValues,
+            backgroundColor: theme.palette.slice(0, Math.max(categoryLabels.length, 1)),
             borderWidth: 0
           }]
         },
@@ -416,17 +371,8 @@
       btn.addEventListener("click", function () {
         periodButtons.forEach(function (b) { b.classList.remove("active"); });
         this.classList.add("active");
-        const period = this.dataset.period;
-        if (period === "month") {
-          revenueChart.data.labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-          revenueChart.data.datasets[0].data = [32000, 35000, 38000, 42000, 45000, 48000, 46000, 47000, 49000, 50000, 52000, 55000];
-        } else if (period === "quarter") {
-          revenueChart.data.labels = ["Q1", "Q2", "Q3", "Q4"];
-          revenueChart.data.datasets[0].data = [125000, 135000, 142000, 148000];
-        } else {
-          revenueChart.data.labels = ["2023", "2024", "2025", "2026"];
-          revenueChart.data.datasets[0].data = [420000, 480000, 520000, 580000];
-        }
+        revenueChart.data.labels = revenueLabels;
+        revenueChart.data.datasets[0].data = revenueValues;
         revenueChart.update();
       });
     });

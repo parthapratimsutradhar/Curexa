@@ -1,0 +1,449 @@
+/* Curexa application-wide admin visual standardization.
+   This layer is intentionally loaded after page-specific stylesheets. */
+
+.cx-admin-main {
+  color: var(--cx-text);
+}
+
+.cx-admin-main .page-title-section,
+.cx-admin-main .lab-page-header,
+.cx-admin-main .finance-header,
+.cx-admin-main .category-management-page > .page-title-section {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cx-space-4);
+  margin-bottom: var(--cx-space-5);
+  padding: var(--cx-space-5);
+  background: var(--cx-surface);
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-lg);
+  box-shadow: var(--cx-shadow-xs);
+}
+
+.cx-admin-main .page-title-section h1,
+.cx-admin-main .page-title-section h2,
+.cx-admin-main .lab-page-header h1,
+.cx-admin-main .finance-header h1 {
+  margin: 0 0 var(--cx-space-1);
+  color: var(--cx-text);
+  font-size: var(--cx-text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.cx-admin-main .page-title-section p,
+.cx-admin-main .lab-page-header p,
+.cx-admin-main .finance-header p {
+  margin: 0;
+  color: var(--cx-text-muted);
+  font-size: var(--cx-text-sm);
+}
+
+.cx-admin-main .lab-eyebrow,
+.cx-admin-main .finance-eyebrow {
+  margin-bottom: var(--cx-space-1);
+  color: var(--cx-primary);
+  font-size: var(--cx-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cx-admin-main .card,
+.cx-admin-main .cx-card,
+.cx-admin-main .lab-workspace,
+.cx-admin-main .lab-panel,
+.cx-admin-main .finance-workspace,
+.cx-admin-main .category-list-card {
+  background: var(--cx-surface);
+  border-color: var(--cx-border);
+  border-radius: var(--cx-radius-lg);
+  box-shadow: var(--cx-shadow-xs);
+  color: var(--cx-text);
+}
+
+.cx-admin-main .card-header,
+.cx-admin-main .lab-panel-header,
+.cx-admin-main .lab-page-header,
+.cx-admin-main .finance-header {
+  background: var(--cx-surface);
+  border-color: var(--cx-border-subtle);
+}
+
+.cx-admin-main .lab-stat-grid,
+.cx-admin-main .finance-summary,
+.cx-admin-main .row.mb-4:has(.category-stat-card),
+.cx-admin-main .row.mt-4,
+.cx-admin-main .cx-stat-grid {
+  gap: var(--cx-space-4);
+}
+
+.cx-admin-main .lab-stat-card,
+.cx-admin-main .finance-stat,
+.cx-admin-main .category-stat-card,
+.cx-admin-main .stats-card,
+.cx-admin-main .medical-border,
+.cx-admin-main .cx-stat-card {
+  min-height: 112px;
+  background: var(--cx-surface);
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-lg);
+  box-shadow: var(--cx-shadow-xs);
+  color: var(--cx-text);
+}
+
+.cx-admin-main .lab-stat-card,
+.cx-admin-main .finance-stat,
+.cx-admin-main .category-stat-card {
+  padding: var(--cx-space-5);
+}
+
+.cx-admin-main .stats-number,
+.cx-admin-main .lab-stat-card strong,
+.cx-admin-main .finance-stat strong,
+.cx-admin-main .category-stat-card .stats-number {
+  color: var(--cx-text);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.cx-admin-main .stats-label,
+.cx-admin-main .lab-stat-card span,
+.cx-admin-main .finance-stat span,
+.cx-admin-main .category-stat-card .stats-label {
+  color: var(--cx-text-muted);
+  font-size: var(--cx-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cx-admin-main .table,
+.cx-admin-main .cx-table,
+.cx-admin-main .lab-table,
+.cx-admin-main .finance-table,
+.cx-admin-main .category-table {
+  width: 100%;
+  margin-bottom: 0;
+  color: var(--cx-text);
+  vertical-align: middle;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cx-admin-main .table > thead,
+.cx-admin-main .cx-table thead,
+.cx-admin-main .lab-table thead,
+.cx-admin-main .finance-table thead,
+.cx-admin-main .category-table thead {
+  background: var(--cx-surface-subtle);
+}
+
+.cx-admin-main .table > thead th,
+.cx-admin-main .cx-table th,
+.cx-admin-main .lab-table th,
+.cx-admin-main .finance-table th,
+.cx-admin-main .category-table th {
+  height: 44px;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--cx-border);
+  color: var(--cx-text-secondary);
+  font-size: var(--cx-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cx-admin-main .table > tbody td,
+.cx-admin-main .cx-table td,
+.cx-admin-main .lab-table td,
+.cx-admin-main .finance-table td,
+.cx-admin-main .category-table td {
+  height: 56px;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--cx-border-subtle);
+  color: var(--cx-text-secondary);
+  font-size: var(--cx-text-sm);
+}
+
+.cx-admin-main .table > tbody tr:last-child td,
+.cx-admin-main .cx-table tbody tr:last-child td,
+.cx-admin-main .lab-table tbody tr:last-child td,
+.cx-admin-main .finance-table tbody tr:last-child td,
+.cx-admin-main .category-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cx-admin-main .table-responsive,
+.cx-admin-main .cx-table-wrap,
+.cx-admin-main .lab-table-wrap,
+.cx-admin-main .finance-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: inherit;
+}
+
+.cx-admin-main .table-hover tbody tr:hover,
+.cx-admin-main .cx-table tbody tr:hover,
+.cx-admin-main .lab-table tbody tr:hover,
+.cx-admin-main .finance-table tbody tr:hover,
+.cx-admin-main .category-table tbody tr:hover {
+  background: var(--cx-surface-hover);
+}
+
+.cx-admin-main .lab-toolbar,
+.cx-admin-main .finance-toolbar,
+.cx-admin-main .category-toolbar,
+.cx-admin-main .cx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cx-space-2);
+  padding: var(--cx-space-4) var(--cx-space-5);
+  background: var(--cx-surface-subtle);
+  border-bottom: 1px solid var(--cx-border-subtle);
+}
+
+.cx-admin-main .lab-search,
+.cx-admin-main .finance-search,
+.cx-admin-main .category-search-wrap,
+.cx-admin-main .cx-search-box {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 400px;
+  min-width: 200px;
+}
+
+.cx-admin-main .lab-search input,
+.cx-admin-main .finance-search input,
+.cx-admin-main .category-search-wrap input {
+  width: 100%;
+  min-height: var(--cx-control-h);
+  padding: 0.5rem 0.85rem 0.5rem 2.3rem;
+  background: var(--cx-surface);
+  border: 1px solid var(--cx-border-strong);
+  border-radius: var(--cx-radius-md);
+  color: var(--cx-text);
+}
+
+.cx-admin-main .lab-search i,
+.cx-admin-main .finance-search i,
+.cx-admin-main .category-search-wrap i {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  color: var(--cx-text-muted);
+}
+
+.cx-admin-main .lab-select,
+.cx-admin-main .finance-select,
+.cx-admin-main .category-toolbar .form-select {
+  min-height: var(--cx-control-h);
+  min-width: 170px;
+  padding: 0.5rem 2rem 0.5rem 0.85rem;
+  background: var(--cx-surface);
+  border: 1px solid var(--cx-border-strong);
+  border-radius: var(--cx-radius-md);
+  color: var(--cx-text);
+}
+
+.cx-admin-main .lab-btn,
+.cx-admin-main .finance-btn,
+.cx-admin-main .category-list-card .btn,
+.cx-admin-main .pagination-nav-btn,
+.cx-admin-main .pagination-page-btn {
+  min-height: var(--cx-control-h);
+  border-radius: var(--cx-radius-md) !important;
+  font-size: var(--cx-text-sm);
+  font-weight: 600;
+}
+
+.cx-admin-main .lab-btn-primary,
+.cx-admin-main .finance-btn-primary {
+  background: var(--cx-primary);
+  border: 1px solid var(--cx-primary);
+  color: #fff;
+}
+
+.cx-admin-main .lab-btn-secondary,
+.cx-admin-main .finance-btn-secondary {
+  background: var(--cx-surface);
+  border: 1px solid var(--cx-border-strong);
+  color: var(--cx-text-secondary);
+}
+
+.cx-admin-main .lab-icon-btn,
+.cx-admin-main .finance-icon-btn,
+.cx-admin-main .cx-btn-icon {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: var(--cx-radius-md);
+  border: 1px solid var(--cx-border);
+  background: var(--cx-surface);
+  color: var(--cx-text-secondary);
+}
+
+.cx-admin-main .modal-content,
+.cx-admin-main .lab-modal,
+.cx-admin-main .swal2-popup {
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-lg);
+  background: var(--cx-surface-elevated);
+  box-shadow: var(--cx-shadow-lg);
+  color: var(--cx-text);
+}
+
+.cx-admin-main .modal-header,
+.cx-admin-main .lab-modal .modal-header {
+  padding: var(--cx-space-4) var(--cx-space-5);
+  border-bottom: 1px solid var(--cx-border-subtle);
+  background: var(--cx-surface);
+}
+
+.cx-admin-main .modal-body,
+.cx-admin-main .lab-modal .modal-body {
+  padding: var(--cx-space-5);
+}
+
+.cx-admin-main .modal-footer,
+.cx-admin-main .lab-modal .modal-footer {
+  padding: var(--cx-space-3) var(--cx-space-5);
+  border-top: 1px solid var(--cx-border-subtle);
+  background: var(--cx-surface-subtle);
+}
+
+.cx-admin-main .pagination-toolbar,
+.cx-admin-main .cx-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cx-space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--cx-space-3) var(--cx-space-5);
+  background: var(--cx-surface);
+  border-top: 1px solid var(--cx-border-subtle);
+  border-radius: 0 0 var(--cx-radius-lg) var(--cx-radius-lg);
+}
+
+.cx-admin-main .pagination-nav-btn,
+.cx-admin-main .pagination-page-btn,
+.cx-admin-main .cx-page-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-md) !important;
+  background: var(--cx-surface);
+  color: var(--cx-text-secondary);
+  font-size: var(--cx-text-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.cx-admin-main .pagination-page-btn.active,
+.cx-admin-main .pagination-page-btn:hover,
+.cx-admin-main .cx-page-btn.is-active,
+.cx-admin-main .cx-page-btn:hover:not(.is-disabled) {
+  border-color: var(--cx-primary);
+  background: var(--cx-primary);
+  color: #fff;
+}
+
+.cx-admin-main .pagination-nav-btn:disabled,
+.cx-admin-main .cx-page-btn.is-disabled {
+  background: var(--cx-disabled-bg);
+  border-color: var(--cx-disabled-border);
+  color: var(--cx-disabled-text);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.cx-admin-main .lab-field input,
+.cx-admin-main .lab-field textarea,
+.cx-admin-main .lab-field select,
+.cx-admin-main .lab-price-input input {
+  min-height: var(--cx-control-h);
+  background: var(--cx-surface);
+  border: 1px solid var(--cx-border-strong);
+  border-radius: var(--cx-radius-md);
+  color: var(--cx-text);
+}
+
+.cx-admin-main .lab-field input:focus,
+.cx-admin-main .lab-field textarea:focus,
+.cx-admin-main .lab-field select:focus {
+  border-color: var(--cx-primary);
+  box-shadow: var(--cx-focus-ring);
+  outline: none;
+}
+
+.cx-admin-main .lab-status,
+.cx-admin-main .finance-status,
+.cx-admin-main .badge,
+.cx-admin-main .cx-badge {
+  border-radius: var(--cx-radius-full);
+  font-size: var(--cx-text-xs);
+  font-weight: 600;
+}
+
+.cx-admin-main .text-muted,
+.cx-admin-main .small.text-muted {
+  color: var(--cx-text-muted) !important;
+}
+
+@media (max-width: 991.98px) {
+  .cx-admin-main .page-title-section,
+  .cx-admin-main .lab-page-header,
+  .cx-admin-main .finance-header {
+    flex-direction: column;
+  }
+
+  .cx-admin-main .lab-toolbar,
+  .cx-admin-main .finance-toolbar,
+  .cx-admin-main .category-toolbar,
+  .cx-admin-main .cx-toolbar {
+    align-items: stretch;
+  }
+
+  .cx-admin-main .lab-search,
+  .cx-admin-main .finance-search,
+  .cx-admin-main .category-search-wrap,
+  .cx-admin-main .cx-search-box {
+    max-width: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .cx-admin-main .page-title-section,
+  .cx-admin-main .lab-page-header,
+  .cx-admin-main .finance-header {
+    padding: var(--cx-space-4);
+  }
+
+  .cx-admin-main .table,
+  .cx-admin-main .cx-table,
+  .cx-admin-main .lab-table,
+  .cx-admin-main .finance-table,
+  .cx-admin-main .category-table {
+    min-width: 680px;
+  }
+
+  .cx-admin-main .pagination-toolbar,
+  .cx-admin-main .cx-pagination-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cx-admin-main .modal-dialog {
+    margin: var(--cx-space-3);
+  }
+}

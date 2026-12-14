@@ -1,0 +1,10 @@
+<div class="cx-skeleton-page" aria-label="Loading page content" role="status">
+  <div class="cx-skeleton cx-skeleton-page-title"></div>
+  <div class="cx-skeleton cx-skeleton-page-subtitle"></div>
+  <div class="cx-skeleton-stat-grid">
+    {% for card in cards|default:"1234"|make_list %}
+      {% include "admin/components/_skeleton_card.html" %}
+    {% endfor %}
+  </div>
+  <div class="cx-skeleton cx-skeleton-widget"></div>
+</div>

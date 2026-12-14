@@ -289,7 +289,7 @@
 
       const submitButton = addPatientForm.querySelector('[type="submit"]');
       submitButton.disabled = true;
-      submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+      submitButton.innerHTML = '<i class="fas fa-circle-notch fa-spin me-2" aria-hidden="true"></i>Saving...';
 
       fetch(window.location.href, {
         method: 'POST',

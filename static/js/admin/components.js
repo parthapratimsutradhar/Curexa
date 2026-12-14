@@ -262,15 +262,21 @@
         '<div class="cx-calendar-header">' +
           '<button type="button" class="cx-calendar-nav" data-cx-cal-prev aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>' +
           '<div class="cx-calendar-selects">' +
-            '<select data-native-select="true" data-cx-cal-month aria-label="Month">' +
-              MONTHS.map(function (m, idx) { return '<option value="' + idx + '">' + m + "</option>"; }).join("") +
-            "</select>" +
-            '<select data-native-select="true" data-cx-cal-year aria-label="Year">' +
-              Array.from({ length: maxYear - minYear + 1 }, function (_, i) {
-                const y = minYear + i;
-                return '<option value="' + y + '">' + y + "</option>";
-              }).join("") +
-            "</select>" +
+            '<div class="cx-calendar-choice">' +
+              '<button type="button" class="cx-calendar-choice-trigger" data-cx-cal-month-trigger aria-haspopup="listbox" aria-expanded="false"><span data-cx-cal-month-label></span><i class="fas fa-chevron-down"></i></button>' +
+              '<div class="cx-calendar-choice-menu" data-cx-cal-month-menu hidden role="listbox" aria-label="Month">' +
+                MONTHS.map(function (m, idx) { return '<button type="button" role="option" data-cx-cal-month-option="' + idx + '">' + m + "</button>"; }).join("") +
+              "</div>" +
+            "</div>" +
+            '<div class="cx-calendar-choice">' +
+              '<button type="button" class="cx-calendar-choice-trigger" data-cx-cal-year-trigger aria-haspopup="listbox" aria-expanded="false"><span data-cx-cal-year-label></span><i class="fas fa-chevron-down"></i></button>' +
+              '<div class="cx-calendar-choice-menu is-year" data-cx-cal-year-menu hidden role="listbox" aria-label="Year">' +
+                Array.from({ length: maxYear - minYear + 1 }, function (_, i) {
+                  const y = minYear + i;
+                  return '<button type="button" role="option" data-cx-cal-year-option="' + y + '">' + y + "</button>";
+                }).join("") +
+              "</div>" +
+            "</div>" +
           "</div>" +
           '<button type="button" class="cx-calendar-nav" data-cx-cal-next aria-label="Next month"><i class="fas fa-chevron-right"></i></button>' +
         "</div>" +
@@ -285,8 +291,12 @@
             "</div>"
           : "");
 
-      const monthSelect = popover.querySelector("[data-cx-cal-month]");
-      const yearSelect = popover.querySelector("[data-cx-cal-year]");
+      const monthTrigger = popover.querySelector("[data-cx-cal-month-trigger]");
+      const monthLabel = popover.querySelector("[data-cx-cal-month-label]");
+      const monthMenu = popover.querySelector("[data-cx-cal-month-menu]");
+      const yearTrigger = popover.querySelector("[data-cx-cal-year-trigger]");
+      const yearLabel = popover.querySelector("[data-cx-cal-year-label]");
+      const yearMenu = popover.querySelector("[data-cx-cal-year-menu]");
       const daysWrap = popover.querySelector("[data-cx-cal-days]");
       const prevBtn = popover.querySelector("[data-cx-cal-prev]");
       const nextBtn = popover.querySelector("[data-cx-cal-next]");
@@ -311,8 +321,19 @@
       }
 
       function render() {
-        monthSelect.value = String(cursor.getMonth());
-        yearSelect.value = String(cursor.getFullYear());
+        monthLabel.textContent = MONTHS[cursor.getMonth()];
+        yearLabel.textContent = String(cursor.getFullYear());
+        monthMenu.querySelectorAll("[data-cx-cal-month-option]").forEach(function (btn) {
+          const selected = Number(btn.dataset.cxCalMonthOption) === cursor.getMonth();
+          btn.classList.toggle("is-selected", selected);
+          btn.setAttribute("aria-selected", String(selected));
+        });
+        yearMenu.querySelectorAll("[data-cx-cal-year-option]").forEach(function (btn) {
+          const selected = Number(btn.dataset.cxCalYearOption) === cursor.getFullYear();
+          btn.classList.toggle("is-selected", selected);
+          btn.setAttribute("aria-selected", String(selected));
+          btn.disabled = Number(btn.dataset.cxCalYearOption) < minYear || Number(btn.dataset.cxCalYearOption) > maxYear;
+        });
         daysWrap.replaceChildren();
 
         const firstDay = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -379,12 +400,42 @@
         cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
         render();
       });
-      monthSelect.addEventListener("change", function () {
-        cursor = new Date(cursor.getFullYear(), Number(monthSelect.value), 1);
+      function closeChoiceMenus(exceptMenu) {
+        [monthMenu, yearMenu].forEach(function (menu) {
+          if (menu !== exceptMenu) {
+            menu.hidden = true;
+            const trigger = menu === monthMenu ? monthTrigger : yearTrigger;
+            trigger.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      monthTrigger.addEventListener("click", function () {
+        const opening = monthMenu.hidden;
+        closeChoiceMenus(monthMenu);
+        monthMenu.hidden = !opening;
+        monthTrigger.setAttribute("aria-expanded", String(opening));
+      });
+      yearTrigger.addEventListener("click", function () {
+        const opening = yearMenu.hidden;
+        closeChoiceMenus(yearMenu);
+        yearMenu.hidden = !opening;
+        yearTrigger.setAttribute("aria-expanded", String(opening));
+      });
+      monthMenu.addEventListener("click", function (event) {
+        const option = event.target.closest("[data-cx-cal-month-option]");
+        if (!option) return;
+        cursor = new Date(cursor.getFullYear(), Number(option.dataset.cxCalMonthOption), 1);
+        monthMenu.hidden = true;
+        monthTrigger.setAttribute("aria-expanded", "false");
         render();
       });
-      yearSelect.addEventListener("change", function () {
-        cursor = new Date(Number(yearSelect.value), cursor.getMonth(), 1);
+      yearMenu.addEventListener("click", function (event) {
+        const option = event.target.closest("[data-cx-cal-year-option]");
+        if (!option || option.disabled) return;
+        cursor = new Date(Number(option.dataset.cxCalYearOption), cursor.getMonth(), 1);
+        yearMenu.hidden = true;
+        yearTrigger.setAttribute("aria-expanded", "false");
         render();
       });
 
@@ -773,9 +824,196 @@
   };
 
   /* ------------------------------------------------------------------------
+     Unified DateTimePicker ([data-cx-datetimepicker])
+     ------------------------------------------------------------------------ */
+  CurexaAdmin.initDateTimePickers = function (root) {
+    const scope = root || document;
+    scope.querySelectorAll("[data-cx-datetimepicker]").forEach(function (picker) {
+      if (picker.dataset.cxInitialized === "true") return;
+      picker.dataset.cxInitialized = "true";
+      const dateWrap = picker.querySelector("[data-cx-datetime-date]");
+      const timeWrap = picker.querySelector("[data-cx-datetime-time]");
+      const output = picker.querySelector("[data-cx-datetime-value]");
+      const display = picker.querySelector("[data-cx-datetime-display]");
+      const dateInput = dateWrap ? dateWrap.querySelector("[data-cx-date-value]") : null;
+      const timeInput = timeWrap ? timeWrap.querySelector("[data-cx-time-value]") : null;
+
+      function sync() {
+        if (!output) return;
+        output.value = dateInput && timeInput && dateInput.value && timeInput.value
+          ? dateInput.value + "T" + timeInput.value
+          : "";
+        if (display) {
+          display.textContent = output.value
+            ? output.value.replace("T", " ")
+            : (picker.dataset.placeholder || "Choose date and time");
+        }
+      }
+
+      if (dateInput) dateInput.addEventListener("change", sync);
+      if (timeInput) timeInput.addEventListener("change", sync);
+      sync();
+    });
+  };
+
+  /* ------------------------------------------------------------------------
+     Shared Skeleton, Loading, Error, and Retry States
+     ------------------------------------------------------------------------ */
+  function escapeHtml(value) {
+    return CurexaAdmin.escapeHtml(value);
+  }
+
+  function skeletonCard() {
+    return '<div class="cx-skeleton-card" aria-hidden="true">' +
+      '<div class="cx-skeleton cx-skeleton-circle"></div>' +
+      '<div class="cx-skeleton-card-content">' +
+        '<span class="cx-skeleton cx-skeleton-line cx-skeleton-line-sm"></span>' +
+        '<span class="cx-skeleton cx-skeleton-line cx-skeleton-line-lg"></span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  CurexaAdmin.showSkeleton = function (target, variant, options) {
+    if (!target) return null;
+    const opts = Object.assign({ rows: 5, columns: 5, cards: 4, fields: 6 }, options || {});
+    if (!target.dataset.cxOriginalContent) {
+      target.dataset.cxOriginalContent = target.innerHTML;
+    }
+    target.setAttribute("aria-busy", "true");
+
+    if (variant === "card") {
+      target.innerHTML = skeletonCard();
+    } else if (variant === "table") {
+      let head = "";
+      let rows = "";
+      for (let c = 0; c < opts.columns; c++) head += '<span class="cx-skeleton cx-skeleton-line"></span>';
+      for (let r = 0; r < opts.rows; r++) {
+        let cells = "";
+        for (let c = 0; c < opts.columns; c++) cells += '<span class="cx-skeleton cx-skeleton-line"></span>';
+        rows += '<div class="cx-skeleton-table-row">' + cells + '</div>';
+      }
+      target.innerHTML =
+        '<div class="cx-skeleton-table" role="status" aria-label="Loading table data">' +
+          '<div class="cx-skeleton-table-head" style="--cx-skeleton-columns:' + opts.columns + '">' + head + '</div>' +
+          rows +
+        '</div>';
+    } else if (variant === "form") {
+      let fields = "";
+      for (let f = 0; f < opts.fields; f++) {
+        fields += '<div class="cx-skeleton-form-field">' +
+          '<span class="cx-skeleton cx-skeleton-line cx-skeleton-line-sm"></span>' +
+          '<span class="cx-skeleton cx-skeleton-control"></span>' +
+        '</div>';
+      }
+      target.innerHTML = '<div class="cx-skeleton-form" role="status" aria-label="Loading form">' + fields + '</div>';
+    } else if (variant === "cards") {
+      let cards = "";
+      for (let c = 0; c < opts.cards; c++) cards += skeletonCard();
+      target.innerHTML = '<div class="cx-skeleton-stat-grid" role="status" aria-label="Loading statistics">' + cards + '</div>';
+    } else {
+      target.innerHTML =
+        '<div class="cx-skeleton-page" role="status" aria-label="Loading page content">' +
+          '<div class="cx-skeleton cx-skeleton-page-title"></div>' +
+          '<div class="cx-skeleton cx-skeleton-page-subtitle"></div>' +
+          '<div class="cx-skeleton-stat-grid">' +
+            Array.from({ length: opts.cards }, skeletonCard).join("") +
+          '</div>' +
+          '<div class="cx-skeleton cx-skeleton-widget"></div>' +
+        '</div>';
+    }
+    return target;
+  };
+
+  CurexaAdmin.hideSkeleton = function (target, restoreOriginal) {
+    if (!target) return;
+    target.removeAttribute("aria-busy");
+    if (restoreOriginal !== false && target.dataset.cxOriginalContent) {
+      target.innerHTML = target.dataset.cxOriginalContent;
+      delete target.dataset.cxOriginalContent;
+    } else if (target.dataset.cxOriginalContent) {
+      delete target.dataset.cxOriginalContent;
+    }
+  };
+
+  CurexaAdmin.renderTableSkeletonRows = function (tbody, options) {
+    if (!tbody) return;
+    const opts = Object.assign({ rows: 5, columns: 5 }, options || {});
+    tbody.setAttribute("aria-busy", "true");
+    let html = "";
+    for (let r = 0; r < opts.rows; r++) {
+      html += '<tr>';
+      for (let c = 0; c < opts.columns; c++) {
+        html += '<td><span class="cx-skeleton cx-skeleton-line"></span></td>';
+      }
+      html += '</tr>';
+    }
+    tbody.innerHTML = html;
+  };
+
+  CurexaAdmin.hideTableSkeletonRows = function (tbody) {
+    if (!tbody) return;
+    tbody.removeAttribute("aria-busy");
+  };
+
+  CurexaAdmin.showLoadingError = function (target, message, onRetry) {
+    if (!target) return;
+    target.removeAttribute("aria-busy");
+    const safeMessage = escapeHtml(message || "Unable to load data.");
+    target.innerHTML =
+      '<div class="cx-alert is-danger cx-skeleton-inline" role="alert">' +
+        '<i class="fas fa-exclamation-circle" aria-hidden="true"></i>' +
+        '<div><div class="fw-semibold">Loading failed</div><div class="small">' + safeMessage + '</div></div>' +
+      '</div>';
+    if (typeof onRetry === "function") {
+      const retryButton = document.createElement("button");
+      retryButton.type = "button";
+      retryButton.className = "btn btn-outline-secondary btn-sm";
+      retryButton.textContent = "Retry";
+      retryButton.addEventListener("click", onRetry);
+      target.querySelector(".cx-alert")?.appendChild(retryButton);
+    }
+  };
+
+  CurexaAdmin.fetchJson = async function (url, options) {
+    const opts = options || {};
+    const target = opts.target ? (typeof opts.target === "string" ? document.querySelector(opts.target) : opts.target) : null;
+    if (target) CurexaAdmin.showSkeleton(target, opts.variant || "table", opts);
+    try {
+      const response = await fetch(url, Object.assign({ credentials: "same-origin" }, opts.fetchOptions || {}));
+      if (!response.ok) throw new Error("Request failed (" + response.status + ")");
+      const data = await response.json();
+      if (target) CurexaAdmin.hideSkeleton(target, false);
+      return data;
+    } catch (error) {
+      if (target) {
+        CurexaAdmin.showLoadingError(target, error.message, function () {
+          CurexaAdmin.fetchJson(url, opts);
+        });
+      }
+      throw error;
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const pageMain = document.querySelector(".cx-admin-main");
+    if (pageMain) pageMain.dataset.cxPageLoadingReady = "true";
+
+    document.querySelectorAll("form").forEach(function (form) {
+      form.addEventListener("submit", function () {
+        const submitButton = form.querySelector("[type='submit']");
+        if (submitButton) {
+          submitButton.setAttribute("aria-busy", "true");
+          submitButton.disabled = true;
+        }
+      });
+    });
+  });
+
+  /* ------------------------------------------------------------------------
      Auto-initialize on DOMContentLoaded
      ------------------------------------------------------------------------ */
   CurexaAdmin.initAll = function (root) {
+    CurexaAdmin.initDateTimePickers(root);
     CurexaAdmin.initDatePickers(root);
     CurexaAdmin.initTimePickers(root);
     CurexaAdmin.initCustomerSelectors(root);

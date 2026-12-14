@@ -587,7 +587,12 @@
             <div class="form-group">
                 <label for="dob">Date of Birth</label>
                 <div class="input-container">
-                    <input type="date" id="dob" value="1985-07-15">
+                    <div class="cx-picker-wrap" data-cx-datepicker data-max-date="today" data-display-format="dd/mm/yyyy" data-placeholder="Date of birth">
+                        <input type="hidden" id="dob" data-cx-date-value value="1985-07-15">
+                        <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                            <span data-cx-date-display>15/07/1985</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
             

@@ -802,7 +802,12 @@
                 </div>
                 <div class="filter-group">
                     <label for="dateFilter">Date Range</label>
-                    <input type="date" id="dateFilter">
+                    <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
+                        <input type="hidden" id="dateFilter" data-cx-date-value value="">
+                        <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                            <span data-cx-date-display>Select date</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="filter-group">
                     <label for="typeFilter">Appointment Type</label>

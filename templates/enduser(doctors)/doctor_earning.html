@@ -542,11 +542,21 @@
         <div class="filters-row" id="filterControls">
           <div class="filter-group">
             <i class="fas fa-calendar-alt"></i>
-            <input type="date" id="startDate" placeholder="From">
+            <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="From">
+              <input type="hidden" id="startDate" data-cx-date-value value="">
+              <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                <span data-cx-date-display>From</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
           <div class="filter-group">
             <i class="fas fa-calendar-check"></i>
-            <input type="date" id="endDate" placeholder="To">
+            <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="To">
+              <input type="hidden" id="endDate" data-cx-date-value value="">
+              <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
+                <span data-cx-date-display>To</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
           <div class="filter-group">
             <i class="fas fa-filter"></i>
