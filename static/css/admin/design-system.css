@@ -69,13 +69,13 @@
   --cx-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --cx-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --cx-text-xs: 0.75rem;
-  --cx-text-sm: 0.8125rem;
-  --cx-text-base: 0.875rem;
-  --cx-text-md: 0.9375rem;
-  --cx-text-lg: 1.0625rem;
-  --cx-text-xl: 1.25rem;
-  --cx-text-2xl: 1.5rem;
+  --cx-text-xs: 0.8125rem;
+  --cx-text-sm: 0.875rem;
+  --cx-text-base: 1rem;
+  --cx-text-md: 1.0625rem;
+  --cx-text-lg: 1.125rem;
+  --cx-text-xl: 1.375rem;
+  --cx-text-2xl: 1.625rem;
 
   /* Spacing Scale */
   --cx-space-1: 0.25rem;
