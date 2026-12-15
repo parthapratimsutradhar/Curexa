@@ -103,3 +103,41 @@ class DoctorListStatusFilterTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["limit"], 200)
+
+
+class DoctorPortalAccessTests(TestCase):
+    def test_anonymous_user_is_redirected_to_doctor_login(self):
+        response = self.client.get(reverse("doctor_appointment_management"))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('doctor_login')}?next={reverse('doctor_appointment_management')}",
+        )
+
+    def test_patient_is_redirected_from_doctor_panel(self):
+        patient = User.objects.create_user(
+            email="portal-patient@example.test",
+            first_name="Portal",
+            last_name="Patient",
+            password="test-password",
+            role=Role.PATIENT.value,
+        )
+        self.client.force_login(patient)
+
+        response = self.client.get(reverse("doctor_appointment_management"))
+
+        self.assertRedirects(response, reverse("doctor_login"))
+
+    def test_doctor_can_open_doctor_panel(self):
+        user = User.objects.create_user(
+            email="portal-doctor@example.test",
+            first_name="Portal",
+            last_name="Doctor",
+            password="test-password",
+            role=Role.DOCTOR.value,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("doctor_appointment_management"))
+
+        self.assertEqual(response.status_code, 200)

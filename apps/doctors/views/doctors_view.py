@@ -1,6 +1,20 @@
 from django.views import View
 from django.shortcuts import redirect, render
+from django.contrib.auth import logout
+from django.contrib.auth.mixins import AccessMixin
+from apps.core.constants.default_values import Role
 from apps.doctors.services import doctor_services
+
+
+class DoctorPortalRequiredMixin(AccessMixin):
+    login_url = "doctor_login"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if request.user.role != Role.DOCTOR.value:
+            return redirect(self.login_url)
+        return super().dispatch(request, *args, **kwargs)
 
 
 class DoctorProfileView(View):
@@ -8,38 +22,35 @@ class DoctorProfileView(View):
         return render(request, "enduser/doctors/doctor_profile.html")
 
 
-class DoctorLoginView(View):
-    def get(self, request):
-        return render(request, "enduser(doctors)/doctor_login.html")
-
 class DoctorLogoutView(View):
     def get(self, request):
+        logout(request)
         response = redirect("doctor_login")
         response.delete_cookie("access_token")
         response.delete_cookie("refresh_token")
         return response
 
-class DoctorPortalProfileView(View):
+class DoctorPortalProfileView(DoctorPortalRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser(doctors)/doctor_profile.html")
 
 
-class DoctorAppointmentManagementView(View):
+class DoctorAppointmentManagementView(DoctorPortalRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser(doctors)/appointment_management.html")
 
 
-class DoctorAvailabilityManagementView(View):
+class DoctorAvailabilityManagementView(DoctorPortalRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser(doctors)/availability_management.html")
 
 
-class DoctorEarningView(View):
+class DoctorEarningView(DoctorPortalRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser(doctors)/doctor_earning.html")
 
 
-class DoctorPrescriptionView(View):
+class DoctorPrescriptionView(DoctorPortalRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser(doctors)/prescription.html")
 

@@ -1,9 +1,14 @@
 from django.views import View
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
+from django.contrib.auth import authenticate, login
 from apps.core.utilities.otp_service import send_otp_code, verify_otp_code
 from django.contrib.auth import logout
 from django.conf import settings
+from django.urls import reverse
+from rest_framework_simplejwt.tokens import AccessToken
+from apps.accounts.models import User
+from apps.core.constants.default_values import Role
 
 
 class LoginView(View):
@@ -17,6 +22,48 @@ class LogoutView(View):
         response = redirect('home')
         response.delete_cookie('access_token')
         response.delete_cookie('refresh_token')
+        return response
+
+
+class DoctorLoginView(View):
+    def get(self, request):
+        return render(request, "enduser(doctors)/doctor_login.html")
+
+    def post(self, request):
+        identifier = request.POST.get("emailId", "").strip()
+        password = request.POST.get("password", "")
+
+        user = User.objects.filter(email__iexact=identifier).first()
+        if user is None:
+            user = User.objects.filter(public_id__iexact=identifier).first()
+
+        authenticated_user = (
+            authenticate(request, username=user.email, password=password)
+            if user is not None
+            else None
+        )
+        if (
+            authenticated_user is None
+            or authenticated_user.role != Role.DOCTOR.value
+        ):
+            return JsonResponse(
+                {"detail": "Invalid doctor ID/email or password."},
+                status=401,
+            )
+
+        login(request, authenticated_user)
+        access_token = AccessToken.for_user(authenticated_user)
+        response = JsonResponse(
+            {"redirect_url": reverse("doctor_appointment_management")}
+        )
+        response.set_cookie(
+            "access_token",
+            str(access_token),
+            httponly=True,
+            secure=request.is_secure(),
+            samesite="Lax",
+            max_age=30 * 60,
+        )
         return response
 
 

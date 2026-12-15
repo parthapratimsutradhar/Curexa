@@ -5,6 +5,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('accounts', '0003_alter_user_public_id'),
+        ('sessions', '0001_initial'),
     ]
 
     operations = [

@@ -341,7 +341,8 @@
         <i class="fas fa-shield-alt" style="margin-right: 8px;"></i>Enter your credentials to access the dashboard
       </div>
 
-      <form id="doctorLoginForm">
+      <form id="doctorLoginForm" method="post" action="{% url 'doctor_login' %}">
+        {% csrf_token %}
         <!-- Email / Doctor ID field -->
         <div class="input-group">
           <label for="emailId"><i class="far fa-id-card" style="margin-right: 5px;"></i> Email / Doctor ID</label>
@@ -494,18 +495,25 @@
         // If valid, trigger loading animation
         setLoading(true);
 
-        // Simulate login request (e.g., API call) – after 2 seconds reset loading
-        // In real scenario you'd replace with fetch and handle response.
-        setTimeout(() => {
-          setLoading(false);
-          // Optional tiny success feedback (but not required)
-          // Just to demonstrate loading reset; you could show a temporary success message.
-          // For realism, we keep it simple.
-          emailError.textContent = ''; // clear any ghost errors
-          passwordError.textContent = '';
-          // You could also show a success toast, but spec doesn't require.
-          // We'll simply re-enable and reset button.
-        }, 2000); // 2 seconds loading animation
+        fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          credentials: 'same-origin'
+        })
+          .then(async (response) => {
+            const result = await response.json();
+            if (!response.ok) {
+              throw new Error(result.detail || 'Unable to sign in.');
+            }
+            window.location.assign(result.redirect_url);
+          })
+          .catch((error) => {
+            console.error('Doctor sign-in failed:', error);
+            emailError.textContent = error.message || 'Could not reach the sign-in service.';
+          })
+          .finally(() => {
+            setLoading(false);
+          });
       });
 
       // Optional: clear errors when user starts typing (nice UX)
