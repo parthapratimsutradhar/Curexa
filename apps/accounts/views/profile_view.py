@@ -75,8 +75,13 @@ class GoogleLoginAPIView(APIView):
         # Always enforce patient role
         if user.role != Role.PATIENT.value:
             return Response(
-                {"detail": "Unauthorized Access"},
-                status=status.HTTP_400_BAD_REQUEST
+                {
+                    "detail": (
+                        "This Google account is not registered as a patient. "
+                        "Please use the sign-in page for your account type."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         profile, _ = PatientProfile.objects.get_or_create(patient=user)

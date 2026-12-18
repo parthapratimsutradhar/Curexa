@@ -1,8 +1,44 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
 from apps.accounts.models import User
 from apps.core.constants.default_values import Role
+
+
+class GoogleLoginRoleTests(TestCase):
+    def setUp(self):
+        self.doctor = User.objects.create_user(
+            email="google-doctor@example.test",
+            first_name="Google",
+            last_name="Doctor",
+            password="Strong-test-password-2026",
+            role=Role.DOCTOR.value,
+        )
+
+    @patch("apps.accounts.views.profile_view.id_token.verify_oauth2_token")
+    def test_google_login_rejects_non_patient_account_with_guidance(
+        self, verify_google_token
+    ):
+        verify_google_token.return_value = {
+            "email": self.doctor.email,
+            "email_verified": True,
+            "name": self.doctor.get_full_name(),
+        }
+
+        response = self.client.post(
+            reverse("auth-google"),
+            {"credential": "verified-google-credential"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.json()["detail"],
+            "This Google account is not registered as a patient. "
+            "Please use the sign-in page for your account type.",
+        )
 
 
 class DoctorLoginTests(TestCase):

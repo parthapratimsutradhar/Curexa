@@ -775,8 +775,8 @@
             });
 
             if (!res.ok) {
-                const errText = await res.text();
-                throw new Error('Server responded with ' + res.status + ': ' + errText);
+                const error = await res.json();
+                throw new Error(error.detail || 'Google Sign-In failed.');
             }
 
             // Backend set JWT cookies — navigate to dashboard
@@ -784,7 +784,7 @@
 
         } catch (err) {
             console.error('[Curexa] Google login error:', err);
-            alert('Google Sign-In failed. Please try again.\n\n' + err.message);
+            alert(err.message || 'Google Sign-In failed. Please try again.');
         } finally {
             if (container) container.style.pointerEvents = '';
         }
