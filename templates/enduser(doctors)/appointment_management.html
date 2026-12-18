@@ -1,313 +1,268 @@
 {% extends 'enduser(doctors)/base.html' %}
 {% load static %}
-{% block title %}Appointments | MedSchedule{% endblock %}
 
+{% block title %}Appointments | Curexa{% endblock %}
 {% block page_title %}Appointments{% endblock %}
 
-{% block content %}  
-  <div class="toggle-container">
-    <button class="toggle-btn active" id="btnUpcoming">Upcoming Appointments</button>
-    <button class="toggle-btn" id="btnHistory">Appointment History</button>
-  </div>
+{% block content %}
+<style>
+  .doctor-appointments { display: grid; gap: 1.25rem; }
+  .portal-toolbar, .portal-card {
+    background: #fff;
+    border: 1px solid #dcebea;
+    border-radius: 20px;
+    box-shadow: 0 10px 24px rgba(18, 88, 91, .08);
+  }
+  .portal-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; padding: 1rem; }
+  .portal-toolbar button, .portal-toolbar input {
+    border: 1px solid #c8dcdb;
+    border-radius: 999px;
+    padding: .65rem 1rem;
+    background: #fff;
+    color: #195e63;
+  }
+  .portal-toolbar .cx-picker-wrap { width: 180px; }
+  .portal-toolbar button.active { background: #dff5f2; border-color: #2b9c96; font-weight: 700; }
+  .portal-toolbar input { border-radius: 12px; }
+  .portal-state { padding: 2.5rem 1rem; text-align: center; color: #4f7477; }
+  .portal-error { color: #9f2f2f; }
+  .appointment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem; }
+  .portal-card { padding: 1.15rem; display: grid; gap: .85rem; }
+  .portal-card h2 { color: #164f55; font-size: 1.15rem; }
+  .portal-meta { display: flex; flex-wrap: wrap; gap: .55rem 1rem; color: #507276; font-size: .9rem; }
+  .status-pill { width: fit-content; border-radius: 999px; padding: .28rem .72rem; font-size: .78rem; font-weight: 700; }
+  .status-scheduled, .status-confirmed { background: #dff5f2; color: #0c6a63; }
+  .status-completed { background: #dcecff; color: #28578e; }
+  .status-cancelled { background: #ffe3df; color: #9a3a31; }
+  .portal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; border-top: 1px dashed #cce2df; padding-top: .85rem; }
+  .portal-actions button, .portal-actions a {
+    border: 1px solid #8ebbb9; border-radius: 999px; padding: .55rem .9rem;
+    background: #fff; color: #17666a; text-decoration: none; cursor: pointer;
+  }
+  .portal-actions .primary { background: #166d70; color: #fff; border-color: #166d70; }
+  .portal-modal {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10, 32, 38, .48); z-index: 1000; padding: 1rem;
+  }
+  .portal-modal.open { display: flex; }
+  .portal-modal-content { width: min(560px, 100%); max-height: 85vh; overflow: auto; background: #fff; border-radius: 20px; padding: 1.25rem; }
+  .portal-modal-content h2 { margin-bottom: 1rem; color: #164f55; }
+  .modal-row { display: grid; grid-template-columns: 130px 1fr; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid #edf3f2; }
+  .modal-row strong { color: #4f7477; }
+  .portal-toast { position: fixed; right: 1.25rem; bottom: 1.25rem; display: none; background: #165f62; color: #fff; padding: .85rem 1.1rem; border-radius: 12px; z-index: 1100; }
+  .portal-toast.show { display: block; }
+  @media (max-width: 680px) {
+    .portal-toolbar { align-items: stretch; }
+    .portal-toolbar button, .portal-toolbar input { width: 100%; }
+    .portal-toolbar .cx-picker-wrap { width: 100%; }
+    .modal-row { grid-template-columns: 1fr; gap: .2rem; }
+  }
+</style>
 
-  <!-- cards container -->
-  <div id="cardsContainer" class="cards-grid"></div>
-  <div id="noDataMsg" style="display: none; text-align: center; color: #3f8f8f; padding: 3rem;">No appointments found.</div>
-  
-  <!-- Appointment Details Modal -->
-  <div class="modal-overlay" id="appointmentModal">
-    <div class="modal">
-      <h2><i class="fas fa-calendar-alt" style="margin-right: 10px;"></i>Appointment Details</h2>
-      <div id="appointmentModalContent"></div>
-      <button class="close-modal" id="closeApptModal">Close</button>
+<div class="doctor-appointments">
+  <div class="portal-toolbar">
+    <button id="upcomingButton" class="active" type="button">Upcoming</button>
+    <button id="historyButton" type="button">History</button>
+    <input id="appointmentSearch" type="search" placeholder="Search patient" aria-label="Search patient">
+    <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="From date">
+      <input type="hidden" id="dateFrom" data-cx-date-value aria-label="Appointments from date">
+      <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-label="Choose appointments from date">
+        <span data-cx-date-display>From date</span>
+        <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="To date">
+      <input type="hidden" id="dateTo" data-cx-date-value aria-label="Appointments to date">
+      <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-label="Choose appointments to date">
+        <span data-cx-date-display>To date</span>
+        <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
+  <div id="appointmentState" class="portal-state">Loading appointments...</div>
+  <div id="appointmentGrid" class="appointment-grid"></div>
+</div>
 
-  <!-- Patient Details Modal -->
-  <div class="modal-overlay" id="patientModal">
-    <div class="modal">
-      <h2><i class="fas fa-user-injured"></i> Patient Profile</h2>
-      <div id="patientModalContent"></div>
-      <button class="close-modal" id="closePatientModal">Close</button>
-    </div>
+<div id="appointmentModal" class="portal-modal" role="dialog" aria-modal="true" aria-labelledby="appointmentModalTitle">
+  <div class="portal-modal-content">
+    <h2 id="appointmentModalTitle">Appointment details</h2>
+    <div id="appointmentModalContent"></div>
+    <div class="portal-actions"><button type="button" data-close-modal>Close</button></div>
   </div>
+</div>
 
-  <script>
-    (function() {
-      // ---------- DUMMY DATA ----------
-      const upcomingAppointments = [
-        {
-          aptId: 'APT-101',
-          patientName: 'Ravi Shukla',
-          patientAge: 54,
-          patientGender: 'Male',
-          patientPhone: '+91 98765 4321',
-          patientEmail: 'ravi.s@example.com',
-          patientAddress: '12 Lake View, Bangalore',
-          medicalHistory: 'Hypertension, Type 2 Diabetes',
-          date: '2025-04-05',
-          time: '10:30 AM',
-          type: 'Clinic',
-          status: 'Confirmed',
-          reason: 'Chest pain, shortness of breath',
-          notes: 'ECG suggested; bring previous reports.',
-          paymentStatus: 'Pending'
-        },
-        {
-          aptId: 'APT-102',
-          patientName: 'Anita Desai',
-          patientAge: 42,
-          patientGender: 'Female',
-          patientPhone: '+91 99887 6655',
-          patientEmail: 'anita.d@example.com',
-          patientAddress: '45 Green Park, Delhi',
-          medicalHistory: 'Asthma',
-          date: '2025-04-05',
-          time: '02:15 PM',
-          type: 'Online',
-          status: 'Confirmed',
-          reason: 'Follow-up, breathing difficulty',
-          notes: 'Video call link will be sent.',
-          paymentStatus: 'Paid'
-        },
-        {
-          aptId: 'APT-103',
-          patientName: 'John Mathew',
-          patientAge: 35,
-          patientGender: 'Male',
-          patientPhone: '+91 77665 4433',
-          patientEmail: 'john.m@example.com',
-          patientAddress: '22 MG Road, Chennai',
-          medicalHistory: 'Healthy',
-          date: '2025-04-06',
-          time: '09:45 AM',
-          type: 'Clinic',
-          status: 'Confirmed',
-          reason: 'Annual checkup',
-          notes: 'Fasting required.',
-          paymentStatus: 'Pending'
-        }
-      ];
+<div id="patientModal" class="portal-modal" role="dialog" aria-modal="true" aria-labelledby="patientModalTitle">
+  <div class="portal-modal-content">
+    <h2 id="patientModalTitle">Patient details</h2>
+    <div id="patientModalContent"></div>
+    <div class="portal-actions"><button type="button" data-close-modal>Close</button></div>
+  </div>
+</div>
+<div id="portalToast" class="portal-toast" role="status"></div>
 
-      const historyAppointments = [
-        {
-          aptId: 'APT-089',
-          patientName: 'Kavya Nair',
-          patientAge: 29,
-          patientGender: 'Female',
-          patientPhone: '+91 77665544',
-          patientEmail: 'kavya.n@example.com',
-          patientAddress: '7/2 East Street, Kochi',
-          medicalHistory: 'Migraine',
-          date: '2025-03-28',
-          time: '11:00 AM',
-          type: 'Clinic',
-          status: 'Completed',
-          reason: 'Severe headache',
-          notes: 'Prescribed sumatriptan',
-          paymentStatus: 'Paid',
-          paymentAmount: '₹1500'
-        },
-        {
-          aptId: 'APT-092',
-          patientName: 'Imran Khan',
-          patientAge: 48,
-          patientGender: 'Male',
-          patientPhone: '+91 88776655',
-          patientEmail: 'imran.k@example.com',
-          patientAddress: '33 Jubilee Hills, Hyderabad',
-          medicalHistory: 'Heart condition',
-          date: '2025-03-25',
-          time: '03:30 PM',
-          type: 'Online',
-          status: 'Cancelled',
-          reason: 'Fever, cough',
-          notes: 'Cancelled by patient',
-          paymentStatus: 'Refunded',
-          paymentAmount: '₹2000'
-        },
-        {
-          aptId: 'APT-095',
-          patientName: 'Sunita Reddy',
-          patientAge: 51,
-          patientGender: 'Female',
-          patientPhone: '+91 99887766',
-          patientEmail: 'sunita.r@example.com',
-          patientAddress: '88 Banjara Hills, Hyderabad',
-          medicalHistory: 'Arthritis',
-          date: '2025-03-22',
-          time: '09:00 AM',
-          type: 'Clinic',
-          status: 'Completed',
-          reason: 'Joint pain',
-          notes: 'X-ray done',
-          paymentStatus: 'Paid',
-          paymentAmount: '₹1200'
-        }
-      ];
+<script>
+  (function () {
+    const apiUrl = "{% url 'doctor_appointments_api' %}";
+    const completeUrlTemplate = "{% url 'doctor_appointment_complete_api' appointment_id='00000000-0000-0000-0000-000000000000' %}";
+    const prescriptionUrl = "{% url 'doctor_prescription' %}";
+    const state = { appointments: [], view: "upcoming" };
+    const grid = document.getElementById("appointmentGrid");
+    const stateNode = document.getElementById("appointmentState");
+    const search = document.getElementById("appointmentSearch");
+    const dateFrom = document.getElementById("dateFrom");
+    const dateTo = document.getElementById("dateTo");
+    const toast = document.getElementById("portalToast");
 
-      // current displayed data
-      let currentAppointments = upcomingAppointments; // default
-      let currentView = 'upcoming'; // 'upcoming' or 'history'
+    function showToast(message, isError) {
+      toast.textContent = message;
+      toast.style.background = isError ? "#9f2f2f" : "#165f62";
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 3500);
+    }
 
-      // DOM elements
-      const cardsContainer = document.getElementById('cardsContainer');
-      const noDataMsg = document.getElementById('noDataMsg');
-      const btnUpcoming = document.getElementById('btnUpcoming');
-      const btnHistory = document.getElementById('btnHistory');
-      const appointmentModal = document.getElementById('appointmentModal');
-      const patientModal = document.getElementById('patientModal');
-      const appointmentModalContent = document.getElementById('appointmentModalContent');
-      const patientModalContent = document.getElementById('patientModalContent');
-      const closeApptModal = document.getElementById('closeApptModal');
-      const closePatientModal = document.getElementById('closePatientModal');
+    function statusClass(status) {
+      return `status-${String(status || "").toLowerCase()}`;
+    }
 
-      // Helper: render cards based on currentAppointments and view
-      function renderCards() {
-        if (!currentAppointments.length) {
-          cardsContainer.innerHTML = '';
-          noDataMsg.style.display = 'block';
-          return;
-        }
-        noDataMsg.style.display = 'none';
-
-        let html = '';
-        currentAppointments.forEach((apt, index) => {
-          // determine status class for upcoming/history
-          let statusClass = '';
-          if (currentView === 'upcoming') {
-            statusClass = 'status-upcoming'; // confirmed
-          } else {
-            statusClass = apt.status === 'Completed' ? 'status-completed' : 'status-cancelled';
-          }
-
-          // for upcoming status text we keep original status (Confirmed) but can also show as "Confirmed"
-          const statusText = currentView === 'upcoming' ? apt.status : apt.status;
-
-          html += `
-            <div class="appointment-card" data-index="${index}">
-              <div class="card-header">
-                <span class="apt-id"><i class="fas fa-hashtag"></i> ${apt.aptId}</span>
-                <span class="type-badge"><i class="fas fa-${apt.type === 'Online' ? 'video' : 'hospital'}"></i> ${apt.type}</span>
-              </div>
-              <div class="patient-name">
-                <i class="fas fa-user-circle"></i> ${apt.patientName}
-                <i class="fas fa-eye view-patient" data-index="${index}" style="margin-left: auto;" title="View patient details"></i>
-              </div>
-              <div class="card-details">
-                <span class="detail-item"><i class="fas fa-calendar"></i> ${apt.date}</span>
-                <span class="detail-item"><i class="fas fa-clock"></i> ${apt.time}</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span class="status-badge ${statusClass}">${statusText}</span>
-                ${currentView === 'history' ? `<span class="detail-item"><i class="fas fa-rupee-sign"></i> ${apt.paymentAmount || 'N/A'}</span>` : ''}
-              </div>
-              <div class="card-actions">
-                <a href="{% url 'doctor_prescription' %}" class="btn-icon prescribe-btn" data-index="${index}"><i class="fas fa-prescription"></i> Write Prescription</a>
-                <button class="btn-icon view-details" data-index="${index}"><i class="fas fa-info-circle"></i> Details</button>
-              </div>
-            </div>
-          `;
-        });
-        cardsContainer.innerHTML = html;
-
-        // attach event listeners to eye icons and details buttons
-        document.querySelectorAll('.view-patient').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const index = btn.dataset.index;
-            openPatientModal(currentAppointments[index]);
-          });
-        });
-
-        document.querySelectorAll('.view-details').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const index = btn.dataset.index;
-            openAppointmentModal(currentAppointments[index]);
-          });
-        });
-
-        // attach event listeners to the new Prescribed buttons
-        document.querySelectorAll('.prescribe-btn').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            window.location.href = btn.getAttribute('href') || "{% url 'doctor_prescription' %}";
-            return;
-            const index = btn.dataset.index;
-            const apt = currentAppointments[index];
-            alert(`Prescription for ${apt.patientName} (${apt.aptId}) – coming soon.`);
-          });
-        });
-      }
-
-      // open appointment modal
-      function openAppointmentModal(apt) {
-        const content = `
-          <div class="modal-field"><i class="fas fa-id-card"></i><span class="field-label">Appointment ID:</span><span class="field-value">${apt.aptId}</span></div>
-          <div class="modal-field"><i class="fas fa-user"></i><span class="field-label">Patient:</span><span class="field-value">${apt.patientName}</span></div>
-          <div class="modal-field"><i class="fas fa-calendar"></i><span class="field-label">Date:</span><span class="field-value">${apt.date}</span></div>
-          <div class="modal-field"><i class="fas fa-clock"></i><span class="field-label">Time:</span><span class="field-value">${apt.time}</span></div>
-          <div class="modal-field"><i class="fas fa-stethoscope"></i><span class="field-label">Type:</span><span class="field-value">${apt.type}</span></div>
-          <div class="modal-field"><i class="fas fa-notes-medical"></i><span class="field-label">Reason:</span><span class="field-value">${apt.reason || 'N/A'}</span></div>
-          <div class="modal-field"><i class="fas fa-comment"></i><span class="field-label">Notes:</span><span class="field-value">${apt.notes || 'N/A'}</span></div>
-          <div class="modal-field"><i class="fas fa-credit-card"></i><span class="field-label">Payment status:</span><span class="field-value">${apt.paymentStatus}</span></div>
-          ${apt.paymentAmount ? `<div class="modal-field"><i class="fas fa-rupee-sign"></i><span class="field-label">Amount:</span><span class="field-value">${apt.paymentAmount}</span></div>` : ''}
-          <div class="modal-field"><i class="fas fa-venus-mars"></i><span class="field-label">Age/Gender:</span><span class="field-value">${apt.patientAge} yrs, ${apt.patientGender}</span></div>
-          <div class="modal-field"><i class="fas fa-phone-alt"></i><span class="field-label">Contact:</span><span class="field-value">${apt.patientPhone}</span></div>
-        `;
-        appointmentModalContent.innerHTML = content;
-        appointmentModal.style.display = 'flex';
-      }
-
-      function openPatientModal(apt) {
-        const content = `
-          <div class="patient-photo"><i class="fas fa-user-circle"></i></div>
-          <div class="modal-field"><i class="fas fa-user"></i><span class="field-label">Name:</span><span class="field-value">${apt.patientName}</span></div>
-          <div class="modal-field"><i class="fas fa-calendar-alt"></i><span class="field-label">Age:</span><span class="field-value">${apt.patientAge}</span></div>
-          <div class="modal-field"><i class="fas fa-venus-mars"></i><span class="field-label">Gender:</span><span class="field-value">${apt.patientGender}</span></div>
-          <div class="modal-field"><i class="fas fa-phone-alt"></i><span class="field-label">Phone:</span><span class="field-value">${apt.patientPhone}</span></div>
-          <div class="modal-field"><i class="fas fa-envelope"></i><span class="field-label">Email:</span><span class="field-value">${apt.patientEmail || 'N/A'}</span></div>
-          <div class="modal-field"><i class="fas fa-map-marker-alt"></i><span class="field-label">Address:</span><span class="field-value">${apt.patientAddress || 'N/A'}</span></div>
-          <div class="modal-field"><i class="fas fa-notes-medical"></i><span class="field-label">Medical history:</span><span class="field-value">${apt.medicalHistory || 'N/A'}</span></div>
-        `;
-        patientModalContent.innerHTML = content;
-        patientModal.style.display = 'flex';
-      }
-
-      // toggle functions
-      function showUpcoming() {
-        btnUpcoming.classList.add('active');
-        btnHistory.classList.remove('active');
-        currentAppointments = upcomingAppointments;
-        currentView = 'upcoming';
-        renderCards();
-      }
-
-      function showHistory() {
-        btnHistory.classList.add('active');
-        btnUpcoming.classList.remove('active');
-        currentAppointments = historyAppointments;
-        currentView = 'history';
-        renderCards();
-      }
-
-      // event listeners for toggle
-      btnUpcoming.addEventListener('click', showUpcoming);
-      btnHistory.addEventListener('click', showHistory);
-
-      // close modals
-      closeApptModal.addEventListener('click', () => appointmentModal.style.display = 'none');
-      closePatientModal.addEventListener('click', () => patientModal.style.display = 'none');
-      window.addEventListener('click', (e) => {
-        if (e.target === appointmentModal) appointmentModal.style.display = 'none';
-        if (e.target === patientModal) patientModal.style.display = 'none';
+    function filteredAppointments() {
+      const query = search.value.trim().toLowerCase();
+      const from = dateFrom.value;
+      const to = dateTo.value;
+      return state.appointments.filter((appointment) => {
+        const status = appointment.appt_status;
+        const isUpcoming = ["SCHEDULED", "CONFIRMED"].includes(status);
+        if ((state.view === "upcoming") !== isUpcoming) return false;
+        if (query && !`${appointment.patient_name} ${appointment.patient_email}`.toLowerCase().includes(query)) return false;
+        if (from && appointment.date < from) return false;
+        if (to && appointment.date > to) return false;
+        return true;
       });
+    }
 
-      // initial render
-      renderCards();
-    })();
-  </script>
-  
+    function render() {
+      const appointments = filteredAppointments();
+      grid.innerHTML = "";
+      if (!appointments.length) {
+        stateNode.textContent = "No appointments match this view.";
+        stateNode.style.display = "block";
+        return;
+      }
+      stateNode.style.display = "none";
+      grid.innerHTML = appointments.map((appointment) => {
+        const id = DoctorPortal.escapeHtml(appointment.id);
+        const status = DoctorPortal.escapeHtml(appointment.appt_status);
+        const canComplete = !["COMPLETED", "CANCELLED"].includes(appointment.appt_status)
+          && appointment.date <= new Date().toISOString().slice(0, 10);
+        return `
+          <article class="portal-card">
+            <div class="portal-meta"><span>${id}</span><span>${DoctorPortal.escapeHtml(appointment.appt_type)}</span></div>
+            <h2>${DoctorPortal.escapeHtml(appointment.patient_name)}</h2>
+            <div class="portal-meta">
+              <span><i class="fas fa-calendar"></i> ${DoctorPortal.formatDate(appointment.date)}</span>
+              <span><i class="fas fa-clock"></i> ${DoctorPortal.formatTime(appointment.start_time)}-${DoctorPortal.formatTime(appointment.end_time)}</span>
+            </div>
+            <span class="status-pill ${statusClass(appointment.appt_status)}">${status}</span>
+            <div class="portal-actions">
+              ${canComplete ? `<button type="button" data-complete="${id}">Mark complete</button>` : ""}
+              <button type="button" data-patient="${id}">Patient</button>
+              <button type="button" data-details="${id}">Details</button>
+              ${appointment.appt_status !== "CANCELLED" ? `<a class="primary" href="${prescriptionUrl}?appointment_id=${encodeURIComponent(appointment.id)}">Prescription</a>` : ""}
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function findAppointment(id) {
+      return state.appointments.find((appointment) => appointment.id === id);
+    }
+
+    function modalRows(data) {
+      return data.map(([label, value]) => `
+        <div class="modal-row"><strong>${DoctorPortal.escapeHtml(label)}</strong><span>${DoctorPortal.escapeHtml(value || "N/A")}</span></div>
+      `).join("");
+    }
+
+    function openModal(id, patient) {
+      const appointment = findAppointment(id);
+      if (!appointment) return;
+      const content = patient ? [
+        ["Name", appointment.patient_name],
+        ["Age", appointment.patient_age],
+        ["Gender", appointment.patient_gender],
+        ["Phone", appointment.patient_mobile],
+        ["Email", appointment.patient_email],
+        ["Allergies", appointment.patient_allergies],
+        ["Conditions", appointment.patient_conditions],
+      ] : [
+        ["Appointment", appointment.id],
+        ["Patient", appointment.patient_name],
+        ["Date", DoctorPortal.formatDate(appointment.date)],
+        ["Time", `${DoctorPortal.formatTime(appointment.start_time)}-${DoctorPortal.formatTime(appointment.end_time)}`],
+        ["Type", appointment.appt_type],
+        ["Status", appointment.appt_status],
+        ["Reason/notes", appointment.notes],
+        ["Fee", DoctorPortal.formatCurrency(appointment.base_fee)],
+      ];
+      document.getElementById(patient ? "patientModalContent" : "appointmentModalContent").innerHTML = modalRows(content);
+      document.getElementById(patient ? "patientModal" : "appointmentModal").classList.add("open");
+    }
+
+    async function completeAppointment(id) {
+      const url = completeUrlTemplate.replace("00000000-0000-0000-0000-000000000000", id);
+      try {
+        await DoctorPortal.request(url, { method: "POST" });
+        await loadAppointments();
+        showToast("Appointment marked complete.");
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    }
+
+    async function loadAppointments() {
+      stateNode.textContent = "Loading appointments...";
+      stateNode.className = "portal-state";
+      stateNode.style.display = "block";
+      grid.innerHTML = "";
+      try {
+        state.appointments = await DoctorPortal.request(apiUrl);
+        render();
+      } catch (error) {
+        stateNode.textContent = error.message;
+        stateNode.className = "portal-state portal-error";
+      }
+    }
+
+    document.getElementById("upcomingButton").addEventListener("click", () => {
+      state.view = "upcoming";
+      document.getElementById("upcomingButton").classList.add("active");
+      document.getElementById("historyButton").classList.remove("active");
+      render();
+    });
+    document.getElementById("historyButton").addEventListener("click", () => {
+      state.view = "history";
+      document.getElementById("historyButton").classList.add("active");
+      document.getElementById("upcomingButton").classList.remove("active");
+      render();
+    });
+    search.addEventListener("input", render);
+    dateFrom.addEventListener("change", render);
+    dateTo.addEventListener("change", render);
+    grid.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-complete], [data-patient], [data-details]");
+      if (!target) return;
+      if (target.dataset.complete) completeAppointment(target.dataset.complete);
+      if (target.dataset.patient) openModal(target.dataset.patient, true);
+      if (target.dataset.details) openModal(target.dataset.details, false);
+    });
+    document.querySelectorAll("[data-close-modal]").forEach((button) => {
+      button.addEventListener("click", () => button.closest(".portal-modal").classList.remove("open"));
+    });
+    document.querySelectorAll(".portal-modal").forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) modal.classList.remove("open");
+      });
+    });
+    loadAppointments();
+  })();
+</script>
 {% endblock %}

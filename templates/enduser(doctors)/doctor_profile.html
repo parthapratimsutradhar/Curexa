@@ -1,596 +1,425 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Doctor Profile | MedConnect</title>
-  <!-- Font Awesome 6 (icons) & Google Font Inter -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+{% extends 'enduser(doctors)/base.html' %}
+{% load static %}
 
-    body {
-      background: linear-gradient(165deg, #f0f9ff 0%, #e6f7f0 100%);
-      font-family: "Inter", system-ui, sans-serif;
-      padding: 2rem 1.5rem;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      color: #164a5f;
-    }
+{% block title %}Doctor Profile | Curexa{% endblock %}
+{% block page_title %}Profile{% endblock %}
 
-    .profile-container {
-      max-width: 1300px;
-      width: 100%;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 1.8rem;
-    }
+{% block content %}
+<style>
+  .profile-layout { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+  .profile-card { background: #fff; border: 1px solid #dcebea; border-radius: 20px; padding: 1.25rem; box-shadow: 0 10px 24px rgba(18,88,91,.08); }
+  .profile-summary { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 1.75rem; padding: 1.5rem; }
+  .profile-photo-frame { position: relative; width: 170px; height: 170px; margin: 0; }
+  .profile-photo { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; object-position: center; display: block; border: 5px solid #fff; box-shadow: 0 0 0 3px #84cbc6, 0 12px 28px rgba(18,88,91,.18); }
+  .profile-placeholder { display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #dff5f2, #a9ddd8); color: #166d70; font-size: 3.1rem; font-weight: 800; letter-spacing: .04em; }
+  .profile-photo-edit-button { position: absolute; right: 4px; bottom: 4px; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; border-radius: 50%; background: #166d70; color: #fff; box-shadow: 0 6px 16px rgba(18,88,91,.24); cursor: pointer; }
+  .profile-photo-edit-button:hover { background: #0f5457; }
+  .profile-card h2 { color: #164f55; margin-bottom: .35rem; }
+  .profile-summary-content h2 { font-size: 1.75rem; margin: 0 0 .35rem; }
+  .profile-summary-content p { margin: .2rem 0; }
+  .profile-card h3 { color: #164f55; margin: 1.25rem 0 .65rem; }
+  .profile-card p { color: #4f7477; line-height: 1.65; }
+  .profile-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+  .profile-list li { display: grid; grid-template-columns: 130px 1fr; gap: .65rem; padding-bottom: .65rem; border-bottom: 1px solid #edf3f2; }
+  .profile-list strong { color: #4f7477; }
+  .profile-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.25rem; }
+  .profile-actions a, .profile-actions button { border: 1px solid #166d70; border-radius: 999px; padding: .65rem 1rem; color: #166d70; text-decoration: none; font-weight: 700; background: #fff; cursor: pointer; }
+  .profile-actions .primary { background: #166d70; color: #fff; }
+  body.profile-edit-open { overflow: hidden; }
+  .profile-edit { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 1200; padding: 1.25rem; background: rgba(13, 45, 49, .55); backdrop-filter: blur(3px); }
+  .profile-edit.open { display: flex; }
+  .profile-edit-dialog { width: min(940px, 100%); max-height: calc(100vh - 2.5rem); display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 24px; box-shadow: 0 28px 70px rgba(10, 54, 57, .28); }
+  .profile-edit-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.35rem 1.5rem; border-bottom: 1px solid #dcebea; }
+  .profile-edit-header h2 { color: #164f55; margin: 0 0 .25rem; }
+  .profile-edit-header p { margin: 0; color: #607e81; }
+  .profile-edit-close { width: 40px; height: 40px; border: 1px solid #c7dcdb; border-radius: 50%; background: #fff; color: #17666a; font-size: 1.1rem; cursor: pointer; }
+  #profileEditForm { min-height: 0; display: flex; flex-direction: column; }
+  .profile-edit-body { overflow-y: auto; padding: 1.35rem 1.5rem 1.5rem; }
+  .profile-edit-section + .profile-edit-section { margin-top: 1.35rem; padding-top: 1.35rem; border-top: 1px solid #edf3f2; }
+  .profile-edit-section h3 { color: #164f55; margin: 0 0 .85rem; font-size: 1rem; }
+  .profile-edit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; }
+  .profile-edit-grid label { display: grid; gap: .38rem; color: #4f7477; font-size: .82rem; font-weight: 700; }
+  .profile-edit-grid label.wide { grid-column: 1 / -1; }
+  .profile-edit-grid input, .profile-edit-grid textarea { width: 100%; min-height: 44px; border: 1px solid #bfd8d6; border-radius: 12px; padding: .65rem .75rem; background: #fff; color: #1a5358; font-size: .95rem; }
+  .profile-edit-grid .cx-picker-wrap { width: 100%; }
+  .profile-edit-grid input:focus, .profile-edit-grid textarea:focus { outline: none; border-color: #2b9c96; box-shadow: 0 0 0 3px rgba(43,156,150,.14); }
+  .profile-edit-grid textarea { min-height: 110px; resize: vertical; }
+  .profile-edit-grid input[type="checkbox"] { width: 18px; min-height: 18px; margin: 0; accent-color: #166d70; }
+  .profile-photo-edit { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1rem; background: #f7fcfb; border: 1px solid #dcebea; border-radius: 14px; }
+  .profile-photo-preview { position: relative; width: 112px; height: 112px; }
+  .profile-photo-preview img, .profile-photo-preview-fallback { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; object-position: center; border: 4px solid #fff; box-shadow: 0 0 0 2px #84cbc6; }
+  .profile-photo-preview-fallback { display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #dff5f2, #a9ddd8); color: #166d70; font-size: 2rem; font-weight: 800; }
+  .profile-photo-controls { display: grid; gap: .65rem; }
+  .profile-photo-upload { width: fit-content; display: inline-flex; align-items: center; gap: .5rem; border: 1px solid #166d70; border-radius: 999px; padding: .55rem .85rem; background: #fff; color: #166d70; font-weight: 700; cursor: pointer; }
+  .profile-photo-upload:focus, .profile-photo-upload:hover { background: #effafa; outline: none; }
+  .profile-photo-input { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 1px !important; opacity: 0; overflow: hidden; }
+  .profile-photo-name { color: #607e81; font-size: .78rem; font-weight: 400; }
+  .profile-photo-edit small { color: #607e81; font-weight: 400; }
+  .profile-checkbox-row { display: flex !important; align-items: center; gap: .55rem !important; }
+  .profile-edit-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.5rem; border-top: 1px solid #dcebea; background: #fff; }
+  .profile-edit-state { color: #9f2f2f; min-height: 1.2rem; }
+  .profile-edit-actions { display: flex; justify-content: flex-end; gap: .65rem; }
+  .profile-edit-actions button { border: 1px solid #166d70; border-radius: 999px; padding: .65rem 1.1rem; background: #fff; color: #166d70; font-weight: 700; cursor: pointer; }
+  .profile-edit-actions .primary { background: #166d70; color: #fff; }
+  .profile-edit-actions button:disabled { opacity: .55; cursor: not-allowed; }
+  .profile-photo-dialog { width: min(520px, 100%); }
+  .profile-photo-body { padding-bottom: .75rem; }
+  .profile-photo-panel .profile-photo-edit { grid-template-columns: 124px minmax(0, 1fr); }
+  @media (max-width: 800px) {
+    .profile-summary { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 1.1rem; }
+    .profile-summary-content { width: 100%; }
+    .profile-actions { justify-content: center; }
+    .profile-list li { grid-template-columns: 1fr; gap: .2rem; }
+    .profile-edit { padding: 0; align-items: flex-end; }
+    .profile-edit-dialog { width: 100%; max-height: 96vh; border-radius: 24px 24px 0 0; }
+    .profile-edit-grid { grid-template-columns: 1fr; }
+    .profile-edit-grid label.wide { grid-column: auto; }
+    .profile-photo-edit { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .profile-photo-panel .profile-photo-edit { grid-template-columns: 1fr; }
+    .profile-photo-controls { justify-items: center; }
+    .profile-edit-footer { align-items: stretch; flex-direction: column; }
+    .profile-edit-actions { width: 100%; }
+    .profile-edit-actions button { flex: 1; }
+  }
+</style>
 
-    /* back button (top left) */
-    .back-nav {
-      display: flex;
-      justify-content: flex-start;
-      margin-bottom: -0.2rem; /* fine-tune spacing */
-    }
-    .back-link {
-      background: white;
-      border-radius: 40px;
-      padding: 0.6rem 1.4rem 0.6rem 1.2rem;
-      box-shadow: 0 8px 16px -10px #1f7a7e50, 0 2px 6px #b3e2dd;
-      font-weight: 500;
-      color: #1a616b;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 1rem;
-      border: 1px solid #d0f0eb;
-      transition: all 0.2s ease;
-    }
-    .back-link i {
-      font-size: 1.1rem;
-      color: #359f9b;
-    }
-    .back-link:hover {
-      background: #effbf9;
-      border-color: #73c7c0;
-      transform: translateX(-3px);
-      box-shadow: 0 12px 20px -14px #126b67;
-    }
-
-    /* card style */
-    .card {
-      background: #ffffffdd;
-      backdrop-filter: blur(2px);
-      background: white;
-      border-radius: 28px;
-      padding: 1.8rem 2rem;
-      box-shadow: 0 20px 30px -10px rgba(35, 95, 110, 0.12), 0 8px 18px -6px rgba(15, 130, 120, 0.1);
-      transition: all 0.25s ease;
-      border: 1px solid rgba(140, 210, 200, 0.2);
-    }
-
-    .card:hover {
-      box-shadow: 0 26px 40px -14px rgba(24, 110, 115, 0.2);
-      transform: translateY(-3px);
-    }
-
-    /* profile header */
-    .profile-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 2rem;
-      background: linear-gradient(115deg, white 60%, #f3fcfc 100%);
-    }
-
-    .profile-photo {
-      width: 120px;
-      height: 120px;
-      background: linear-gradient(145deg, #b8e2e0, #a0d0d9);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-size: 4rem;
-      box-shadow: 0 16px 24px -8px #2d868b50;
-      border: 4px solid white;
-    }
-
-    .profile-title h1 {
-      font-size: 2.4rem;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      color: #0f4857;
-      margin-bottom: 0.2rem;
-    }
-
-    .profile-sub {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.8rem 2rem;
-      margin: 0.6rem 0 0.4rem;
-      color: #2b6c7a;
-    }
-
-    .profile-sub span {
-      background: #def0f0;
-      padding: 0.3rem 1rem;
-      border-radius: 30px;
-      font-weight: 500;
-      font-size: 0.95rem;
-    }
-
-    .rating-stars {
-      color: #f9b43a;
-      font-size: 1.1rem;
-      letter-spacing: 2px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: #fef6e6;
-      padding: 0.3rem 1rem;
-      border-radius: 30px;
-    }
-
-    .rating-stars span {
-      margin-left: 6px;
-      color: #1e5f6b;
-      font-weight: 600;
-      background: transparent;
-      padding: 0;
-    }
-
-    /* about row with toggle */
-    .about-card {
-      margin-bottom: 0.5rem;
-      background: #ffffff;
-    }
-
-    .about-short {
-      font-size: 1.05rem;
-      line-height: 1.5;
-      color: #235b68;
-      margin-bottom: 1rem;
-    }
-
-    .about-full {
-      font-size: 1.02rem;
-      line-height: 1.6;
-      color: #1b4d58;
-      margin-bottom: 1.2rem;
-      border-left: 4px solid #44b3ab;
-      padding-left: 1.2rem;
-      background: #f3fcfb;
-      border-radius: 0 16px 16px 0;
-      padding: 1rem 1.5rem;
-    }
-
-    .hidden {
-      display: none;
-    }
-
-    .toggle-btn {
-      background: transparent;
-      border: 1.5px solid #3ba5a1;
-      color: #1c7478;
-      font-weight: 600;
-      padding: 0.5rem 1.5rem;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: 0.2s;
-      font-size: 0.95rem;
-      box-shadow: 0 2px 6px #bbe4e0;
-    }
-
-    .toggle-btn:hover {
-      background: #d5f2ef;
-      border-color: #27827e;
-      transform: scale(1.02);
-    }
-
-    /* info grid (education, specializations, languages) */
-    .info-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.8rem;
-      margin: 1.5rem 0 0.5rem;
-    }
-
-    .info-card {
-      flex: 1 1 200px;
-      background: #ffffff;
-      border-radius: 24px;
-      padding: 1.8rem 1.5rem;
-      box-shadow: 0 10px 20px -8px #1d707030;
-      border: 1px solid #e7f3f0;
-    }
-
-    .info-card h3 {
-      font-size: 1.4rem;
-      font-weight: 600;
-      margin-bottom: 1.2rem;
-      color: #145e66;
-      border-left: 5px solid #52b9b2;
-      padding-left: 1rem;
-    }
-
-    .info-card ul {
-      list-style: none;
-    }
-
-    .info-card li {
-      margin-bottom: 0.8rem;
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
-      color: #1d5868;
-    }
-
-    .info-card i {
-      color: #359f9b;
-      width: 1.5rem;
-      font-size: 1.2rem;
-    }
-
-    /* contact + availability side by side */
-    .contact-availability-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.8rem;
-    }
-
-    .contact-card, .availability-card {
-      flex: 1 1 280px;
-    }
-
-    .contact-card p {
-      margin: 1rem 0;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      font-size: 1.05rem;
-      color: #215f6b;
-    }
-
-    .contact-card i {
-      width: 2rem;
-      color: #2f9490;
-      font-size: 1.3rem;
-    }
-
-    .availability-card .days, 
-    .availability-card .time-slots {
-      background: #edf9f5;
-      padding: 0.8rem 1.2rem;
-      border-radius: 18px;
-      margin-bottom: 1rem;
-      font-weight: 500;
-    }
-
-    .next-slot {
-      background: #d0f0ec;
-      padding: 0.9rem 1.2rem;
-      border-radius: 18px;
-      color: #0b4e53;
-      font-weight: 600;
-    }
-
-    .next-slot i {
-      margin-right: 0.5rem;
-      color: #14837c;
-    }
-
-    /* appointment cta */
-    .appointment-section {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      background: linear-gradient(95deg, #f4fcfd, #e6faf5);
-      border-left: 8px solid #38b2a6;
-    }
-
-    .appointment-info h3 {
-      font-size: 1.6rem;
-      font-weight: 600;
-      color: #0b4e55;
-    }
-
-    .appointment-info p {
-      font-size: 1.1rem;
-      margin-top: 0.4rem;
-      color: #1b6d75;
-    }
-
-    .appointment-btn {
-      background: #1f7f7c;
-      border: none;
-      color: white;
-      font-size: 1.3rem;
-      font-weight: 600;
-      padding: 1rem 2.5rem;
-      border-radius: 60px;
-      cursor: pointer;
-      box-shadow: 0 12px 24px -12px #186b68;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.7rem;
-      border: 1px solid #b7e3de;
-    }
-
-    .appointment-btn i {
-      font-size: 1.2rem;
-    }
-
-    .appointment-btn:hover {
-      background: #136764;
-      transform: scale(1.02);
-      box-shadow: 0 18px 28px -12px #0d5f5c;
-    }
-
-    .appointment-btn:active {
-      transform: scale(0.96);
-    }
-
-    /* animation class added via js */
-    .btn-click-animate {
-      transform: scale(0.94) !important;
-      background: #0f5f5c !important;
-      box-shadow: 0 6px 12px -6px #063a37 !important;
-    }
-
-    /* patient reviews */
-    .reviews-section h3 {
-      font-size: 1.9rem;
-      font-weight: 600;
-      color: #0b4e57;
-      margin-bottom: 1.5rem;
-      padding-left: 0.5rem;
-    }
-
-    .reviews-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.8rem;
-    }
-
-    .review-card {
-      background: white;
-      border-radius: 28px;
-      padding: 1.8rem;
-      box-shadow: 0 12px 22px -12px #23676730;
-      transition: 0.2s;
-    }
-
-    .review-card:hover {
-      transform: translateY(-5px);
-    }
-
-    .reviewer {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-
-    .reviewer i {
-      font-size: 2.5rem;
-      color: #378f8b;
-    }
-
-    .stars {
-      color: #f9b43a;
-      margin: 0.5rem 0 0.7rem;
-      letter-spacing: 3px;
-    }
-
-    .review-text {
-      color: #1d5763;
-      line-height: 1.5;
-      font-size: 0.98rem;
-      border-top: 1px dashed #b1dfda;
-      padding-top: 1rem;
-    }
-
-    /* responsiveness */
-    @media (max-width: 700px) {
-      body { padding: 1rem; }
-      .profile-header { flex-direction: column; text-align: center; }
-      .profile-title h1 { font-size: 2rem; }
-      .appointment-section { flex-direction: column; text-align: center; gap: 1.5rem; }
-      .card { padding: 1.5rem; }
-      /* back button stays left, no extra change needed */
-    }
-  </style>
-</head>
-<body>
-  <div class="profile-container">
-    <!-- BACK BUTTON (top left) added as first element inside container -->
-    <div class="back-nav">
-      <a href="#" class="back-link" onclick="history.back(); return false;"><i class="fas fa-arrow-left"></i> Go Back</a>
+<div class="profile-layout">
+  <section class="profile-card profile-summary">
+    <div class="profile-photo-frame">
+      {% if doctor_profile.profile_picture and doctor_profile.profile_picture.0 %}
+        <img class="profile-photo" src="{{ doctor_profile.profile_picture.0 }}" alt="{{ request.user.get_full_name }}">
+      {% else %}
+        <div class="profile-photo profile-placeholder">{{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}</div>
+      {% endif %}
+      <button id="profilePhotoEditButton" class="profile-photo-edit-button" type="button" aria-label="Change profile photo"><i class="fas fa-camera"></i></button>
     </div>
-
-    <!-- Header Card -->
-    <div class="card profile-header">
-      <div class="profile-photo">
-        <i class="fas fa-user-doctor"></i>
+    <div class="profile-summary-content">
+      <h2>{{ request.user.get_full_name|default:request.user.email }}</h2>
+      <p>{{ doctor_profile.specialization.name|default:"Specialization not set" }}</p>
+      <p>{{ doctor_profile.specialization.department.name|default:"Department not set" }}</p>
+      <div class="profile-actions">
+        <a class="primary" href="{% url 'doctor_appointment_management' %}">Appointments</a>
+        <button id="editProfileButton" type="button">Edit profile</button>
+        <a href="{% url 'doctor_logout' %}">Log out</a>
       </div>
-      <div class="profile-title">
-        <h1>Dr. Sarah Mitchell</h1>
-        <div class="profile-sub">
-          <span><i class="fas fa-heart-pulse"></i> Cardiologist</span>
-          <span><i class="fas fa-hospital"></i> Mayo Clinic</span>
-          <span><i class="fas fa-calendar-check"></i> 12+ years</span>
+    </div>
+  </section>
+
+  <section class="profile-card">
+    <h2>Professional details</h2>
+    <ul class="profile-list">
+      <li><strong>Email</strong><span>{{ request.user.email }}</span></li>
+      <li><strong>License</strong><span>{{ doctor_profile.license_number|default:"Not provided" }}</span></li>
+      <li><strong>Experience</strong><span>{{ doctor_profile.experience_years }} years</span></li>
+      <li><strong>Consultation fee</strong><span>{{ doctor_profile.consultation_fee|floatformat:2 }}</span></li>
+      <li><strong>Contact</strong><span>{{ doctor_profile.contact_number|default:"Not provided" }}</span></li>
+      <li><strong>Clinic address</strong><span>{{ doctor_profile.clinic_address|default:"Not provided" }}</span></li>
+      <li><strong>Address</strong><span>{% if doctor_profile.house_number or doctor_profile.street or doctor_profile.city %}{{ doctor_profile.house_number }} {{ doctor_profile.street }}, {{ doctor_profile.city }}, {{ doctor_profile.state }} {{ doctor_profile.pin_code }}, {{ doctor_profile.country }}{% else %}Not provided{% endif %}</span></li>
+    </ul>
+
+    <h3>About</h3>
+    <p>{{ doctor_profile.bio|default:"No professional biography has been added." }}</p>
+
+    <h3>Qualifications</h3>
+    {% if doctor_qualifications %}
+      <ul class="profile-list">
+        {% for qualification in doctor_qualifications %}
+          <li><strong>{{ qualification.degree }}</strong><span>{{ qualification.institution }} · {{ qualification.completion_year|date:"Y" }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No qualifications have been added.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section id="editProfilePanel" class="profile-edit" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle">
+  <div class="profile-edit-dialog">
+    <header class="profile-edit-header">
+      <div>
+        <h2 id="editProfileTitle">Edit profile</h2>
+        <p>Update your personal, contact, and professional details.</p>
+      </div>
+      <button id="closeProfileEdit" class="profile-edit-close" type="button" aria-label="Close profile editor"><i class="fas fa-times"></i></button>
+    </header>
+    <form id="profileEditForm">
+      <div class="profile-edit-body">
+        <section class="profile-edit-section">
+          <h3>Personal details</h3>
+          <div class="profile-edit-grid">
+            <label><span>First name</span><input name="first_name" value="{{ request.user.first_name }}" required></label>
+            <label><span>Middle name</span><input name="middle_name" value="{{ request.user.middle_name|default:'' }}"></label>
+            <label><span>Last name</span><input name="last_name" value="{{ request.user.last_name }}" required></label>
+            <label><span>Email</span><input name="email" type="email" value="{{ request.user.email }}" required></label>
+            <label><span>Date of birth</span>
+              <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Choose date">
+                <input type="hidden" name="dob" data-cx-date-value value="{{ doctor_profile.dob|date:'Y-m-d' }}">
+                <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-label="Choose date of birth">
+                  <span data-cx-date-display>Choose date</span>
+                  <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section class="profile-edit-section">
+          <h3>Contact and address</h3>
+          <div class="profile-edit-grid">
+            <label><span>Contact number</span><input name="contact_number" value="{{ doctor_profile.contact_number|default:'' }}"></label>
+            <label><span>Clinic address</span><input name="clinic_address" value="{{ doctor_profile.clinic_address|default:'' }}"></label>
+            <label><span>House number</span><input name="house_number" value="{{ doctor_profile.house_number|default:'' }}"></label>
+            <label><span>Street</span><input name="street" value="{{ doctor_profile.street|default:'' }}"></label>
+            <label><span>City</span><input name="city" value="{{ doctor_profile.city|default:'' }}"></label>
+            <label><span>State</span><input name="state" value="{{ doctor_profile.state|default:'' }}"></label>
+            <label><span>PIN code</span><input name="pin_code" value="{{ doctor_profile.pin_code|default:'' }}"></label>
+            <label><span>Country</span><input name="country" value="{{ doctor_profile.country|default:'' }}"></label>
+          </div>
+        </section>
+
+        <section class="profile-edit-section">
+          <h3>Professional details</h3>
+          <div class="profile-edit-grid">
+            <label><span>Experience (years)</span><input name="experience_years" type="number" min="0" value="{{ doctor_profile.experience_years }}"></label>
+            <label><span>License number</span><input name="license_number" value="{{ doctor_profile.license_number }}"></label>
+            <label><span>License expiry</span>
+              <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Choose date">
+                <input type="hidden" name="license_expiry" data-cx-date-value value="{{ doctor_profile.license_expiry|date:'Y-m-d' }}">
+                <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-label="Choose license expiry date">
+                  <span data-cx-date-display>Choose date</span>
+                  <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+              </div>
+            </label>
+            <label><span>Consultation fee</span><input name="consultation_fee" type="number" min="0" step="0.01" value="{{ doctor_profile.consultation_fee }}"></label>
+          </div>
+        </section>
+
+        <section class="profile-edit-section">
+          <h3>Biography</h3>
+          <div class="profile-edit-grid">
+            <label class="wide"><span>Bio</span><textarea name="bio">{{ doctor_profile.bio|default:'' }}</textarea></label>
+          </div>
+        </section>
+      </div>
+
+      <footer class="profile-edit-footer">
+        <div id="profileEditState" class="profile-edit-state" role="status"></div>
+        <div class="profile-edit-actions">
+          <button id="cancelProfileEdit" type="button">Cancel</button>
+          <button id="saveProfileEdit" class="primary" type="submit">Save changes</button>
         </div>
-        <div class="rating-stars">
-          <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i>
-          <span>4.8</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- About Card with toggle more/less -->
-    <div class="card about-card">
-      <h3 style="font-size: 1.6rem; margin-bottom: 1rem; color: #146169;">📋 About Dr. Mitchell</h3>
-      <div class="about-short" id="aboutShort">
-        Dr. Sarah Mitchell is a board-certified cardiologist specializing in preventive cardiology and heart failure management. She is dedicated to patient-centered care...
-      </div>
-      <div class="about-full hidden" id="aboutFull">
-        <i class="fas fa-quote-left" style="color: #44b3ab; opacity: 0.7;"></i> 
-        With over 12 years of clinical experience at Mayo Clinic, Dr. Mitchell has performed thousands of successful procedures. She completed her fellowship at Johns Hopkins and is a published researcher in the Journal of the American College of Cardiology. Her approach combines cutting-edge technology with compassionate communication, ensuring patients understand every step of their treatment plan. She also volunteers with the American Heart Association.
-      </div>
-      <button class="toggle-btn" id="toggleAboutBtn"><i class="fas fa-chevron-down"></i> Read more</button>
-    </div>
-
-    <!-- Education, Specializations, Languages (3 cards) -->
-    <div class="info-row">
-      <div class="info-card">
-        <h3><i class="fas fa-graduation-cap"></i> Education</h3>
-        <ul>
-          <li><i class="fas fa-university"></i> Johns Hopkins School of Medicine</li>
-          <li><i class="fas fa-stethoscope"></i> Residency: Mass General</li>
-          <li><i class="fas fa-heart"></i> Fellowship: Stanford Cardiology</li>
-        </ul>
-      </div>
-      <div class="info-card">
-        <h3><i class="fas fa-bolt"></i> Specializations</h3>
-        <ul>
-          <li><i class="fas fa-check-circle"></i> Interventional Cardiology</li>
-          <li><i class="fas fa-check-circle"></i> Heart Failure</li>
-          <li><i class="fas fa-check-circle"></i> Cardiac Imaging (Echo, MRI)</li>
-        </ul>
-      </div>
-      <div class="info-card">
-        <h3><i class="fas fa-language"></i> Languages</h3>
-        <ul>
-          <li><i class="fas fa-comment"></i> English (native)</li>
-          <li><i class="fas fa-comment"></i> Spanish (fluent)</li>
-          <li><i class="fas fa-comment"></i> French (medical)</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- Contact & Availability row -->
-    <div class="contact-availability-row">
-      <div class="card contact-card">
-        <h3><i class="fas fa-address-card"></i> Contact</h3>
-        <p><i class="fas fa-phone-alt"></i> +1 (507) 555-0123</p>
-        <p><i class="fas fa-envelope"></i> s.mitchell@mayo.edu</p>
-        <p><i class="fas fa-map-pin"></i> 200 1st St SW, Rochester, MN</p>
-      </div>
-      <div class="card availability-card">
-        <h3><i class="fas fa-clock"></i> Availability</h3>
-        <div class="days"><i class="fas fa-calendar-week"></i> Mon, Tue, Thu, Fri</div>
-        <div class="time-slots"><i class="fas fa-hourglass-half"></i> 9:00 AM – 4:30 PM (slots every 45min)</div>
-        <div class="next-slot"><i class="fas fa-hourglass-start"></i> <strong>Next available:</strong> Tomorrow, 10:30 AM</div>
-      </div>
-    </div>
-
-    <!-- Appointment CTA -->
-    <div class="card appointment-section">
-      <div class="appointment-info">
-        <h3>📅 Book your consultation</h3>
-        <p>Next slot: <strong>Tomorrow, 10:30 AM</strong> — just one click away</p>
-      </div>
-      <button class="appointment-btn" id="bookAppointmentBtn">
-        <i class="fas fa-calendar-plus"></i> Book Appointment
-      </button>
-    </div>
-
-    <!-- Patient Reviews -->
-    <div class="reviews-section">
-      <h3><i class="fas fa-star" style="color: #f9b43a;"></i> Patient stories</h3>
-      <div class="reviews-grid">
-        <div class="review-card">
-          <div class="reviewer">
-            <i class="fas fa-user-circle"></i>
-            <div><strong>James T.</strong> <span style="color:#3f9292;">· 2 weeks ago</span></div>
-          </div>
-          <div class="stars">
-            <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-          </div>
-          <div class="review-text">Dr. Mitchell took time to explain everything. She made me feel very comfortable. Highly recommend!</div>
-        </div>
-        <div class="review-card">
-          <div class="reviewer">
-            <i class="fas fa-user-circle"></i>
-            <div><strong>Elena R.</strong> <span style="color:#3f9292;">· 1 month ago</span></div>
-          </div>
-          <div class="stars">
-            <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i>
-          </div>
-          <div class="review-text">Very knowledgeable and kind. The whole team was professional. Follow-up was excellent.</div>
-        </div>
-        <div class="review-card">
-          <div class="reviewer">
-            <i class="fas fa-user-circle"></i>
-            <div><strong>Marcus W.</strong> <span style="color:#3f9292;">· 3 months ago</span></div>
-          </div>
-          <div class="stars">
-            <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-          </div>
-          <div class="review-text">She saved my father's life with quick intervention. We are forever grateful. A true expert.</div>
-        </div>
-      </div>
-    </div>
+      </footer>
+    </form>
   </div>
+</section>
 
-  <!-- JavaScript for toggle and button animation -->
-  <script>
-    (function() {
-      // Toggle more/less doctor details
-      const toggleBtn = document.getElementById('toggleAboutBtn');
-      const aboutShort = document.getElementById('aboutShort');
-      const aboutFull = document.getElementById('aboutFull');
+<section id="profilePhotoPanel" class="profile-edit profile-photo-panel" role="dialog" aria-modal="true" aria-labelledby="profilePhotoTitle">
+  <div class="profile-edit-dialog profile-photo-dialog">
+    <header class="profile-edit-header">
+      <div>
+        <h2 id="profilePhotoTitle">Profile photo</h2>
+        <p>Upload a new photo or remove the current one.</p>
+      </div>
+      <button id="closeProfilePhoto" class="profile-edit-close" type="button" aria-label="Close profile photo editor"><i class="fas fa-times"></i></button>
+    </header>
+    <form id="profilePhotoForm">
+      <div class="profile-edit-body profile-photo-body">
+        <div class="profile-photo-edit">
+          <div class="profile-photo-preview">
+            {% if doctor_profile.profile_picture and doctor_profile.profile_picture.0 %}
+              <img id="profilePhotoPreview" src="{{ doctor_profile.profile_picture.0 }}" alt="Profile photo preview" data-existing-src="{{ doctor_profile.profile_picture.0 }}">
+              <div id="profilePhotoFallback" class="profile-photo-preview-fallback" hidden>{{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}</div>
+            {% else %}
+              <img id="profilePhotoPreview" alt="Profile photo preview" data-existing-src="" hidden>
+              <div id="profilePhotoFallback" class="profile-photo-preview-fallback">{{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}</div>
+            {% endif %}
+          </div>
+          <div class="profile-photo-controls">
+            <label id="profilePhotoUpload" class="profile-photo-upload" for="profilePhotoInput" tabindex="0"><i class="fas fa-camera"></i> Choose photo</label>
+            <input id="profilePhotoInput" class="profile-photo-input" name="profile_photo" type="file" accept="image/*">
+            <span id="profilePhotoName" class="profile-photo-name">{% if doctor_profile.profile_picture %}Current photo{% else %}No photo selected{% endif %}</span>
+            <small>Choose a JPG or PNG image.</small>
+            <label class="profile-checkbox-row"><input id="removeProfilePhoto" name="remove_profile_photo" type="checkbox" value="true"><span>Remove existing profile photo</span></label>
+          </div>
+        </div>
+      </div>
+      <footer class="profile-edit-footer">
+        <div id="profilePhotoState" class="profile-edit-state" role="status"></div>
+        <div class="profile-edit-actions">
+          <button id="cancelProfilePhoto" type="button">Cancel</button>
+          <button id="saveProfilePhoto" class="primary" type="submit">Save photo</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+</section>
 
-      toggleBtn.addEventListener('click', function() {
-        const isHidden = aboutFull.classList.contains('hidden');
-        if (isHidden) {
-          aboutFull.classList.remove('hidden');
-          aboutShort.classList.add('hidden');
-          toggleBtn.innerHTML = '<i class="fas fa-chevron-up"></i> Show less';
-        } else {
-          aboutFull.classList.add('hidden');
-          aboutShort.classList.remove('hidden');
-          toggleBtn.innerHTML = '<i class="fas fa-chevron-down"></i> Read more';
-        }
-      });
+<script>
+  (function () {
+    const profileUrl = "{% url 'doctor_profile_update_api' %}";
+    const button = document.getElementById("editProfileButton");
+    const panel = document.getElementById("editProfilePanel");
+    const form = document.getElementById("profileEditForm");
+    const state = document.getElementById("profileEditState");
+    const saveButton = document.getElementById("saveProfileEdit");
+    const photoPanel = document.getElementById("profilePhotoPanel");
+    const photoForm = document.getElementById("profilePhotoForm");
+    const photoState = document.getElementById("profilePhotoState");
+    const photoSaveButton = document.getElementById("saveProfilePhoto");
+    const photoInput = document.getElementById("profilePhotoInput");
+    const photoPreview = document.getElementById("profilePhotoPreview");
+    const photoFallback = document.getElementById("profilePhotoFallback");
+    const photoName = document.getElementById("profilePhotoName");
+    const removePhoto = document.getElementById("removeProfilePhoto");
 
-      // Appointment button click animation
-      const bookBtn = document.getElementById('bookAppointmentBtn');
-      bookBtn.addEventListener('click', function(e) {
-        e.preventDefault();  // avoid any page jump
-        // add animation class
-        bookBtn.classList.add('btn-click-animate');
-        // Remove class after 200ms
-        setTimeout(() => {
-          bookBtn.classList.remove('btn-click-animate');
-        }, 200);
-        console.log('Appointment booking initiated (demo)');
-      });
-
-      // simple back button fallback (if history not available, just a dummy action)
-      const backLink = document.querySelector('.back-link');
-      if (backLink) {
-        backLink.addEventListener('click', function(e) {
-          // if there is no history, prevent default and just navigate to "#"
-          // but we use history.back() which is fine.
-        });
+    function showExistingPhoto() {
+      const existingSrc = photoPreview.dataset.existingSrc;
+      if (existingSrc) {
+        photoPreview.src = existingSrc;
+        photoPreview.hidden = false;
+        photoFallback.hidden = true;
+      } else {
+        photoPreview.hidden = true;
+        photoFallback.hidden = false;
       }
-    })();
-  </script>
-</body>
-</html>
+    }
+
+    function resetPhotoEditor() {
+      photoForm.reset();
+      photoInput.disabled = false;
+      photoName.textContent = photoPreview.dataset.existingSrc
+        ? "Current photo"
+        : "No photo selected";
+      photoState.textContent = "";
+      showExistingPhoto();
+    }
+
+    function openProfileEdit() {
+      panel.classList.add("open");
+      document.body.classList.add("profile-edit-open");
+      document.getElementById("closeProfileEdit").focus();
+    }
+
+    function closeProfileEdit() {
+      panel.classList.remove("open");
+      document.body.classList.remove("profile-edit-open");
+      state.textContent = "";
+    }
+
+    function openProfilePhoto() {
+      resetPhotoEditor();
+      photoPanel.classList.add("open");
+      document.body.classList.add("profile-edit-open");
+      document.getElementById("closeProfilePhoto").focus();
+    }
+
+    function closeProfilePhoto() {
+      photoPanel.classList.remove("open");
+      document.body.classList.remove("profile-edit-open");
+      resetPhotoEditor();
+    }
+
+    button.addEventListener("click", openProfileEdit);
+    document.getElementById("profilePhotoEditButton").addEventListener("click", openProfilePhoto);
+    document.getElementById("closeProfileEdit").addEventListener("click", closeProfileEdit);
+    document.getElementById("cancelProfileEdit").addEventListener("click", closeProfileEdit);
+    document.getElementById("closeProfilePhoto").addEventListener("click", closeProfilePhoto);
+    document.getElementById("cancelProfilePhoto").addEventListener("click", closeProfilePhoto);
+    panel.addEventListener("click", (event) => {
+      if (event.target === panel) closeProfileEdit();
+    });
+    photoPanel.addEventListener("click", (event) => {
+      if (event.target === photoPanel) closeProfilePhoto();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        if (photoPanel.classList.contains("open")) closeProfilePhoto();
+        else if (panel.classList.contains("open")) closeProfileEdit();
+      }
+    });
+    document.getElementById("profilePhotoUpload").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        photoInput.click();
+      }
+    });
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        photoInput.value = "";
+        photoState.style.color = "#9f2f2f";
+        photoState.textContent = "Choose a valid image file.";
+        return;
+      }
+      removePhoto.checked = false;
+      photoName.textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        photoPreview.src = reader.result;
+        photoPreview.hidden = false;
+        photoFallback.hidden = true;
+      };
+      reader.readAsDataURL(file);
+    });
+    removePhoto.addEventListener("change", () => {
+      if (removePhoto.checked) {
+        photoInput.disabled = true;
+        photoInput.value = "";
+        photoName.textContent = "Existing photo will be removed";
+        photoPreview.hidden = true;
+        photoFallback.hidden = false;
+      } else {
+        photoInput.disabled = false;
+        photoName.textContent = photoPreview.dataset.existingSrc ? "Current photo" : "No photo selected";
+        showExistingPhoto();
+      }
+    });
+    photoForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      photoState.textContent = "";
+      const hasFile = photoInput.files && photoInput.files.length;
+      if (!hasFile && !removePhoto.checked) {
+        photoState.style.color = "#9f2f2f";
+        photoState.textContent = "Choose a photo or select remove.";
+        return;
+      }
+      photoSaveButton.disabled = true;
+      try {
+        await DoctorPortal.request(profileUrl, {
+          method: "PATCH",
+          body: new FormData(photoForm),
+        });
+        photoState.style.color = "#0c6a63";
+        photoState.textContent = "Profile photo updated.";
+        window.setTimeout(() => window.location.reload(), 400);
+      } catch (error) {
+        photoState.style.color = "#9f2f2f";
+        photoState.textContent = error.message;
+      } finally {
+        photoSaveButton.disabled = false;
+      }
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      state.textContent = "";
+      saveButton.disabled = true;
+      try {
+        await DoctorPortal.request(profileUrl, {
+          method: "PATCH",
+          body: new FormData(form),
+        });
+        state.style.color = "#0c6a63";
+        state.textContent = "Profile updated.";
+        window.setTimeout(() => window.location.reload(), 400);
+      } catch (error) {
+        state.style.color = "#9f2f2f";
+        state.textContent = error.message;
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+  })();
+</script>
+{% endblock %}

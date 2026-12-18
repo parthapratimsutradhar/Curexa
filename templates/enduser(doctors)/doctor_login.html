@@ -1,9 +1,11 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Doctor Portal Login | Medical Staff</title>
+  <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
   <!-- Font Awesome 6 (free icons) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <style>
@@ -230,19 +232,6 @@
       cursor: pointer;
     }
 
-    .forgot-link {
-      color: #1f7e84;
-      text-decoration: none;
-      font-weight: 500;
-      border-bottom: 1px dashed #a3d0d3;
-      transition: 0.2s;
-    }
-
-    .forgot-link:hover {
-      color: #0a4e57;
-      border-bottom-color: #0a4e57;
-    }
-
     /* login button */
     .login-btn {
       width: 100%;
@@ -343,6 +332,7 @@
 
       <form id="doctorLoginForm" method="post" action="{% url 'doctor_login' %}">
         {% csrf_token %}
+        {% csrf_token %}
         <!-- Email / Doctor ID field -->
         <div class="input-group">
           <label for="emailId"><i class="far fa-id-card" style="margin-right: 5px;"></i> Email / Doctor ID</label>
@@ -371,7 +361,6 @@
           <label class="checkbox">
             <input type="checkbox" checked> <span>Remember me</span>
           </label>
-          <a href="#" class="forgot-link"><i class="fas fa-question-circle"></i> Forgot password?</a>
         </div>
 
         <!-- Login button (animated) -->
@@ -524,11 +513,6 @@
         if (passwordError.textContent) passwordError.textContent = '';
       });
 
-      // For demo: prevent forgotten password link from reloading (just keep it dummy)
-      document.querySelector('.forgot-link').addEventListener('click', function(ev) {
-        ev.preventDefault();
-        alert('Password reset link would be sent (demo)');
-      });
     })();
   </script>
 </body>

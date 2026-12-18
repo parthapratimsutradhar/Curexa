@@ -1,779 +1,514 @@
 {% extends 'enduser(doctors)/base.html' %}
 {% load static %}
-{% block title %}Availability | MedSchedule{% endblock %}
 
+{% block title %}Availability | Curexa{% endblock %}
 {% block page_title %}Manage Availability{% endblock %}
 
 {% block content %}
-  
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Inter', sans-serif;
-    }
+<style>
+  .availability-layout { display: grid; gap: 1.25rem; }
+  .portal-card { background: #fff; border: 1px solid #dcebea; border-radius: 20px; padding: 1.25rem; box-shadow: 0 10px 24px rgba(18,88,91,.08); }
+  .portal-card h2 { color: #164f55; margin-bottom: 1rem; }
+  .availability-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem 1rem; align-items: end; }
+  .availability-form label { display: grid; gap: .35rem; color: #4f7477; font-size: .82rem; font-weight: 700; }
+  .availability-form input, .availability-form select, .availability-form > button {
+    min-height: 42px; border: 1px solid #c7dcdb; border-radius: 12px; padding: .55rem .75rem; background: #fff; color: #1a5358;
+  }
+  .availability-form .cx-picker-wrap { width: 100%; }
+  .availability-form .cx-picker-trigger { background: #fff; color: #1a5358; border-color: #c7dcdb; box-shadow: none; }
+  .availability-form .cx-picker-trigger:disabled { opacity: .55; cursor: not-allowed; }
+  .availability-form .curexa-select-trigger {
+    min-height: 42px;
+    padding: .55rem .75rem;
+    border: 1px solid #c7dcdb;
+    border-radius: 12px;
+    background: #fff;
+    color: #1a5358;
+    font-size: .95rem;
+  }
+  .availability-form .curexa-select-trigger:hover {
+    border-color: #2a9d8f;
+  }
+  .availability-form .curexa-select-trigger:focus-visible {
+    outline: none;
+    border-color: #2a9d8f;
+    box-shadow: 0 0 0 3px rgba(42,157,143,.15);
+  }
+  .availability-form .curexa-select-arrow { color: #166d70; }
+  .availability-form .curexa-select-menu { border-radius: 12px; }
+  .availability-form > button, .portal-button { background: #166d70; color: #fff; border-color: #166d70; font-weight: 700; cursor: pointer; }
+  .availability-form > button:disabled, .portal-button:disabled { opacity: .55; cursor: not-allowed; }
+  #addSlotButton { grid-column: 4; }
+  .check-label { display: flex !important; flex-direction: row; align-items: center; gap: .55rem !important; }
+  .availability-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.5fr); gap: 1.25rem; }
+  .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+  .calendar-header > button { border: 1px solid #bdd8d6; background: #fff; color: #17666a; border-radius: 10px; padding: .45rem .75rem; cursor: pointer; }
+  .calendar-selector { display: flex; align-items: center; gap: .45rem; }
+  .calendar-selector .curexa-select { min-width: 0; }
+  .calendar-selector .curexa-select:first-child .curexa-select-trigger { width: 130px; }
+  .calendar-selector .curexa-select:last-child .curexa-select-trigger { width: 90px; }
+  .calendar-selector .curexa-select-trigger {
+    min-height: 38px;
+    padding: .45rem .65rem;
+    border: 1px solid #bdd8d6;
+    border-radius: 10px;
+    background: #fff;
+    color: #17666a;
+    font-size: .88rem;
+  }
+  .calendar-selector .curexa-select-trigger:focus-visible {
+    outline: none;
+    border-color: #2a9d8f;
+    box-shadow: 0 0 0 3px rgba(42,157,143,.15);
+  }
+  .calendar-selector .curexa-select-arrow { color: #166d70; }
+  .calendar-selector .curexa-select-menu { border-radius: 10px; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+  .calendar-grid span { text-align: center; font-size: .75rem; color: #6c8d91; }
+  .calendar-day { min-height: 45px; border: 1px solid #dcebea; background: #fff; border-radius: 10px; color: #1a5358; cursor: pointer; }
+  .calendar-day.available { background: #dff5f2; border-color: #73bdb8; }
+  .calendar-day.leave { background: #ffe3df; border-color: #e69b91; }
+  .calendar-day.disabled { background: #eef1f2; color: #7e8c8d; }
+  .calendar-day.outside { opacity: .35; }
+  .calendar-day.selected { border: 2px solid #166d70; box-shadow: 0 0 0 2px rgba(22,109,112,.12); }
+  .selected-date-label { margin: -.35rem 0 1rem; color: #4f7477; font-size: .88rem; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: .75rem; text-align: left; border-bottom: 1px solid #edf3f2; white-space: nowrap; }
+  th { color: #4f7477; font-size: .78rem; text-transform: uppercase; }
+  .status-pill { display: inline-block; border-radius: 999px; padding: .25rem .65rem; font-size: .78rem; font-weight: 700; }
+  .status-available { background: #dff5f2; color: #0c6a63; }
+  .status-leave { background: #ffe3df; color: #9a3a31; }
+  .status-disabled { background: #eef1f2; color: #667778; }
+  .status-booked { background: #dcecff; color: #28578e; }
+  .table-actions { display: flex; gap: .45rem; }
+  .table-actions button { border: 1px solid #bdd8d6; background: #fff; color: #17666a; border-radius: 9px; padding: .42rem .65rem; cursor: pointer; }
+  .table-actions .danger { color: #9f2f2f; border-color: #dfaaa5; }
+  .portal-state { padding: 1.5rem; text-align: center; color: #4f7477; }
+  .portal-error { color: #9f2f2f; }
+  .portal-modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,32,38,.48); z-index: 1000; padding: 1rem; }
+  .portal-modal.open { display: flex; }
+  .portal-modal-content { width: min(520px, 100%); background: #fff; border-radius: 20px; padding: 1.25rem; }
+  .portal-modal-content h2 { color: #164f55; margin-bottom: 1rem; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: .65rem; margin-top: 1rem; }
+  .portal-toast { position: fixed; right: 1.25rem; bottom: 1.25rem; display: none; background: #165f62; color: #fff; padding: .85rem 1.1rem; border-radius: 12px; z-index: 1100; }
+  .portal-toast.show { display: block; }
+  @media (max-width: 900px) {
+    .availability-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #addSlotButton { grid-column: 2; }
+    .availability-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .availability-form { grid-template-columns: 1fr; }
+    #addSlotButton { grid-column: 1; }
+    .calendar-header { gap: .35rem; }
+    .calendar-selector { gap: .25rem; }
+    .calendar-selector .curexa-select:first-child .curexa-select-trigger { width: 105px; }
+    .calendar-selector .curexa-select:last-child .curexa-select-trigger { width: 75px; }
+    .calendar-header > button { padding: .4rem .55rem; }
+  }
+</style>
 
-    body {
-      background: #f4f7fc;
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* ---------- MAIN PANEL ---------- */
-    .main {
-      flex: 1;
-      padding: 2rem 2.2rem;
-      overflow-y: auto;
-    }
-
-    /* ----- HEADER ----- */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2rem;
-    }
-
-    .page-title h1 {
-      font-size: 1.9rem;
-      font-weight: 600;
-      color: #173e5c;
-      letter-spacing: -0.02em;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 1.5rem;
-    }
-
-    .notification-bell {
-      position: relative;
-      font-size: 1.4rem;
-      color: #3a5f7a;
-      cursor: default;
-    }
-
-    /* ----- CARDS & COMMON ----- */
-    .card {
-      background: white;
-      border-radius: 28px;
-      padding: 1.6rem 2rem;
-      box-shadow: 0 12px 30px rgba(0, 30, 30, 0.05);
-      margin-bottom: 2rem;
-      transition: all 0.2s ease;
-    }
-
-    .card:hover {
-      box-shadow: 0 18px 36px rgba(37, 99, 105, 0.1);
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 1.5rem;
-      font-size: 1.3rem;
-      font-weight: 600;
-      color: #115b6e;
-    }
-
-    .card-header i {
-      color: #2a9d8f;
-      font-size: 1.6rem;
-    }
-
-    /* ----- FORM (ADD AVAILABILITY) ----- */
-    .availability-form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 1.5rem 2rem;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      min-width: 140px;
-    }
-
-    .form-group label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #507192;
-      margin-bottom: 0.3rem;
-    }
-
-    .form-group input, .form-group select, .form-group .curexa-select-trigger {
-      background: #f9fcff;
-      border: 1px solid #dde7f0;
-      border-radius: 20px;
-      padding: 0.7rem 1.2rem;
-      font-size: 0.95rem;
-      color: #173e5c;
-      outline: none;
-      transition: 0.2s;
-    }
-
-    .form-group input:focus, .form-group select:focus, .form-group .curexa-select-trigger:focus {
-      border-color: #2a9d8f;
-      box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.15);
-    }
-
-    .checkbox-group, .toggle-group {
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .checkbox-group label, .toggle-group label {
-      margin-bottom: 0;
-      text-transform: none;
-      font-size: 0.95rem;
-      font-weight: 500;
-      color: #1a4a5f;
-    }
-
-    /* toggle switch (active/inactive) */
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 52px;
-      height: 26px;
-      background: #d0ddea;
-      border-radius: 40px;
-      transition: 0.2s;
-      cursor: pointer;
-    }
-
-    .switch::after {
-      content: '';
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      background: white;
-      border-radius: 50%;
-      top: 2px;
-      left: 2px;
-      transition: 0.2s;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-    }
-
-    input[type="checkbox"]:checked + .switch {
-      background: #2a9d8f;
-    }
-
-    input[type="checkbox"]:checked + .switch::after {
-      left: 28px;
-    }
-
-    #activeToggle {
-      display: none;
-    }
-
-    .btn-primary {
-      background: #116466;
-      border: none;
-      color: white;
-      font-weight: 600;
-      padding: 0.8rem 2rem;
-      border-radius: 40px;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      box-shadow: 0 10px 15px -5px #9bbebb;
-      transition: 0.15s;
-      border: 1px solid #0e4f51;
-    }
-
-    .btn-primary:hover {
-      background: #0b4f51;
-      transform: scale(1.02);
-    }
-
-    /* ----- CALENDAR GRID (mini month) ----- */
-    .calendar-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 8px;
-      margin-top: 1rem;
-      text-align: center;
-    }
-
-    .weekday {
-      font-weight: 600;
-      font-size: 0.8rem;
-      color: #5e7a99;
-      padding: 0.5rem;
-    }
-
-    .cal-day {
-      background: #f1f9ff;
-      border-radius: 30px;
-      padding: 0.8rem 0.2rem;
-      font-weight: 500;
-      color: #1c4c6c;
-      font-size: 0.9rem;
-      transition: 0.1s;
-      border: 1px solid transparent;
-    }
-
-    .cal-day.available {
-      background: #c8f0e7;
-      color: #0b5e5a;
-      border-color: #2a9d8f;
-    }
-
-    .cal-day.leave {
-      background: #ffe2d6;
-      color: #b13e3e;
-      border-color: #f4a3a3;
-    }
-
-    .cal-day.other-month {
-      opacity: 0.3;
-    }
-
-    .month-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-
-    .month-nav button {
-      background: none;
-      border: none;
-      font-size: 1.2rem;
-      color: #116466;
-      cursor: pointer;
-      padding: 5px 15px;
-      border-radius: 30px;
-    }
-
-    .month-nav button:hover {
-      background: #e0f2f1;
-    }
-
-    /* ----- SLOTS TABLE ----- */
-    .table-responsive {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th {
-      text-align: left;
-      padding: 1rem 0.5rem 0.8rem 0.5rem;
-      color: #507192;
-      font-weight: 600;
-      font-size: 0.85rem;
-      border-bottom: 2px solid #d9e8f0;
-    }
-
-    td {
-      padding: 1rem 0.5rem;
-      border-bottom: 1px solid #eaf0f6;
-      color: #173e5c;
-      font-weight: 500;
-    }
-
-    .status-badge {
-      background: #deefe8;
-      padding: 0.25rem 1rem;
-      border-radius: 40px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      display: inline-block;
-      color: #116466;
-    }
-
-    .status-badge.leave {
-      background: #fbe9e7;
-      color: #b13e3e;
-    }
-
-    .status-badge.booked {
-      background: #e3e9fc;
-      color: #264e8a;
-    }
-
-    .status-badge.disabled {
-      background: #eceff3;
-      color: #6b7f98;
-    }
-
-    .action-icons i {
-      font-size: 1.1rem;
-      margin: 0 6px;
-      color: #6b8ba4;
-      cursor: pointer;
-      transition: 0.1s;
-    }
-
-    .action-icons i:hover {
-      color: #116466;
-      transform: scale(1.1);
-    }
-
-    .action-icons i.fa-trash:hover { color: #d14; }
-    .action-icons i.fa-ban:hover { color: #b16f0e; }
-
-    /* ----- MODAL (edit) ----- */
-    .modal {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(10, 30, 40, 0.3);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      visibility: hidden;
-      opacity: 0;
-      transition: 0.2s;
-    }
-
-    .modal.show {
-      visibility: visible;
-      opacity: 1;
-    }
-
-    .modal-content {
-      background: white;
-      border-radius: 40px;
-      width: 90%;
-      max-width: 500px;
-      padding: 2rem;
-      box-shadow: 0 30px 60px rgba(0, 40, 40, 0.3);
-    }
-
-    .modal-content h3 {
-      color: #115b6e;
-      margin-bottom: 1.5rem;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 1rem;
-      justify-content: flex-end;
-      margin-top: 2rem;
-    }
-
-    .btn-outline {
-      background: transparent;
-      border: 1px solid #acc4d4;
-      border-radius: 40px;
-      padding: 0.6rem 1.8rem;
-      font-weight: 600;
-      color: #3b5f7a;
-    }
-
-    /* ----- NOTIFICATION TOAST ----- */
-    .toast {
-      position: fixed;
-      bottom: 30px; right: 30px;
-      background: #1f7a7c;
-      color: white;
-      padding: 1rem 2rem;
-      border-radius: 60px;
-      font-weight: 500;
-      box-shadow: 0 10px 25px rgba(0,80,70,0.3);
-      opacity: 0;
-      transition: 0.2s;
-      z-index: 1100;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-
-    /* ----- responsive ----- */
-    @media (max-width: 900px) {
-      .sidebar { width: 90px; padding: 1rem 0.5rem; }
-      .sidebar .nav-item span, .logo-area span { display: none; }
-      .logo-area i { margin-right: 0; }
-      .nav-item { justify-content: center; }
-      .main { padding: 1.5rem; }
-    }
-
-    @media (max-width: 700px) {
-      .availability-form { flex-direction: column; align-items: stretch; }
-      .header { flex-direction: column; align-items: start; gap: 1rem; }
-    }
-  </style>
-
-
-    <!-- ADD AVAILABILITY CARD -->
-    <div class="card">
-      <div class="card-header"><i class="fas fa-plus-circle"></i> Add new slot</div>
-      <div class="availability-form" id="addSlotForm">
-        <div class="form-group">
-          <label>Date</label>
-          <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
-            <input type="hidden" id="slotDate" data-cx-date-value value="2026-03-20">
-            <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
-              <span data-cx-date-display>20/03/2026</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
-            </button>
-          </div>
+<div class="availability-layout">
+  <section class="portal-card">
+    <h2>Add availability</h2>
+    <form id="availabilityForm" class="availability-form">
+      <label>Date
+        <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
+          <input type="hidden" id="slotDate" data-cx-date-value>
+          <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-label="Choose availability date">
+            <span data-cx-date-display>Select date</span>
+            <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="form-group">
-          <label>Start</label>
-          <div class="cx-picker-wrap" data-cx-timepicker>
-            <input type="hidden" id="startTime" data-cx-time-value value="09:00">
-            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
-              <span data-cx-time-display>9:00 AM</span><i class="far fa-clock" aria-hidden="true"></i>
-            </button>
-          </div>
+      </label>
+      <label>Start
+        <div class="cx-picker-wrap" data-cx-timepicker data-placeholder="Select time">
+          <input type="hidden" id="startTime" data-cx-time-value>
+          <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-expanded="false">
+            <span class="cx-picker-placeholder" data-cx-time-display>Select time</span>
+            <i class="far fa-clock" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="form-group">
-          <label>End</label>
-          <div class="cx-picker-wrap" data-cx-timepicker>
-            <input type="hidden" id="endTime" data-cx-time-value value="17:00">
-            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
-              <span data-cx-time-display>5:00 PM</span><i class="far fa-clock" aria-hidden="true"></i>
-            </button>
-          </div>
+      </label>
+      <label>End
+        <div class="cx-picker-wrap" data-cx-timepicker data-placeholder="Select time">
+          <input type="hidden" id="endTime" data-cx-time-value>
+          <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-expanded="false">
+            <span class="cx-picker-placeholder" data-cx-time-display>Select time</span>
+            <i class="far fa-clock" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="form-group">
-          <label>Duration</label>
-          <select id="slotDuration">
-            <option>15</option><option>30</option><option>45</option><option selected>60</option>
-          </select>
+      </label>
+      <label>Slot duration<select id="durationMinutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+      <label class="check-label"><input id="isAvailable" type="checkbox" checked>Available</label>
+      <label class="check-label"><input id="markLeave" type="checkbox">Full-day leave</label>
+      <button id="addSlotButton" type="submit">Add slots</button>
+    </form>
+  </section>
+
+  <div class="availability-grid">
+    <section class="portal-card">
+      <div class="calendar-header">
+        <button id="previousMonth" type="button" aria-label="Previous month">&lt;</button>
+        <div class="calendar-selector">
+          <select id="monthSelect" class="w-auto" data-calendar-month-select="true" aria-label="Calendar month"></select>
+          <select id="yearSelect" class="w-auto" data-calendar-year-select="true" aria-label="Calendar year"></select>
         </div>
-        <div class="form-group checkbox-group">
-          <input type="checkbox" id="markLeave" style="width:18px; height:18px;">
-          <label for="markLeave">Mark as Leave</label>
-        </div>
-        <div class="form-group toggle-group">
-          <label>Active</label>
-          <input type="checkbox" id="activeToggle" checked>
-          <label for="activeToggle" class="switch"></label>
-        </div>
-        <button class="btn-primary" type="button" id="addSlotBtn"><i class="fas fa-save"></i> Add Availability</button>
+        <button id="nextMonth" type="button" aria-label="Next month">&gt;</button>
       </div>
-    </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </section>
 
-    <!-- CALENDAR VIEW CARD (mini month) -->
-    <div class="card">
-      <div class="card-header"><i class="fas fa-calendar-alt"></i> March 2026 · availability preview</div>
-      <div class="month-nav">
-        <button id="prevMonth"><i class="fas fa-chevron-left"></i></button>
-        <span id="displayMonthYear">March 2026</span>
-        <button id="nextMonth"><i class="fas fa-chevron-right"></i></button>
-      </div>
-      <div class="calendar-grid" id="calendarGrid">
-        <!-- filled by js -->
-      </div>
-    </div>
-
-    <!-- AVAILABILITY SLOTS TABLE CARD -->
-    <div class="card">
-      <div class="card-header"><i class="fas fa-table"></i> Current slots</div>
-      <div class="table-responsive">
-        <table id="slotsTable">
-          <thead>
-            <tr><th>Date</th><th>Start</th><th>End</th><th>Status</th><th>Actions</th></tr>
-          </thead>
-          <tbody id="tableBody">
-            <!-- dynamic rows -->
-          </tbody>
+    <section class="portal-card">
+      <h2>Availability slots</h2>
+      <p id="selectedDateLabel" class="selected-date-label"></p>
+      <div id="availabilityState" class="portal-state">Loading availability...</div>
+      <div id="availabilityTableWrap" class="table-wrap" hidden>
+        <table>
+          <thead><tr><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="availabilityTable"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
+</div>
 
-  <!-- EDIT MODAL -->
-  <div class="modal" id="editModal">
-    <div class="modal-content">
-      <h3><i class="fas fa-pen" style="margin-right:10px;"></i>Edit slot</h3>
-      <div class="availability-form" style="flex-direction: column; gap:1rem;">
-        <div class="form-group"><label>Date</label>
-          <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
-            <input type="hidden" id="editDate" data-cx-date-value value="">
-            <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false">
-              <span data-cx-date-display>Select date</span><i class="far fa-calendar-alt" aria-hidden="true"></i>
-            </button>
-          </div>
+<div id="editModal" class="portal-modal" role="dialog" aria-modal="true">
+  <div class="portal-modal-content">
+    <h2>Edit availability</h2>
+    <form id="editForm" class="availability-form">
+      <label>Date
+        <div class="cx-picker-wrap" data-cx-datepicker data-display-format="dd/mm/yyyy" data-placeholder="Select date">
+          <input type="hidden" id="editDate" data-cx-date-value>
+          <button type="button" class="cx-picker-trigger" data-cx-date-trigger aria-label="Choose edit date">
+            <span data-cx-date-display>Select date</span>
+            <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="form-group"><label>Start</label>
-          <div class="cx-picker-wrap" data-cx-timepicker>
-            <input type="hidden" id="editStart" data-cx-time-value value="">
-            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
-              <span data-cx-time-display>Choose time</span><i class="far fa-clock" aria-hidden="true"></i>
-            </button>
-          </div>
+      </label>
+      <label>Start
+        <div class="cx-picker-wrap" data-cx-timepicker data-placeholder="Select time">
+          <input type="hidden" id="editStart" data-cx-time-value>
+          <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-expanded="false">
+            <span class="cx-picker-placeholder" data-cx-time-display>Select time</span>
+            <i class="far fa-clock" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="form-group"><label>End</label>
-          <div class="cx-picker-wrap" data-cx-timepicker>
-            <input type="hidden" id="editEnd" data-cx-time-value value="">
-            <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-haspopup="dialog" aria-expanded="false">
-              <span data-cx-time-display>Choose time</span><i class="far fa-clock" aria-hidden="true"></i>
-            </button>
-          </div>
+      </label>
+      <label>End
+        <div class="cx-picker-wrap" data-cx-timepicker data-placeholder="Select time">
+          <input type="hidden" id="editEnd" data-cx-time-value>
+          <button type="button" class="cx-picker-trigger" data-cx-time-trigger aria-expanded="false">
+            <span class="cx-picker-placeholder" data-cx-time-display>Select time</span>
+            <i class="far fa-clock" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="form-group checkbox-group">
-          <input type="checkbox" id="editLeave"><label for="editLeave">Mark as Leave</label>
-        </div>
-        <div class="form-group toggle-group">
-          <label>Active</label><input type="checkbox" id="editActive" checked><label for="editActive" class="switch"></label>
-        </div>
-      </div>
+      </label>
+      <label class="check-label"><input id="editAvailable" type="checkbox">Available</label>
       <div class="modal-actions">
-        <button class="btn-outline" id="closeModalBtn">Cancel</button>
-        <button class="btn-primary" id="saveEditBtn">Save changes</button>
+        <button type="button" id="cancelEdit" class="portal-button" style="background:#fff;color:#17666a;">Cancel</button>
+        <button type="submit" class="portal-button">Save</button>
       </div>
-    </div>
+    </form>
   </div>
+</div>
+<div id="portalToast" class="portal-toast" role="status"></div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div class="toast" id="toastMsg">✓ Slot updated</div>
+<script>
+  (function () {
+    const apiUrl = "{% url 'doctor_availability_api' %}";
+    const detailUrlTemplate = "{% url 'doctor_availability_detail_api' availability_id='00000000-0000-0000-0000-000000000000' %}";
+    const state = {
+      slots: [],
+      editId: null,
+      month: new Date(),
+      selectedDate: localIsoDate(new Date()),
+    };
+    state.month.setDate(1);
+    const table = document.getElementById("availabilityTable");
+    const tableWrap = document.getElementById("availabilityTableWrap");
+    const stateNode = document.getElementById("availabilityState");
+    const selectedDateLabel = document.getElementById("selectedDateLabel");
+    const toast = document.getElementById("portalToast");
+    const form = document.getElementById("availabilityForm");
+    const markLeave = document.getElementById("markLeave");
+    const startTime = document.getElementById("startTime");
+    const endTime = document.getElementById("endTime");
+    const isAvailable = document.getElementById("isAvailable");
+    const monthSelect = document.getElementById("monthSelect");
+    const yearSelect = document.getElementById("yearSelect");
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ];
+    const currentYear = new Date().getFullYear();
 
-  <script>
-    (function() {
-      // ---------- DATA (slots array) ----------
-      let slots = [
-        { id: 's1', date: '2026-03-15', start: '09:00', end: '12:00', status: 'Available' },
-        { id: 's2', date: '2026-03-15', start: '14:00', end: '17:00', status: 'Booked' },
-        { id: 's3', date: '2026-03-18', start: '08:00', end: '16:00', status: 'Leave' },
-        { id: 's4', date: '2026-03-20', start: '10:00', end: '14:00', status: 'Available' },
-        { id: 's5', date: '2026-03-22', start: '11:00', end: '15:00', status: 'Disabled' },
-      ];
+    function localIsoDate(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
 
-      // current month/year for calendar
-      let currentCalDate = new Date(2026, 2, 1); // March 2026 (month index 2)
+    monthSelect.innerHTML = MONTH_NAMES.map((name, index) =>
+      `<option value="${index}">${name}</option>`
+    ).join("");
+    yearSelect.innerHTML = Array.from(
+      { length: currentYear + 20 - 1900 + 1 },
+      (_, index) => 1900 + index
+    ).map((year) => `<option value="${year}">${year}</option>`).join("");
 
-      // DOM elements
-      const tbody = document.getElementById('tableBody');
-      const calendarGrid = document.getElementById('calendarGrid');
-      const displayMonthYear = document.getElementById('displayMonthYear');
-      const addBtn = document.getElementById('addSlotBtn');
-      const toast = document.getElementById('toastMsg');
-
-      // modal elements
-      const modal = document.getElementById('editModal');
-      const closeModal = document.getElementById('closeModalBtn');
-      const saveEdit = document.getElementById('saveEditBtn');
-      const editDate = document.getElementById('editDate');
-      const editStart = document.getElementById('editStart');
-      const editEnd = document.getElementById('editEnd');
-      const editLeave = document.getElementById('editLeave');
-      const editActive = document.getElementById('editActive');
-
-      let currentEditId = null;
-
-      // helper: show toast
-      function showToast(text, isError = false) {
-        toast.textContent = text;
-        toast.style.background = isError ? '#b13e3e' : '#1f7a7c';
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 2500);
+    function setCustomDateValue(inputId, isoValue) {
+      const input = document.getElementById(inputId);
+      const picker = input.closest("[data-cx-datepicker]");
+      const display = picker.querySelector("[data-cx-date-display]");
+      input.value = isoValue || "";
+      if (isoValue) {
+        const parts = isoValue.split("-");
+        display.textContent = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        display.classList.remove("cx-picker-placeholder");
+      } else {
+        display.textContent = picker.dataset.placeholder || "Select date";
+        display.classList.add("cx-picker-placeholder");
       }
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
 
-      // generate random short id
-      function genId() { return Date.now() + '-' + Math.random().toString(36).substring(2); }
-
-      // render table from slots array
-      function renderTable() {
-        tbody.innerHTML = '';
-        slots.forEach(slot => {
-          const tr = document.createElement('tr');
-          tr.dataset.id = slot.id;
-          const statusClass = slot.status === 'Leave' ? 'leave' : (slot.status === 'Booked' ? 'booked' : (slot.status === 'Disabled' ? 'disabled' : ''));
-          tr.innerHTML = `
-            <td>${slot.date}</td>
-            <td>${slot.start}</td>
-            <td>${slot.end}</td>
-            <td><span class="status-badge ${statusClass}">${slot.status}</span></td>
-            <td class="action-icons">
-              <i class="fas fa-edit" title="Edit" onclick="editSlot('${slot.id}')"></i>
-              <i class="fas fa-trash" title="Delete" onclick="deleteSlot('${slot.id}')"></i>
-              <i class="fas fa-ban" title="Disable" onclick="disableSlot('${slot.id}')"></i>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
+    function setCustomTimeValue(inputId, timeValue) {
+      const input = document.getElementById(inputId);
+      const picker = input.closest("[data-cx-timepicker]");
+      if (picker && typeof picker._cxSetTime === "function") {
+        picker._cxSetTime(timeValue || "");
+      } else {
+        input.value = timeValue || "";
       }
+    }
 
-      // render calendar based on currentCalDate and slots data
-      function renderCalendar() {
-        const year = currentCalDate.getFullYear();
-        const month = currentCalDate.getMonth();
-        const firstDay = new Date(year, month, 1);
-        const startDayOfWeek = firstDay.getDay(); // 0 = sun
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
+    function showToast(message, isError) {
+      toast.textContent = message;
+      toast.style.background = isError ? "#9f2f2f" : "#165f62";
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 3500);
+    }
 
-        const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-        displayMonthYear.innerText = monthNames[month] + ' ' + year;
+    function detailUrl(id) {
+      return detailUrlTemplate.replace("00000000-0000-0000-0000-000000000000", id);
+    }
 
-        let gridHtml = '';
-        const weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
-        weekdays.forEach(d => gridHtml += `<div class="weekday">${d}</div>`);
+    function status(slot) {
+      if (slot.is_leave) return ["leave", "Leave"];
+      if (slot.has_appointment) return ["booked", "Booked"];
+      if (!slot.is_available) return ["disabled", "Disabled"];
+      return ["available", "Available"];
+    }
 
-        // leading empty cells
-        for (let i = 0; i < startDayOfWeek; i++) {
-          gridHtml += `<div class="cal-day other-month"></div>`;
-        }
-
-        // days of month
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-          // find slots for this day
-          const daySlots = slots.filter(s => s.date === dateStr);
-          let dayClass = 'cal-day';
-          if (daySlots.some(s => s.status === 'Leave')) dayClass += ' leave';
-          else if (daySlots.some(s => s.status === 'Available' || s.status === 'Booked')) dayClass += ' available';
-          gridHtml += `<div class="${dayClass}">${d}</div>`;
-        }
-
-        // fill remaining cells (optional)
-        const totalCells = startDayOfWeek + daysInMonth;
-        const remaining = 42 - totalCells;
-        for (let i = 0; i < remaining; i++) {
-          gridHtml += `<div class="cal-day other-month"></div>`;
-        }
-
-        calendarGrid.innerHTML = gridHtml;
+    function renderTable() {
+      table.innerHTML = "";
+      const selectedSlots = state.slots.filter((slot) => slot.date === state.selectedDate);
+      selectedDateLabel.textContent = `Showing ${DoctorPortal.formatDate(state.selectedDate)}`;
+      if (!selectedSlots.length) {
+        stateNode.textContent = `No availability records for ${DoctorPortal.formatDate(state.selectedDate)}.`;
+        stateNode.style.display = "block";
+        tableWrap.hidden = true;
+        return;
       }
+      stateNode.style.display = "none";
+      tableWrap.hidden = false;
+      table.innerHTML = selectedSlots.map((slot) => {
+        const [className, label] = status(slot);
+        const id = DoctorPortal.escapeHtml(slot.id);
+        const time = slot.is_leave ? "Full day" : `${DoctorPortal.formatTime(slot.start_time)}-${DoctorPortal.formatTime(slot.end_time)}`;
+        return `<tr>
+          <td>${DoctorPortal.formatDate(slot.date)}</td>
+          <td>${time}</td>
+          <td><span class="status-pill status-${className}">${label}</span></td>
+          <td><div class="table-actions">
+            ${!slot.is_leave && !slot.has_appointment ? `<button type="button" data-edit="${id}">Edit</button>` : ""}
+            ${!slot.has_appointment ? `<button type="button" class="danger" data-delete="${id}">Delete</button>` : ""}
+          </div></td>
+        </tr>`;
+      }).join("");
+    }
 
-      // add new slot
-      function addSlot() {
-        const date = document.getElementById('slotDate').value;
-        const start = document.getElementById('startTime').value;
-        const end = document.getElementById('endTime').value;
-        const isLeave = document.getElementById('markLeave').checked;
-        const isActive = document.getElementById('activeToggle').checked;
-
-        if (!date || !start || !end) {
-          showToast('Please fill date/time', true);
-          return;
+    function renderCalendar() {
+      const year = state.month.getFullYear();
+      const month = state.month.getMonth();
+      const grid = document.getElementById("calendarGrid");
+      monthSelect.value = String(month);
+      yearSelect.value = String(year);
+      const first = new Date(year, month, 1);
+      const offset = first.getDay();
+      const days = new Date(year, month + 1, 0).getDate();
+      const previousDays = new Date(year, month, 0).getDate();
+      const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      let html = names.map((name) => `<span>${name}</span>`).join("");
+      for (let index = 0; index < 42; index += 1) {
+        let day = index - offset + 1;
+        let date = new Date(year, month, day);
+        let outside = false;
+        if (day < 1) {
+          day = previousDays + day;
+          outside = true;
+        } else if (day > days) {
+          day -= days;
+          outside = true;
         }
-
-        let status = 'Available';
-        if (isLeave) status = 'Leave';
-        else if (!isActive) status = 'Disabled';
-
-        const newSlot = {
-          id: genId(),
-          date, start, end,
-          status: status
-        };
-        slots.push(newSlot);
-        renderTable();
-        renderCalendar();
-        showToast('Slot added successfully');
+        const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        const daySlots = state.slots.filter((slot) => slot.date === iso);
+        const statusClass = daySlots.some((slot) => slot.is_leave)
+          ? "leave"
+          : daySlots.some((slot) => slot.has_appointment)
+            ? "disabled"
+            : daySlots.some((slot) => slot.is_available)
+              ? "available"
+              : "";
+        const selectedClass = iso === state.selectedDate ? "selected" : "";
+        html += `<button type="button" class="calendar-day ${statusClass} ${selectedClass} ${outside ? "outside" : ""}" data-date="${iso}">${day}</button>`;
       }
+      grid.innerHTML = html;
+    }
 
-      // delete slot with confirmation
-      window.deleteSlot = (id) => {
-        if (confirm('Delete this availability slot?')) {
-          slots = slots.filter(s => s.id !== id);
-          renderTable();
-          renderCalendar();
-          showToast('Slot deleted');
-        }
-      };
-
-      // disable toggle: Available <-> Disabled, no change if Leave/Booked
-      window.disableSlot = (id) => {
-        const slot = slots.find(s => s.id === id);
-        if (!slot) return;
-        if (slot.status === 'Available') slot.status = 'Disabled';
-        else if (slot.status === 'Disabled') slot.status = 'Available';
-        else {
-          showToast('Only Available slots can be disabled', true);
-          return;
-        }
-        renderTable();
-        renderCalendar();
-        showToast(`Slot ${slot.status === 'Disabled' ? 'disabled' : 'enabled'}`);
-      };
-
-      // edit functions
-      window.editSlot = (id) => {
-        const slot = slots.find(s => s.id === id);
-        if (!slot) return;
-        currentEditId = id;
-        editDate.value = slot.date;
-        editStart.value = slot.start;
-        editEnd.value = slot.end;
-        editLeave.checked = (slot.status === 'Leave');
-        // active = true if status Available, else false (Disabled/Booked/Leave) but for edit we treat active as not leave && status!=='Disabled'
-        editActive.checked = (slot.status === 'Available');
-        modal.classList.add('show');
-      };
-
-      // save edit
-      saveEdit.addEventListener('click', () => {
-        if (!currentEditId) return;
-        const slot = slots.find(s => s.id === currentEditId);
-        if (!slot) return;
-
-        const newDate = editDate.value;
-        const newStart = editStart.value;
-        const newEnd = editEnd.value;
-        const isLeave = editLeave.checked;
-        const isActive = editActive.checked;
-
-        if (!newDate || !newStart || !newEnd) {
-          showToast('Fill all fields', true);
-          return;
-        }
-
-        slot.date = newDate;
-        slot.start = newStart;
-        slot.end = newEnd;
-        if (isLeave) slot.status = 'Leave';
-        else if (!isActive) slot.status = 'Disabled';
-        else slot.status = 'Available';
-
-        renderTable();
-        renderCalendar();
-        modal.classList.remove('show');
-        showToast('Slot updated');
-        currentEditId = null;
-      });
-
-      closeModal.addEventListener('click', () => {
-        modal.classList.remove('show');
-        currentEditId = null;
-      });
-
-      // calendar navigation
-      document.getElementById('prevMonth').addEventListener('click', () => {
-        currentCalDate.setMonth(currentCalDate.getMonth() - 1);
-        renderCalendar();
-      });
-      document.getElementById('nextMonth').addEventListener('click', () => {
-        currentCalDate.setMonth(currentCalDate.getMonth() + 1);
-        renderCalendar();
-      });
-
-      // add button listener
-      addBtn.addEventListener('click', addSlot);
-
-      // initial render
+    function render() {
       renderTable();
       renderCalendar();
+    }
 
-      // expose edit/delete to global (for onclick)
-      window.editSlot = editSlot;
-      window.deleteSlot = deleteSlot;
-      window.disableSlot = disableSlot;
+    async function loadSlots() {
+      stateNode.textContent = "Loading availability...";
+      stateNode.className = "portal-state";
+      try {
+        state.slots = await DoctorPortal.request(apiUrl);
+        render();
+      } catch (error) {
+        stateNode.textContent = error.message;
+        stateNode.className = "portal-state portal-error";
+        tableWrap.hidden = true;
+      }
+    }
 
-      // close modal if click outside?
-      window.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('show');
-      });
-    })();
-  </script>
+    async function addSlot(event) {
+      event.preventDefault();
+      const button = document.getElementById("addSlotButton");
+      button.disabled = true;
+      const leave = markLeave.checked;
+      const payload = {
+        date: document.getElementById("slotDate").value,
+        start_time: leave ? null : startTime.value,
+        end_time: leave ? null : endTime.value,
+        duration_minutes: Number(document.getElementById("durationMinutes").value),
+        is_leave: leave,
+        is_available: leave ? false : isAvailable.checked,
+      };
+      if (!payload.date) {
+        showToast("Choose a date.", true);
+        button.disabled = false;
+        return;
+      }
+      try {
+        await DoctorPortal.request(apiUrl, { method: "POST", body: JSON.stringify(payload) });
+        form.reset();
+        isAvailable.checked = true;
+        await loadSlots();
+        showToast(leave ? "Full-day leave added." : "Availability added.");
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
 
-  {% endblock %}
+    async function deleteSlot(id) {
+      if (!window.confirm("Delete this availability record?")) return;
+      try {
+        await DoctorPortal.request(detailUrl(id), { method: "DELETE" });
+        await loadSlots();
+        showToast("Availability deleted.");
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    }
+
+    function openEdit(slot) {
+      state.editId = slot.id;
+      setCustomDateValue("editDate", slot.date);
+      setCustomTimeValue("editStart", slot.start_time);
+      setCustomTimeValue("editEnd", slot.end_time);
+      document.getElementById("editAvailable").checked = slot.is_available;
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    async function saveEdit(event) {
+      event.preventDefault();
+      const payload = {
+        date: document.getElementById("editDate").value,
+        start_time: document.getElementById("editStart").value,
+        end_time: document.getElementById("editEnd").value,
+        duration_minutes: 30,
+        is_leave: false,
+        is_available: document.getElementById("editAvailable").checked,
+      };
+      try {
+        await DoctorPortal.request(detailUrl(state.editId), { method: "PATCH", body: JSON.stringify(payload) });
+        document.getElementById("editModal").classList.remove("open");
+        await loadSlots();
+        showToast("Availability updated.");
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    }
+
+    form.addEventListener("submit", addSlot);
+    form.addEventListener("reset", () => window.setTimeout(() => {
+      setCustomDateValue("slotDate", "");
+      setCustomTimeValue("startTime", "");
+      setCustomTimeValue("endTime", "");
+      syncLeaveFields();
+    }, 0));
+    document.getElementById("editForm").addEventListener("submit", saveEdit);
+    document.getElementById("cancelEdit").addEventListener("click", () => document.getElementById("editModal").classList.remove("open"));
+    function syncLeaveFields() {
+      startTime.disabled = markLeave.checked;
+      endTime.disabled = markLeave.checked;
+      startTime.closest("[data-cx-timepicker]")
+        .querySelector("[data-cx-time-trigger]").disabled = markLeave.checked;
+      endTime.closest("[data-cx-timepicker]")
+        .querySelector("[data-cx-time-trigger]").disabled = markLeave.checked;
+      isAvailable.disabled = markLeave.checked;
+      if (markLeave.checked) isAvailable.checked = false;
+    }
+
+    markLeave.addEventListener("change", syncLeaveFields);
+    table.addEventListener("click", (event) => {
+      const editButton = event.target.closest("[data-edit]");
+      const deleteButton = event.target.closest("[data-delete]");
+      if (editButton) openEdit(state.slots.find((slot) => slot.id === editButton.dataset.edit));
+      if (deleteButton) deleteSlot(deleteButton.dataset.delete);
+    });
+    document.getElementById("calendarGrid").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-date]");
+      if (!button) return;
+      state.selectedDate = button.dataset.date;
+      setCustomDateValue("slotDate", state.selectedDate);
+      const selectedDate = new Date(`${state.selectedDate}T00:00:00`);
+      state.month = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      renderCalendar();
+      renderTable();
+    });
+    document.getElementById("previousMonth").addEventListener("click", () => {
+      state.month.setMonth(state.month.getMonth() - 1);
+      renderCalendar();
+    });
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      state.month.setMonth(state.month.getMonth() + 1);
+      renderCalendar();
+    });
+    monthSelect.addEventListener("change", () => {
+      state.month = new Date(Number(yearSelect.value), Number(monthSelect.value), 1);
+      renderCalendar();
+    });
+    yearSelect.addEventListener("change", () => {
+      state.month = new Date(Number(yearSelect.value), Number(monthSelect.value), 1);
+      renderCalendar();
+    });
+    loadSlots();
+  })();
+</script>
+{% endblock %}

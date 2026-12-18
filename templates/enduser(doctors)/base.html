@@ -12,10 +12,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+  <link rel="stylesheet" href="{% static 'css/custom_select.css' %}?v=20261218">
   <link rel="stylesheet" href="{% static 'css/admin/design-system.css' %}">
-  <link rel="stylesheet" href="{% static 'css/admin/components.css' %}">
-  <script src="{% static 'js/custom_select.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/admin/components.css' %}?v=20261218b">
+  <script src="{% static 'js/doctor_portal.js' %}"></script>
+  <script src="{% static 'js/custom_select.js' %}?v=20261218" defer></script>
   <script src="{% static 'js/admin/components.js' %}" defer></script>
   <style>
     /* Paste the full CSS from the original file here */
@@ -455,7 +456,7 @@
         <i class="fas fa-bell notification"></i>
         <a href="{% url 'doctor_profile' %}" class="doctor-profile">
           <i class="fas fa-user-circle"></i>
-          <span>Dr. Sarah Chen</span>
+          <span>{{ request.user.get_full_name|default:request.user.email }}</span>
         </a>
       </div>
     </div>
