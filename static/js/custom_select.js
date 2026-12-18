@@ -73,6 +73,9 @@
         menu.id = "curexa-select-list-" + selectorId;
         menu.setAttribute("role", "listbox");
         menu.setAttribute("aria-multiselectable", String(select.multiple));
+        if (select.dataset.calendarMonthSelect === "true") {
+            menu.classList.add("is-calendar-month");
+        }
         menu.hidden = true;
         if (select.closest(".patient-dob-selectors")) {
             menu.classList.add("is-dob-selector");
@@ -279,9 +282,16 @@
                 menu.classList.remove("is-open-above");
                 return;
             }
-            const requestedWidth = select.closest(".time-picker-fields")
-                ? Math.max(bounds.width, 128)
-                : bounds.width;
+            const requestedMenuWidth = Number(select.dataset.menuWidth);
+            const requestedWidth = requestedMenuWidth > 0
+                ? Math.max(bounds.width, requestedMenuWidth)
+                : select.dataset.calendarMonthSelect === "true"
+                    ? Math.max(bounds.width, 160)
+                    : select.dataset.calendarYearSelect === "true"
+                        ? Math.max(bounds.width, 120)
+                        : select.closest(".time-picker-fields")
+                            ? Math.max(bounds.width, 128)
+                            : bounds.width;
             const width = Math.min(requestedWidth, window.innerWidth - margin * 2);
             let desiredMaxHeight = 320;
             const visibleOptions = Number(select.dataset.visibleOptions);

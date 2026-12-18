@@ -98,6 +98,30 @@
     box-shadow: var(--cx-shadow-lg, 0 0.65rem 1.8rem rgba(22, 42, 58, 0.18));
 }
 
+.curexa-select-menu::-webkit-scrollbar {
+    width: 4px !important;
+}
+
+.curexa-select-menu::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.curexa-select-menu::-webkit-scrollbar-thumb {
+    background: #9bc9c6 !important;
+    border-radius: 999px !important;
+}
+
+.curexa-select-menu::-webkit-scrollbar-thumb:hover {
+    background: #70aca8 !important;
+}
+
+@supports (-moz-appearance: none) {
+    .curexa-select-menu {
+        scrollbar-width: thin;
+        scrollbar-color: #9bc9c6 transparent;
+    }
+}
+
 .curexa-select-menu[hidden] {
     display: none !important;
 }
@@ -133,6 +157,25 @@
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     transform: translateY(-60%) rotate(45deg);
+}
+
+.curexa-select-menu.is-calendar-month .curexa-select-option {
+    padding-right: 0.75rem;
+}
+
+.curexa-select-menu.is-calendar-month .curexa-select-option.is-selected {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.curexa-select-menu.is-calendar-month .curexa-select-option.is-selected::after {
+    position: static;
+    top: auto;
+    right: auto;
+    flex: 0 0 auto;
+    margin-left: 0.35rem;
+    transform: rotate(45deg);
 }
 
 .curexa-select-menu.is-calendar-year {

@@ -932,6 +932,23 @@ body.dark-theme .modal .btn-close {
   box-shadow: var(--cx-shadow-lg);
 }
 
+.cx-calendar-choice-menu::-webkit-scrollbar {
+  width: 4px !important;
+}
+
+.cx-calendar-choice-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cx-calendar-choice-menu::-webkit-scrollbar-thumb {
+  background: #9bc9c6 !important;
+  border-radius: 999px !important;
+}
+
+.cx-calendar-choice-menu::-webkit-scrollbar-thumb:hover {
+  background: #70aca8;
+}
+
 .cx-calendar-choice-menu.is-year {
   right: 0;
   left: auto;
@@ -1108,6 +1125,28 @@ body.dark-theme .modal .btn-close {
   background: var(--cx-primary);
   border-color: var(--cx-primary);
   color: #ffffff;
+}
+
+.cx-time-done {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--cx-radius-md);
+  background: var(--cx-primary);
+  color: #ffffff;
+  font-size: var(--cx-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--cx-transition), box-shadow var(--cx-transition);
+}
+
+.cx-time-done:hover {
+  background: var(--cx-primary-hover);
+}
+
+.cx-time-done:focus-visible {
+  outline: none;
+  box-shadow: var(--cx-focus-ring);
 }
 
 /* --- Unified Searchable Customer/Entity Selector --- */

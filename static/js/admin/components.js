@@ -410,17 +410,47 @@
         });
       }
 
+      function scrollYearMenuToCursor() {
+        const selectedYear = yearMenu.querySelector(
+          '[data-cx-cal-year-option="' + cursor.getFullYear() + '"]'
+        );
+        if (!selectedYear) return;
+        yearMenu.scrollTop = Math.max(
+          0,
+          selectedYear.offsetTop -
+            (yearMenu.clientHeight - selectedYear.offsetHeight) / 2
+        );
+      }
+
+      function scrollMonthMenuToCursor() {
+        const selectedMonth = monthMenu.querySelector(
+          '[data-cx-cal-month-option="' + cursor.getMonth() + '"]'
+        );
+        if (!selectedMonth) return;
+        monthMenu.scrollTop = Math.max(
+          0,
+          selectedMonth.offsetTop -
+            (monthMenu.clientHeight - selectedMonth.offsetHeight) / 2
+        );
+      }
+
       monthTrigger.addEventListener("click", function () {
         const opening = monthMenu.hidden;
         closeChoiceMenus(monthMenu);
         monthMenu.hidden = !opening;
         monthTrigger.setAttribute("aria-expanded", String(opening));
+        if (opening) {
+          window.requestAnimationFrame(scrollMonthMenuToCursor);
+        }
       });
       yearTrigger.addEventListener("click", function () {
         const opening = yearMenu.hidden;
         closeChoiceMenus(yearMenu);
         yearMenu.hidden = !opening;
         yearTrigger.setAttribute("aria-expanded", String(opening));
+        if (opening) {
+          window.requestAnimationFrame(scrollYearMenuToCursor);
+        }
       });
       monthMenu.addEventListener("click", function (event) {
         const option = event.target.closest("[data-cx-cal-month-option]");
@@ -532,7 +562,7 @@
             "</div>" +
           "</div>" +
         "</div>" +
-        '<button type="button" class="btn btn-primary btn-sm w-100" data-cx-time-done>Set time</button>';
+        '<button type="button" class="cx-time-done" data-cx-time-done>Set time</button>';
 
       function syncFromInput() {
         if (!hiddenInput.value || !/^\d{2}:\d{2}/.test(hiddenInput.value)) {
