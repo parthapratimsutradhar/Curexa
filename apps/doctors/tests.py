@@ -1,8 +1,10 @@
 from datetime import time
+import json
 
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.timezone import localdate
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models.users_model import User
 from apps.core.constants.default_values import Role
@@ -75,21 +77,21 @@ class DoctorListStatusFilterTests(TestCase):
     def test_on_leave_filter_only_returns_explicit_leave_records(self):
         doctors = self.get_doctor_ids("on_leave")
 
-        self.assertEqual(set(doctors), {self.leave_doctor.id})
-        self.assertTrue(doctors[self.leave_doctor.id]["is_on_leave"])
+        self.assertEqual(set(doctors), {str(self.leave_doctor.id)})
+        self.assertTrue(doctors[str(self.leave_doctor.id)]["is_on_leave"])
 
     def test_active_filter_only_returns_doctors_with_available_slots(self):
         doctors = self.get_doctor_ids("active")
 
-        self.assertEqual(set(doctors), {self.active_doctor.id})
-        self.assertTrue(doctors[self.active_doctor.id]["is_available"])
+        self.assertEqual(set(doctors), {str(self.active_doctor.id)})
+        self.assertTrue(doctors[str(self.active_doctor.id)]["is_available"])
 
     def test_not_scheduled_filter_excludes_active_and_leave_doctors(self):
         doctors = self.get_doctor_ids("not_scheduled")
 
-        self.assertEqual(set(doctors), {self.unscheduled_doctor.id})
-        self.assertFalse(doctors[self.unscheduled_doctor.id]["is_available"])
-        self.assertFalse(doctors[self.unscheduled_doctor.id]["is_on_leave"])
+        self.assertEqual(set(doctors), {str(self.unscheduled_doctor.id)})
+        self.assertFalse(doctors[str(self.unscheduled_doctor.id)]["is_available"])
+        self.assertFalse(doctors[str(self.unscheduled_doctor.id)]["is_on_leave"])
 
     def test_today_status_counts_use_availability_and_leave_records(self):
         self.assertEqual(availability_services.today_active_doctors_count(), 1)
@@ -141,3 +143,90 @@ class DoctorPortalAccessTests(TestCase):
         response = self.client.get(reverse("doctor_appointment_management"))
 
         self.assertEqual(response.status_code, 200)
+
+
+class DoctorPortalAPITests(TestCase):
+    def setUp(self):
+        self.doctor_user = User.objects.create_user(
+            email="api-doctor@example.test",
+            first_name="API",
+            last_name="Doctor",
+            password="test-password",
+            role=Role.DOCTOR.value,
+        )
+        self.doctor_profile = DoctorProfile.objects.create(
+            doctor=self.doctor_user,
+            experience_years=5,
+            license_number="API-LICENSE",
+        )
+        self.client.cookies["access_token"] = str(
+            AccessToken.for_user(self.doctor_user)
+        )
+
+    def test_availability_api_creates_real_slots(self):
+        date = localdate().replace(day=1)
+        response = self.client.post(
+            reverse("doctor_availability_api"),
+            data=json.dumps(
+                {
+                    "date": date.isoformat(),
+                    "start_time": "09:00",
+                    "end_time": "10:00",
+                    "duration_minutes": 30,
+                    "is_leave": False,
+                    "is_available": True,
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(response.json()["results"]), 2)
+
+    def test_availability_api_creates_full_day_leave(self):
+        date = localdate().replace(day=1)
+        response = self.client.post(
+            reverse("doctor_availability_api"),
+            data=json.dumps(
+                {
+                    "date": date.isoformat(),
+                    "is_leave": True,
+                    "is_available": False,
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()["results"][0]["is_leave"])
+
+    def test_public_doctor_profile_uses_real_profile_data(self):
+        response = self.client.get(
+            reverse("doctor_profilr", kwargs={"pk": self.doctor_profile.id})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "API Doctor")
+
+    def test_profile_update_accepts_django_session_authentication(self):
+        self.client.force_login(self.doctor_user)
+        self.client.cookies.pop("access_token", None)
+
+        response = self.client.patch(
+            reverse("doctor_profile_update_api"),
+            data=json.dumps(
+                {
+                    "first_name": "Updated",
+                    "contact_number": "9876543210",
+                    "bio": "Updated doctor profile",
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.doctor_user.refresh_from_db()
+        self.doctor_profile.refresh_from_db()
+        self.assertEqual(self.doctor_user.first_name, "Updated")
+        self.assertEqual(self.doctor_profile.contact_number, "9876543210")
+        self.assertEqual(self.doctor_profile.bio, "Updated doctor profile")

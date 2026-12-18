@@ -10,5 +10,5 @@ urlpatterns = [
     path('doctor/availability/', views.DoctorAvailabilityManagementView.as_view(), name='doctor_availability_management'),
     path('doctor/earnings/', views.DoctorEarningView.as_view(), name='doctor_earning'),
     path('doctor/prescription/', views.DoctorPrescriptionView.as_view(), name='doctor_prescription'),
-    path('doctor/<int:pk>/profile', views.DoctorProfileView.as_view(), name='doctor_profilr')
+    path('doctor/<uuid:pk>/profile', views.DoctorProfileView.as_view(), name='doctor_profilr')
 ]

@@ -1,9 +1,12 @@
 from django.views import View
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import AccessMixin
 from apps.core.constants.default_values import Role
+from apps.docbook.services import availability_services
+from apps.doctors.models.doctorprofile_model import DoctorProfile
 from apps.doctors.services import doctor_services
+from django.utils.timezone import localdate
 
 
 class DoctorPortalRequiredMixin(AccessMixin):
@@ -19,7 +22,31 @@ class DoctorPortalRequiredMixin(AccessMixin):
 
 class DoctorProfileView(View):
     def get(self, request, pk):
-        return render(request, "enduser/doctors/doctor_profile.html")
+        profile = get_object_or_404(
+            DoctorProfile.objects.select_related(
+                "doctor",
+                "specialization",
+                "specialization__department",
+            ),
+            id=pk,
+            doctor__is_active=True,
+        )
+        availability_slots = availability_services.get_availability_slots(
+            doctor_id=profile.id,
+        ).filter(
+            date__gte=localdate(),
+            is_available=True,
+            is_leave=False,
+        )[:5]
+        return render(
+            request,
+            "enduser/doctors/doctor_profile.html",
+            {
+                "doctor_profile": profile,
+                "doctor_qualifications": profile.fk_qualifications_doctor_profile_doctor_id.all(),
+                "availability_slots": availability_slots,
+            },
+        )
 
 
 class DoctorLogoutView(View):
@@ -32,7 +59,15 @@ class DoctorLogoutView(View):
 
 class DoctorPortalProfileView(DoctorPortalRequiredMixin, View):
     def get(self, request):
-        return render(request, "enduser(doctors)/doctor_profile.html")
+        profile = get_object_or_404(DoctorProfile, doctor=request.user)
+        return render(
+            request,
+            "enduser(doctors)/doctor_profile.html",
+            {
+                "doctor_profile": profile,
+                "doctor_qualifications": profile.fk_qualifications_doctor_profile_doctor_id.all(),
+            },
+        )
 
 
 class DoctorAppointmentManagementView(DoctorPortalRequiredMixin, View):

@@ -1,0 +1,664 @@
+from datetime import datetime
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from rest_framework import serializers, status
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.models.patientprofile_model import PatientProfile
+from apps.accounts.models.users_model import User
+from apps.core.constants.default_values import (
+    AppointmentStatus,
+    PaymentMethod,
+    PaymentStatus,
+    Role,
+)
+from apps.core.utilities.authentication import CookieJWTAuthentication
+from apps.core.utilities.permissions import RolePermission
+from apps.docbook.models import (
+    Appointment,
+    Availability,
+    Prescription,
+    PrescriptionItem,
+)
+from apps.docbook.services import appointment_services, availability_services
+from apps.doctors.models.doctorprofile_model import DoctorProfile
+from apps.doctors.services import doctor_services
+from apps.medistore.models import Medicine
+from apps.orders.models import Payment
+
+
+class DoctorPortalAPIView(APIView):
+    authentication_classes = [SessionAuthentication, CookieJWTAuthentication]
+    permission_classes = [IsAuthenticated, RolePermission]
+    allowed_roles = [Role.DOCTOR.value]
+
+    def get_doctor_profile(self, request):
+        return get_object_or_404(DoctorProfile, doctor=request.user)
+
+
+class DoctorProfileUpdateSerializer(serializers.Serializer):
+    first_name = serializers.CharField(max_length=55, required=False)
+    middle_name = serializers.CharField(
+        max_length=55,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    last_name = serializers.CharField(max_length=55, required=False)
+    email = serializers.EmailField(required=False)
+    contact_number = serializers.CharField(
+        max_length=15,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    clinic_address = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    house_number = serializers.CharField(
+        max_length=100,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    street = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    city = serializers.CharField(
+        max_length=100,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    state = serializers.CharField(
+        max_length=100,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    pin_code = serializers.CharField(
+        max_length=20,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    country = serializers.CharField(
+        max_length=100,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    dob = serializers.DateField(required=False, allow_null=True)
+    experience_years = serializers.IntegerField(
+        min_value=0,
+        required=False,
+    )
+    license_number = serializers.CharField(
+        max_length=50,
+        required=False,
+    )
+    license_expiry = serializers.DateField(required=False, allow_null=True)
+    consultation_fee = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        required=False,
+    )
+    bio = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    profile_photo = serializers.ImageField(required=False, allow_null=True)
+    remove_profile_photo = serializers.BooleanField(required=False, default=False)
+
+    def validate_email(self, value):
+        user = self.context["user"]
+        if User.objects.filter(email__iexact=value).exclude(id=user.id).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
+    def validate(self, attrs):
+        if attrs.get("profile_photo") and attrs.get("remove_profile_photo"):
+            raise serializers.ValidationError(
+                "Upload a profile photo or remove the existing photo, not both."
+            )
+        return attrs
+
+
+class DoctorProfileUpdateAPIView(DoctorPortalAPIView):
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
+
+    def patch(self, request):
+        doctor = self.get_doctor_profile(request)
+        serializer = DoctorProfileUpdateSerializer(
+            data=request.data,
+            partial=True,
+            context={"user": request.user},
+        )
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        profile_photo = data.pop("profile_photo", None)
+        remove_profile_photo = data.pop("remove_profile_photo", False)
+        user_fields = {
+            key: data.pop(key)
+            for key in ("first_name", "middle_name", "last_name", "email")
+            if key in data
+        }
+
+        with transaction.atomic():
+            for field, value in user_fields.items():
+                setattr(request.user, field, value)
+            if user_fields:
+                request.user.save(update_fields=list(user_fields) + ["updated_at"])
+
+            doctor_services.doctor_update(
+                doctor.id,
+                profile_picture=profile_photo,
+                remove_photo=remove_profile_photo,
+                **data,
+            )
+
+        return Response(
+            {
+                "message": "Profile updated.",
+                "name": request.user.get_full_name(),
+                "email": request.user.email,
+            }
+        )
+
+
+class DoctorAppointmentsAPIView(DoctorPortalAPIView):
+    def get(self, request):
+        doctor = self.get_doctor_profile(request)
+        date_from = request.query_params.get("date_from")
+        date_to = request.query_params.get("date_to")
+        status_name = request.query_params.get("status", "").strip().upper()
+
+        parsed_from = parse_date(date_from) if date_from else None
+        parsed_to = parse_date(date_to) if date_to else None
+        if (date_from and parsed_from is None) or (date_to and parsed_to is None):
+            return Response(
+                {"detail": "Dates must use YYYY-MM-DD format."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if parsed_from and parsed_to and parsed_from > parsed_to:
+            return Response(
+                {"detail": "date_from must be on or before date_to."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        status_value = None
+        if status_name:
+            try:
+                status_value = AppointmentStatus[status_name].value
+            except KeyError:
+                return Response(
+                    {"detail": "Unknown appointment status."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        appointments = appointment_services.get_admin_appointments(
+            doctor_id=doctor.id,
+            status=status_value,
+        )
+        if parsed_from:
+            appointments = appointments.filter(availability__date__gte=parsed_from)
+        if parsed_to:
+            appointments = appointments.filter(availability__date__lte=parsed_to)
+
+        return Response(appointment_services.appointment_display_data(appointments))
+
+
+class CompleteDoctorAppointmentAPIView(DoctorPortalAPIView):
+    def post(self, request, appointment_id):
+        doctor = self.get_doctor_profile(request)
+        appointment = get_object_or_404(
+            Appointment.objects.select_related("availability"),
+            id=appointment_id,
+            doctor=doctor,
+            is_active=True,
+        )
+
+        if appointment.appointment_status == AppointmentStatus.CANCELLED.value:
+            return Response(
+                {"detail": "Cancelled appointments cannot be completed."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if appointment.availability.date > timezone.localdate():
+            return Response(
+                {"detail": "Future appointments cannot be marked complete."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if appointment.appointment_status != AppointmentStatus.COMPLETED.value:
+            appointment_services.update_appointment_status(
+                appointment.id,
+                AppointmentStatus.COMPLETED.value,
+            )
+
+        return Response(
+            {"id": appointment.id, "status": "COMPLETED"},
+            status=status.HTTP_200_OK,
+        )
+
+
+class AvailabilityInputSerializer(serializers.Serializer):
+    date = serializers.DateField()
+    start_time = serializers.TimeField(required=False, allow_null=True)
+    end_time = serializers.TimeField(required=False, allow_null=True)
+    duration_minutes = serializers.IntegerField(min_value=1, default=30)
+    is_leave = serializers.BooleanField(default=False)
+    is_available = serializers.BooleanField(default=True)
+
+    def validate(self, attrs):
+        if attrs["is_leave"]:
+            attrs["start_time"] = None
+            attrs["end_time"] = None
+            attrs["is_available"] = False
+            return attrs
+
+        start_time = attrs.get("start_time")
+        end_time = attrs.get("end_time")
+        if start_time is None or end_time is None or start_time >= end_time:
+            raise serializers.ValidationError(
+                "Start time must be before end time."
+            )
+
+        duration = attrs["duration_minutes"]
+        if duration not in (15, 30, 45, 60):
+            raise serializers.ValidationError(
+                {"duration_minutes": "Choose a 15, 30, 45, or 60 minute slot."}
+            )
+
+        start = datetime.combine(attrs["date"], start_time)
+        end = datetime.combine(attrs["date"], end_time)
+        if int((end - start).total_seconds() // 60) % duration:
+            raise serializers.ValidationError(
+                {"duration_minutes": "The time range must divide evenly by the slot duration."}
+            )
+
+        return attrs
+
+
+class DoctorAvailabilityListCreateAPIView(DoctorPortalAPIView):
+    def get(self, request):
+        doctor = self.get_doctor_profile(request)
+        date_value = request.query_params.get("date")
+        selected_date = parse_date(date_value) if date_value else None
+        if date_value and selected_date is None:
+            return Response(
+                {"detail": "Date must use YYYY-MM-DD format."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        slots = availability_services.get_availability_slots(
+            doctor_id=doctor.id,
+            date=selected_date,
+        )
+        return Response(availability_services.availability_display_data(slots))
+
+    def post(self, request):
+        doctor = self.get_doctor_profile(request)
+        serializer = AvailabilityInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        try:
+            with transaction.atomic():
+                if data["is_leave"]:
+                    if Appointment.objects.filter(
+                        doctor=doctor,
+                        availability__date=data["date"],
+                        is_active=True,
+                    ).exists():
+                        raise serializers.ValidationError(
+                            "A day off cannot be added while appointments are booked."
+                        )
+
+                    leave_exists = Availability.objects.filter(
+                        doctor=doctor,
+                        date=data["date"],
+                        is_leave=True,
+                        is_active=True,
+                    ).exists()
+                    if leave_exists:
+                        raise serializers.ValidationError(
+                            {"date": "A day off already exists for this date."}
+                        )
+
+                    Availability.objects.filter(
+                        doctor=doctor,
+                        date=data["date"],
+                        is_active=True,
+                        is_leave=False,
+                        is_available=True,
+                    ).update(is_available=False)
+                    availability_services.toggle_doctor_leave(
+                        doctor,
+                        data["date"],
+                    )
+                    slot = Availability.objects.get(
+                        doctor=doctor,
+                        date=data["date"],
+                        is_leave=True,
+                        is_active=True,
+                    )
+                    created_slots = [slot]
+                else:
+                    if Availability.objects.filter(
+                        doctor=doctor,
+                        date=data["date"],
+                        is_active=True,
+                        is_leave=True,
+                    ).exists():
+                        raise serializers.ValidationError(
+                            {"date": "Remove the day off before adding availability."}
+                        )
+
+                    current = datetime.combine(data["date"], data["start_time"])
+                    end = datetime.combine(data["date"], data["end_time"])
+                    step_seconds = data["duration_minutes"] * 60
+                    created_slots = []
+                    while current < end:
+                        next_start = current
+                        current = current.replace() + timezone.timedelta(
+                            seconds=step_seconds
+                        )
+                        slot = availability_services.create_availability(
+                            doctor=doctor,
+                            date=data["date"],
+                            start_time=next_start.time(),
+                            end_time=current.time(),
+                        )
+                        if not data["is_available"]:
+                            slot.is_available = False
+                            slot.save(update_fields=["is_available", "updated_at"])
+                        created_slots.append(slot)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+
+        return Response(
+            {"results": availability_services.availability_display_data(created_slots)},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class DoctorAvailabilityDetailAPIView(DoctorPortalAPIView):
+    def patch(self, request, availability_id):
+        doctor = self.get_doctor_profile(request)
+        slot = get_object_or_404(
+            Availability,
+            id=availability_id,
+            doctor=doctor,
+            is_active=True,
+        )
+        if slot.is_leave:
+            return Response(
+                {"detail": "Day-off entries cannot be edited as time slots."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = AvailabilityInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if data["is_leave"]:
+            return Response(
+                {"detail": "Use the day-off action to mark a full day off."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            slot = availability_services.update_availability_slot(
+                availability_id=slot.id,
+                date=data["date"],
+                start_time=data["start_time"],
+                end_time=data["end_time"],
+                is_available=data["is_available"],
+            )
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+
+        return Response(
+            {"results": availability_services.availability_display_data([slot])}
+        )
+
+    def delete(self, request, availability_id):
+        doctor = self.get_doctor_profile(request)
+        slot = get_object_or_404(
+            Availability,
+            id=availability_id,
+            doctor=doctor,
+            is_active=True,
+        )
+        try:
+            availability_services.delete_availability_slot(slot.id)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PrescriptionItemInputSerializer(serializers.Serializer):
+    medicine_id = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1, default=1)
+    dosage = serializers.CharField(max_length=255)
+    duration = serializers.CharField(max_length=100)
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class DoctorPrescriptionCreateSerializer(serializers.Serializer):
+    appointment_id = serializers.UUIDField()
+    diagnosis = serializers.CharField(required=False, allow_blank=True)
+    advice = serializers.CharField(required=False, allow_blank=True)
+    items = PrescriptionItemInputSerializer(many=True)
+
+    def validate(self, attrs):
+        if not attrs["items"] and not (
+            attrs.get("diagnosis", "").strip() or attrs.get("advice", "").strip()
+        ):
+            raise serializers.ValidationError(
+                "Add a medicine, diagnosis, or advice before saving."
+            )
+        return attrs
+
+
+class DoctorPrescriptionCreateAPIView(DoctorPortalAPIView):
+    def post(self, request):
+        doctor = self.get_doctor_profile(request)
+        serializer = DoctorPrescriptionCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        medicine_ids = {item["medicine_id"] for item in data["items"]}
+        medicines = Medicine.objects.filter(
+            id__in=medicine_ids,
+            is_active=True,
+        )
+        medicines_by_id = {medicine.id: medicine for medicine in medicines}
+        if len(medicines_by_id) != len(medicine_ids):
+            raise serializers.ValidationError(
+                {"items": "One or more selected medicines are no longer available."}
+            )
+
+        notes = "\n\n".join(
+            section
+            for section in (
+                f"Diagnosis: {data['diagnosis'].strip()}"
+                if data.get("diagnosis", "").strip()
+                else "",
+                f"Advice: {data['advice'].strip()}"
+                if data.get("advice", "").strip()
+                else "",
+            )
+            if section
+        )
+
+        with transaction.atomic():
+            appointment = get_object_or_404(
+                Appointment.objects.select_for_update(),
+                id=data["appointment_id"],
+                doctor=doctor,
+                is_active=True,
+            )
+            if appointment.appointment_status == AppointmentStatus.CANCELLED.value:
+                raise serializers.ValidationError(
+                    {"appointment_id": "Cancelled appointments cannot receive prescriptions."}
+                )
+            if Prescription.objects.filter(appointment=appointment).exists():
+                return Response(
+                    {"detail": "A prescription already exists for this appointment."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            prescription = Prescription.objects.create(
+                appointment=appointment,
+                doctor=doctor,
+                patient=appointment.patient,
+                notes=notes,
+            )
+            PrescriptionItem.objects.bulk_create(
+                [
+                    PrescriptionItem(
+                        prescription=prescription,
+                        medicine=medicines_by_id[item["medicine_id"]],
+                        quantity=item["quantity"],
+                        dosage=item["dosage"],
+                        duration=item["duration"],
+                        notes=item.get("notes", ""),
+                    )
+                    for item in data["items"]
+                ]
+            )
+
+        return Response(
+            {"id": prescription.id, "message": "Prescription saved."},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class DoctorEarningsAPIView(DoctorPortalAPIView):
+    def get(self, request):
+        doctor = self.get_doctor_profile(request)
+        payments = Payment.objects.filter(
+            invoice__appointment__doctor=doctor,
+        ).select_related(
+            "invoice",
+            "invoice__appointment",
+            "invoice__appointment__patient__patient",
+        )
+
+        date_from_value = request.query_params.get("date_from")
+        date_to_value = request.query_params.get("date_to")
+        date_from = parse_date(date_from_value) if date_from_value else None
+        date_to = parse_date(date_to_value) if date_to_value else None
+        if (date_from_value and date_from is None) or (date_to_value and date_to is None):
+            return Response(
+                {"detail": "Dates must use YYYY-MM-DD format."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if date_from and date_to and date_from > date_to:
+            return Response(
+                {"detail": "date_from must be on or before date_to."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if date_from:
+            payments = payments.filter(created_at__date__gte=date_from)
+        if date_to:
+            payments = payments.filter(created_at__date__lte=date_to)
+
+        status_name = request.query_params.get("status", "").strip().upper()
+        if status_name and status_name != "ALL":
+            try:
+                payments = payments.filter(status=PaymentStatus[status_name].value)
+            except KeyError:
+                return Response(
+                    {"detail": "Unknown payment status."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        search = request.query_params.get("search", "").strip()
+        if search:
+            payments = payments.filter(
+                invoice__appointment__patient__patient__first_name__icontains=search
+            ) | payments.filter(
+                invoice__appointment__patient__patient__last_name__icontains=search
+            ) | payments.filter(
+                invoice__appointment__patient__patient__email__icontains=search
+            )
+        payments = payments.distinct().order_by("-created_at")
+
+        today = timezone.localdate()
+        summary_payments = payments.order_by()
+        total_paid = summary_payments.filter(
+            status=PaymentStatus.SUCCESS.value,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        month_paid = summary_payments.filter(
+            status=PaymentStatus.SUCCESS.value,
+            created_at__year=today.year,
+            created_at__month=today.month,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        today_paid = summary_payments.filter(
+            status=PaymentStatus.SUCCESS.value,
+            created_at__date=today,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        pending_total = summary_payments.filter(
+            status=PaymentStatus.PENDING.value,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+        transactions = []
+        monthly_totals = {}
+        for payment in payments:
+            appointment = payment.invoice.appointment
+            patient = appointment.patient.patient
+            method_name = PaymentMethod(payment.payment_method).name
+            payment_status = PaymentStatus(payment.status).name
+            local_created_at = timezone.localtime(payment.created_at)
+            amount = Decimal(payment.amount)
+            transaction_data = {
+                "id": str(payment.id),
+                "patient": patient.get_full_name(),
+                "appointment_id": str(appointment.id),
+                "date": local_created_at.date().isoformat(),
+                "method": method_name.replace("_", " ").title(),
+                "amount": str(amount),
+                "status": payment_status,
+            }
+            transactions.append(transaction_data)
+            if payment.status == PaymentStatus.SUCCESS.value:
+                month_key = (local_created_at.year, local_created_at.month)
+                monthly_totals[month_key] = (
+                    monthly_totals.get(month_key, Decimal("0.00")) + amount
+                )
+
+        return Response(
+            {
+                "summary": {
+                    "total_paid": str(total_paid),
+                    "month_paid": str(month_paid),
+                    "today_paid": str(today_paid),
+                    "pending_total": str(pending_total),
+                },
+                "transactions": transactions,
+                "monthly_totals": [
+                    {
+                        "year": year,
+                        "month": month,
+                        "amount": str(amount),
+                    }
+                    for (year, month), amount in sorted(monthly_totals.items())
+                ],
+            }
+        )
