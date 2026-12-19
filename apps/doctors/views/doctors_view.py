@@ -122,9 +122,6 @@ def doctor_list_api(request):
             Q(doctor__email__icontains=search)
         )
 
-    if specialization:
-        qs = qs.filter(specialization__name=specialization)
-
     if doctor_status == "active":
         qs = qs.filter(is_available_today=True)
     elif doctor_status == "on_leave":
@@ -135,16 +132,43 @@ def doctor_list_api(request):
             is_on_leave_today=False,
         )
 
+    availability_filter = request.GET.get("is_available_today", "").lower()
+    if availability_filter == "true":
+        qs = qs.filter(is_available_today=True)
+    elif availability_filter == "false":
+        qs = qs.filter(is_available_today=False)
+
+    specializations = list(
+        qs.exclude(specialization__isnull=True)
+        .order_by("specialization__name")
+        .values_list("specialization__name", flat=True)
+        .distinct()
+    )
+
+    if specialization:
+        qs = qs.filter(specialization__name=specialization)
+
+    ordering = request.GET.get("ordering", "")
+    if ordering in {
+        "experience_years",
+        "-experience_years",
+        "consultation_fee",
+        "-consultation_fee",
+    }:
+        qs = qs.order_by(ordering)
+
     paginator = Paginator(qs, per_page)
     page_obj = paginator.get_page(request.GET.get("page", 1))
 
     return JsonResponse({
         "date": date or str(localdate()),
         "results": doctor_services.doctor_list_data(page_obj),
+        "specializations": specializations,
         "page": page_obj.number,
         "pages": paginator.num_pages,
         "has_next": page_obj.has_next(),
         "has_prev": page_obj.has_previous(),
         "limit": per_page,
         "total": paginator.count,
+        "count": paginator.count,
     })

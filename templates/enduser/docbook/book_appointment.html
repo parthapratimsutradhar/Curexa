@@ -278,6 +278,9 @@
         background-color: var(--white);
         border-radius: var(--radius);
         padding: 20px;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
         box-shadow: var(--shadow);
         transition: var(--transition);
         border: 1px solid var(--border-color);
@@ -367,6 +370,9 @@
         font-size: 18px;
         margin-bottom: 4px;
         color: var(--text-dark);
+        line-height: 1.35;
+        overflow-wrap: normal;
+        word-break: normal;
     }
 
     .doctor-specialization {
@@ -446,17 +452,18 @@
         display: inline-block;
         margin-right: 4px;
     }
-    .availability-online { background-color: #10B981; }
+    .availability-available { background-color: #10B981; }
     .availability-busy { background-color: #F59E0B; }
     .availability-offline { background-color: #6B7280; }
 
     .doctor-footer {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-end;
+        margin-top: auto;
         border-top: 1px solid var(--border-color);
         padding-top: 16px;
-        flex-wrap: wrap;
         gap: 12px;
     }
 
@@ -1088,7 +1095,17 @@
         display: flex; align-items: center; gap: 15px; transform: translateX(150%);
         transition: transform 0.5s; z-index: 1000; border-left: 5px solid var(--primary);
     }
+    .notification[hidden] { display: none !important; }
     .notification.show { transform: translateX(0); }
+    .notification-close {
+        border: none;
+        background: transparent;
+        color: var(--text-soft);
+        cursor: pointer;
+        padding: 4px;
+    }
+    .notification-error { border-left-color: #dc3545; }
+    .notification-warning { border-left-color: #f59e0b; }
     .hidden { display: none !important; }
     footer { text-align: center; margin-top: 60px; color: var(--text-light); }
 </style>
@@ -1433,12 +1450,15 @@
 </div>
 
 <!-- Notification -->
-<div class="notification" id="notification">
+<div class="notification" id="notification" role="status" aria-live="polite" aria-hidden="true" hidden>
     <div class="notification-icon"><i class="fas fa-check"></i></div>
     <div class="notification-content">
-        <h4>Appointment Booked!</h4>
-        <p>Your appointment has been confirmed.</p>
+        <h4></h4>
+        <p></p>
     </div>
+    <button type="button" class="notification-close" id="notificationClose" aria-label="Close notification">
+        <i class="fas fa-times"></i>
+    </button>
 </div>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -1510,6 +1530,7 @@ const csrftoken = getCookie('csrftoken');
         totalDoctors: 0,
         currentPage: 1,
         totalPages: 1,
+        hasNext: false,
         loading: false,
         loadingSlots: false,
         filterCriteria: { search: '', specialization: '', availability: '', sort: '' },
@@ -1555,26 +1576,6 @@ const csrftoken = getCookie('csrftoken');
     }
 
     // ---------- Helper functions for doctor cards ----------
-    function generateBadges(doctor) {
-        let badgesHTML = '';
-        if (doctor.is_available_today) {
-            badgesHTML += '<span class="badge badge-available"><i class="fas fa-calendar-check"></i> Available Today</span>';
-        }
-        return badgesHTML;
-    }
-
-    function generateTags(doctor) {
-        let tagsHTML = '';
-        if (doctor.specialization && doctor.specialization.trim() !== '') {
-            tagsHTML += `<span class="tag">${escapeHTML(doctor.specialization)}</span>`;
-        }
-        return tagsHTML;
-    }
-
-    function getAvailabilityBadge(available) {
-        return available ? '<span class="availability-badge availability-online"></span> Online' : '<span class="availability-badge availability-offline"></span> Offline';
-    }
-
     function getEducation(doctor) {
         if (doctor.education && doctor.education.length > 0 && doctor.education[0].degree) {
             const edu = doctor.education[0];
@@ -1589,8 +1590,51 @@ function getProfilePic(doctor) {
   return pic.trim() || "/static/images/doctor_profiles/default-doctor.jpg";
 }
 
+    function formatLocation(doctor) {
+        const city = String(doctor.city || '').trim();
+        const state = String(doctor.state || '').trim();
+        const pinCode = String(doctor.pin_code || '').trim();
+        const country = String(doctor.country || '').trim();
+        const parts = [city, state, pinCode, country]
+            .filter(Boolean)
+            .map(part => part.charAt(0).toUpperCase() + part.slice(1));
+        if (parts.length) return escapeHTML(parts.join(', '));
+
+        const clinicAddress = String(doctor.clinic_address || '').trim();
+        return clinicAddress ? escapeHTML(clinicAddress) : 'Location not available';
+    }
+
+    function formatTime(timeValue) {
+        if (!timeValue) return '';
+        const parts = String(timeValue).split(':');
+        const hour = Number(parts[0]);
+        const minute = parts[1] || '00';
+        const period = hour >= 12 ? 'PM' : 'AM';
+        return `${hour % 12 || 12}:${minute} ${period}`;
+    }
+
+    function getAvailabilityStatus(doctor) {
+        const slots = Array.isArray(doctor.available_slots) ? doctor.available_slots : [];
+        if (doctor.is_on_leave) {
+            return { className: 'offline', text: 'On leave today' };
+        }
+        if (doctor.is_available_today && slots.length) {
+            return { className: 'available', text: 'Available today' };
+        }
+        return { className: 'offline', text: 'No slots available today' };
+    }
+
+    function getNextAvailability(doctor) {
+        const slots = Array.isArray(doctor.available_slots) ? doctor.available_slots : [];
+        if (slots.length) {
+            return `Next: Today, ${formatTime(slots[0].start_time)}`;
+        }
+        return doctor.is_on_leave ? 'Next: On leave today' : 'Next: No slot today';
+    }
+
     // ---------- FETCH DOCTORS ----------
     function fetchDoctors(resetPage = true) {
+        if (state.loading || (!resetPage && !state.hasNext)) return;
         if (resetPage) {
             state.currentPage = 1;
             state.doctors = [];
@@ -1612,12 +1656,15 @@ function getProfilePic(doctor) {
         const url = `${API_BASE}/?${params.toString()}`;
         console.log('Fetching:', url);
 
-        fetch(url)
-            .then(res => res.json())
+        fetch(url, { credentials: 'include' })
+            .then(res => {
+                if (!res.ok) throw new Error(`Doctor request failed (${res.status})`);
+                return res.json();
+            })
             .then(data => {
                 console.log('API response:', data);
 
-                // Handle both paginated { results, count } and array responses
+                // Use backend pagination metadata as the authority.
                 let newDoctors = [];
                 let total = 0;
 
@@ -1625,16 +1672,19 @@ function getProfilePic(doctor) {
                     newDoctors = data;
                     total = data.length;
                     state.totalPages = 1;
+                    state.hasNext = false;
                 } else if (data.results && Array.isArray(data.results)) {
                     newDoctors = data.results;
-                    total = data.count || newDoctors.length;
-                    const pageSize = newDoctors.length || 10;
-                    state.totalPages = Math.ceil(total / pageSize);
+                    total = Number(data.total ?? data.count ?? newDoctors.length);
+                    state.totalPages = Number(data.pages ?? 1);
+                    state.hasNext = Boolean(data.has_next);
+                    state.currentPage = Number(data.page ?? state.currentPage);
                 } else {
                     console.error('Unexpected API response format:', data);
                     newDoctors = [];
                     total = 0;
                     state.totalPages = 1;
+                    state.hasNext = false;
                 }
 
                 if (resetPage) {
@@ -1644,8 +1694,8 @@ function getProfilePic(doctor) {
                 }
                 state.totalDoctors = total;
 
-                if (resetPage && state.totalDoctors > 0 && specSelect.options.length <= 1) {
-                    populateSpecializations(newDoctors);
+                if (resetPage) {
+                    populateSpecializations(data.specializations || []);
                 }
 
                 renderDoctorGrid();
@@ -1662,14 +1712,17 @@ function getProfilePic(doctor) {
             });
     }
 
-    function populateSpecializations(doctors) {
-        const specializations = [...new Set(doctors.map(d => d.specialization).filter(s => s && s.trim() !== ''))].sort();
-        specializations.forEach(spec => {
+    function populateSpecializations(specializations) {
+        const selected = specSelect.value;
+        specSelect.innerHTML = '<option value="">All Specializations</option>';
+        const unique = [...new Set(specializations.filter(s => s && s.trim() !== ''))].sort();
+        unique.forEach(spec => {
             const option = document.createElement('option');
             option.value = spec;
             option.textContent = spec;
             specSelect.appendChild(option);
         });
+        specSelect.value = selected;
     }
 
     function renderDoctorGrid() {
@@ -1689,47 +1742,39 @@ function getProfilePic(doctor) {
         let html = '';
         doctors.forEach(doc => {
             const isSelected = state.selectedDoctor && state.selectedDoctor.id === doc.id;
-            const available = doc.is_available_today || false;
             const fee = parseFloat(doc.consultation_fee) || 0;
-            const docName = escapeHTML(doc.name && doc.name.trim() !== '' ? doc.name : 'Doctor');
-            const specialization = escapeHTML(doc.specialization && doc.specialization.trim() !== '' ? doc.specialization : 'General Physician');
+            const docName = escapeHTML(doc.name && doc.name.trim() !== '' ? doc.name : 'Name not available');
+            const specialization = escapeHTML(doc.specialization && doc.specialization.trim() !== '' ? doc.specialization : 'Specialization not provided');
             const education = escapeHTML(getEducation(doc));
-            const clinicAddress = escapeHTML(doc.clinic_address && doc.clinic_address.trim() !== '' ? doc.clinic_address : 'Address not provided');
-            const nextAvailable = doc.is_available_today ? 'Today' : 'Check availability';
+            const location = formatLocation(doc);
+            const nextAvailable = getNextAvailability(doc);
+            const availabilityStatus = getAvailabilityStatus(doc);
 
             html += `
                 <div class="doctor-card ${isSelected ? 'selected' : ''}" data-id="${doc.id}">
-                    <div class="doctor-card-header">
-                        <div class="doctor-badges">
-                            ${generateBadges(doc)}
-                        </div>
-                    </div>
                     <div class="doctor-info">
-                        <img src="${escapeHTML(getProfilePic(doc))}" alt="${docName}" class="doctor-photo">
+                        <img src="${escapeHTML(getProfilePic(doc))}" alt="${docName}" class="doctor-photo" onerror="this.onerror=null;this.src='/static/images/doctor_profiles/default-doctor.jpg'">
                         <div class="doctor-details">
                             <h3 class="doctor-name">${docName}</h3>
                             <p class="doctor-specialization">${specialization}</p>
-                            <p class="doctor-education">${education}</p>
+                            <p class="doctor-education">${education || 'Education not provided'}</p>
                             <p class="doctor-experience">
                                 <i class="fas fa-briefcase-medical"></i> ${doc.experience_years || 0}+ Years Experience
                             </p>
-                            <div class="doctor-tags">
-                                ${generateTags(doc)}
-                            </div>
                         </div>
                     </div>
                     <div class="doctor-details-info">
                         <div class="detail-item">
                             <i class="fas fa-location-dot"></i>
-                            <span>${clinicAddress}</span>
+                            <span>${location}</span>
                         </div>
                         <div class="detail-item">
                             <i class="far fa-clock"></i>
-                            <span>Next: ${nextAvailable}</span>
+                            <span>${nextAvailable}</span>
                         </div>
                         <div class="detail-item">
-                            <i class="fas fa-circle"></i>
-                            <span>${getAvailabilityBadge(available)}</span>
+                            <span class="availability-badge availability-${availabilityStatus.className}"></span>
+                            <span>${availabilityStatus.text}</span>
                         </div>
                     </div>
                     <div class="doctor-footer">
@@ -1740,7 +1785,7 @@ function getProfilePic(doctor) {
                             <button class="btn btn-primary book-btn" data-id="${doc.id}">
                                 <i class="fas fa-calendar-plus"></i> Book Now
                             </button>
-                            <button class="btn btn-secondary" onclick="viewProfile(${doc.id})">
+                            <button class="btn btn-secondary profile-btn" data-id="${doc.id}">
                                 <i class="fas fa-user-md"></i> View Profile
                             </button>
                         </div>
@@ -1751,21 +1796,21 @@ function getProfilePic(doctor) {
 
         gridEl.innerHTML = html;
 
-        if (state.currentPage < state.totalPages) {
+        if (state.hasNext) {
             loadMoreBtn.disabled = false;
             loadMoreHint.innerText = `Showing ${visibleCount} of ${total}`;
             loadMoreContainer.classList.remove('hidden');
         } else {
             loadMoreBtn.disabled = true;
-            loadMoreHint.innerText = `All ${total} doctors shown`;
-            loadMoreContainer.classList.remove('hidden');
+            loadMoreHint.innerText = '';
+            loadMoreContainer.classList.add('hidden');
         }
-        showingHint.innerText = `${visibleCount} displayed`;
+        showingHint.innerText = visibleCount === total ? `All ${total} doctors shown` : `${visibleCount} displayed`;
 
         document.querySelectorAll('.doctor-card').forEach(card => {
             card.addEventListener('click', (e) => {
                 if (e.target.classList.contains('book-btn') || e.target.closest('.book-btn')) return;
-                const id = parseInt(card.dataset.id);
+                const id = card.dataset.id;
                 const doctor = state.doctors.find(d => d.id === id);
                 if (doctor) selectDoctor(doctor);
             });
@@ -1773,9 +1818,15 @@ function getProfilePic(doctor) {
         document.querySelectorAll('.book-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const id = parseInt(btn.dataset.id);
+                const id = btn.dataset.id;
                 const doctor = state.doctors.find(d => d.id === id);
                 if (doctor) selectDoctor(doctor);
+            });
+        });
+        document.querySelectorAll('.profile-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                window.viewProfile(btn.dataset.id);
             });
         });
     }
@@ -2101,14 +2152,38 @@ function getProfilePic(doctor) {
         document.getElementById('price-total').textContent = `₹${fee + 8}.00`;
     }
 
-    function showNotification(title, msg) {
+    let notificationTimer = null;
+
+    function closeNotification() {
         const n = document.getElementById('notification');
         if (!n) return;
+        n.classList.remove('show');
+        n.setAttribute('aria-hidden', 'true');
+        window.setTimeout(() => { n.hidden = true; }, 300);
+    }
+
+    function showNotification(title, msg, type = 'success') {
+        const n = document.getElementById('notification');
+        if (!n) return;
+        window.clearTimeout(notificationTimer);
         n.querySelector('h4').textContent = title;
         n.querySelector('p').textContent = msg;
-        n.classList.add('show');
-        setTimeout(() => n.classList.remove('show'), 3000);
+        n.className = `notification show notification-${type}`;
+        n.hidden = false;
+        n.setAttribute('aria-hidden', 'false');
+        const icon = n.querySelector('.notification-icon i');
+        icon.className = type === 'error'
+            ? 'fas fa-exclamation-circle'
+            : type === 'warning'
+                ? 'fas fa-exclamation-triangle'
+                : 'fas fa-check';
+        notificationTimer = window.setTimeout(closeNotification, 3000);
     }
+
+    document.getElementById('notificationClose').addEventListener('click', () => {
+        window.clearTimeout(notificationTimer);
+        closeNotification();
+    });
 
     // ---------- PROCEED TO PAYMENT (JWT IN COOKIE VERSION) ----------
     function proceedToPayment() {
@@ -2307,8 +2382,7 @@ function getProfilePic(doctor) {
 
 // Define viewProfile globally so onclick works
 window.viewProfile = function(doctorId) {
-    // Redirect to doctor profile page (adjust URL as needed)
-    window.location.href = `/doctor/${doctorId}/`;
+    window.location.href = `/doctor/${encodeURIComponent(doctorId)}/profile`;
 };
 
 </script>

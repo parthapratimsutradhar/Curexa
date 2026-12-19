@@ -28,6 +28,8 @@ def doctor_queryset(date=None, doctor_id=None):
     ).filter(
         doctor__role=Role.DOCTOR.value,
         doctor__is_active=True
+    ).exclude(
+        doctor__email__iendswith="@example.test"
     )
 
     if doctor_id:
@@ -124,6 +126,12 @@ def doctor_list_data(qs):
             "profile_picture": obj.profile_picture if obj.profile_picture else "",
             "experience_years": obj.experience_years,
             "clinic_address": obj.clinic_address,
+            "house_number": obj.house_number,
+            "street": obj.street,
+            "city": obj.city,
+            "state": obj.state,
+            "pin_code": obj.pin_code,
+            "country": obj.country,
             "consultation_fee": obj.consultation_fee,
             "age": util_services.age_from_dob(obj.dob),
 
