@@ -1,4 +1,5 @@
 from django.db import models
+from django.db import transaction
 from apps.core.models.base_model import BaseModel
 from apps.core.constants.default_values import OrderStatus
 
@@ -15,10 +16,11 @@ class Order(BaseModel):
         blank=True,
         related_name="orders",
     )
+    inventory_deducted = models.BooleanField(default=False)
     order_date = models.DateTimeField(auto_now_add=True)
     order_status = models.IntegerField(
         choices=[(status.value, status.name) for status in OrderStatus],
-        default=OrderStatus.PROCESSING.value,
+        default=OrderStatus.PENDING_PAYMENT.value,
     )
 
     class Meta:
@@ -27,4 +29,31 @@ class Order(BaseModel):
 
     def __str__(self):
         return f"Order {self.id} by {self.patient.patient.get_full_name()}"
+
+    def save(self, *args, **kwargs):
+        created = self._state.adding
+        update_fields = kwargs.get("update_fields")
+        status_is_being_saved = (
+            created or update_fields is None or "order_status" in update_fields
+        )
+        with transaction.atomic():
+            previous_status = None
+            if not created:
+                previous_status = type(self).objects.filter(pk=self.pk).values_list(
+                    "order_status", flat=True
+                ).first()
+            super().save(*args, **kwargs)
+            if status_is_being_saved and (
+                created
+                or (
+                    previous_status is not None
+                    and previous_status != self.order_status
+                )
+            ):
+                from apps.orders.models.order_status_history_model import OrderStatusHistory
+
+                OrderStatusHistory.objects.create(
+                    order=self,
+                    status=self.order_status,
+                )
     

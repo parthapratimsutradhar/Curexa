@@ -1,4 +1,3 @@
-from django.db import transaction
 from django.urls import reverse
 
 import razorpay
@@ -7,9 +6,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.orders.models import Payment
-from apps.core.constants.default_values import PaymentStatus, PaymentMethod, AppointmentStatus
+from apps.core.constants.default_values import PaymentMethod
 from apps.core.utilities.razorpay_client import client
-from apps.medistore.services import cart_services
+from apps.orders.services.payment_completion_service import (
+    PaymentCompletionError,
+    complete_razorpay_payment,
+)
 
 
 @api_view(["POST"])
@@ -50,41 +52,22 @@ def verify_razorpay_payment(request):
     except razorpay.errors.SignatureVerificationError:
         return Response({"error": "Invalid payment signature."}, status=400)
 
-    with transaction.atomic():
-        payment = Payment.objects.select_for_update(of=("self", "invoice")).select_related(
-            "invoice",
-            "invoice__order",
-            "invoice__appointment",
-            "invoice__test_booking",
-        ).get(pk=payment.pk)
-        if payment.status == PaymentStatus.SUCCESS.value:
-            invoice = payment.invoice
-            order = invoice.order
-            return Response({
-                "status": "success",
-                "already_verified": True,
-                "order_id": str(order.id) if order else None,
-                "order_url": reverse("order_details", kwargs={"pk": order.id}) if order else None,
-            })
-        if payment.status != PaymentStatus.PENDING.value:
-            return Response({"error": "Payment is not pending."}, status=400)
+    try:
+        result = complete_razorpay_payment(
+            data["razorpay_order_id"],
+            data["razorpay_payment_id"],
+        )
+    except Payment.DoesNotExist:
+        return Response({"error": "Payment record not found."}, status=404)
+    except PaymentCompletionError as error:
+        return Response({"error": str(error)}, status=409)
 
-        payment.status = PaymentStatus.SUCCESS.value
-        payment.save(update_fields=["status", "updated_at"])
-        invoice = payment.invoice
-        invoice.is_paid = True
-        invoice.save(update_fields=["is_paid", "updated_at"])
-
-        if invoice.appointment:
-            invoice.appointment.appointment_status = AppointmentStatus.CONFIRMED.value
-            invoice.appointment.save(update_fields=["appointment_status", "updated_at"])
-        elif invoice.order:
-            cart_services.remove_ordered_items_from_cart(invoice.patient, invoice.order)
-
-    order = invoice.order
+    order_id = result["order_id"]
     return Response({
         "status": "success",
-        "message": "Payment verified successfully.",
-        "order_id": str(order.id) if order else None,
-        "order_url": reverse("order_details", kwargs={"pk": order.id}) if order else None,
+        "message": result["message"],
+        "already_verified": result["already_processed"],
+        "stock_issue": result["stock_issue"],
+        "order_id": order_id,
+        "order_url": reverse("order_details", kwargs={"pk": order_id}) if order_id else None,
     })

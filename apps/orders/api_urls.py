@@ -12,6 +12,7 @@ from apps.orders.models.order_item_model import OrderItem
 from apps.medistore.services.cart_services import add_item
 from apps.medistore.models import Medicine
 from apps.core.constants.default_values import OrderStatus
+from apps.orders.services import orders_services
 
 class OrderPagination(PageNumberPagination):
     page_size = 10
@@ -99,22 +100,21 @@ class CancelOrderAPIView(APIView):
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
-        order = Order.objects.filter(pk=pk, patient=patient).first()
-        if not order:
+        try:
+            result = orders_services.cancel_order(pk, patient)
+        except orders_services.OrderCancellationError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
+        if result is None:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
-        if order.order_status != OrderStatus.PROCESSING.value:
-            return Response({"detail": "This order can no longer be cancelled."}, status=status.HTTP_409_CONFLICT)
-        order.order_status = OrderStatus.CANCELLED.value
-        order.save(update_fields=["order_status"])
-        return Response({"detail": "Order cancelled."})
+        return Response(result)
 
 router = DefaultRouter()
 
 
 urlpatterns = [
     path("orders/", PatientOrdersAPIView.as_view(), name="api-patient-orders"),
-    path("orders/<int:pk>/", PatientOrderDetailAPIView.as_view(), name="api-patient-order-detail"),
-    path("orders/<int:pk>/reorder/", ReorderAPIView.as_view(), name="api-order-reorder"),
-    path("orders/<int:pk>/cancel/", CancelOrderAPIView.as_view(), name="api-order-cancel"),
+    path("orders/<uuid:pk>/", PatientOrderDetailAPIView.as_view(), name="api-patient-order-detail"),
+    path("orders/<uuid:pk>/reorder/", ReorderAPIView.as_view(), name="api-order-reorder"),
+    path("orders/<uuid:pk>/cancel/", CancelOrderAPIView.as_view(), name="api-order-cancel"),
     path('', include(router.urls)),
 ]

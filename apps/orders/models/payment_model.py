@@ -4,6 +4,7 @@ from apps.core.constants.default_values import PaymentStatus, PaymentMethod
 
 class Payment(BaseModel):
     transaction_id = models.CharField(max_length=100, unique=True, editable=False)
+    provider_payment_id = models.CharField(max_length=100, blank=True)
     invoice = models.ForeignKey(
         'orders.Invoice',
         on_delete=models.CASCADE,

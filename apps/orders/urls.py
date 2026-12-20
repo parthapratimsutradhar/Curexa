@@ -1,6 +1,7 @@
 from apps.orders import views
 from django.urls import path
 from apps.orders.views.invoice_view import order_invoice
+from apps.orders.webhook.razorpay_webhook import razorpay_webhook
 
 urlpatterns = [
     # orders
@@ -13,6 +14,7 @@ urlpatterns = [
     
     # Payment    
     path("payment/verify-razorpay", views.verify_razorpay_payment, name="verify_razorpay"),
+    path("webhooks/razorpay/", razorpay_webhook, name="razorpay_webhook"),
 
 
 ]

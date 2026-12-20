@@ -67,16 +67,17 @@
     decrease.setAttribute("aria-label", "Decrease " + item.name + " quantity");
     decrease.disabled = Number(item.quantity) <= 1 || Number(item.available_quantity) < 1;
     const quantity = element("input", "cx-input cx-cart-quantity-input");
+    const availableQuantity = Number(item.available_quantity);
     quantity.type = "number";
     quantity.id = "cartQuantity-" + item.cart_item_id;
     quantity.name = "quantity";
     quantity.min = "1";
-    quantity.max = String(item.available_quantity);
+    quantity.max = String(Math.max(1, availableQuantity));
     quantity.value = String(item.quantity);
     quantity.inputMode = "numeric";
     quantity.dataset.cartQuantity = item.cart_item_id;
     quantity.setAttribute("aria-label", item.name + " quantity");
-    quantity.disabled = Number(item.available_quantity) < 1;
+    quantity.disabled = availableQuantity < 1;
     const increase = element("button", "cx-btn cx-btn-secondary cx-btn-sm", "+");
     increase.type = "button";
     increase.dataset.cartAction = "increase";
@@ -105,7 +106,7 @@
     if (state.checkoutPending) {
       checkoutStatus.textContent = "Preparing secure checkout...";
     } else if (state.stockIssue) {
-      checkoutStatus.textContent = "Remove or reduce items that exceed available stock before checkout.";
+      checkoutStatus.textContent = "Remove out-of-stock items or reduce quantities to available stock before checkout.";
     } else if (checkoutStatus.textContent === "Preparing secure checkout...") {
       checkoutStatus.textContent = "";
     }
@@ -271,7 +272,11 @@
         throw new Error("Payment could not be verified. Your cart has been retained.");
       }
       setCheckoutPending(false);
-      showResultModal("Payment verified", "Your order is confirmed by the payment provider.", result.order_url);
+      showResultModal(
+        result.stock_issue ? "Payment received — order needs attention" : "Payment verified",
+        result.message || "Your order is confirmed by the payment provider.",
+        result.order_url
+      );
       await loadCart();
     } catch (requestError) {
       setCheckoutPending(false);

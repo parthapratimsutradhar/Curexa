@@ -1,20 +1,25 @@
+import hashlib
+import hmac
+import json
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import razorpay
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
 from apps.accounts.models import PatientProfile, User
-from apps.core.constants.default_values import PaymentStatus
+from apps.core.constants.default_values import OrderStatus, PaymentStatus
 from apps.medistore.models import Category, Inventory, Medicine, PrescriptionUpload
 from apps.medistore.services import cart_services
 from apps.orders.models import Invoice, Order, Payment
 
 
+@override_settings(RAZORPAY_WEBHOOK_SECRET="webhook-test-secret")
 class OrderCheckoutAndPaymentApiTests(APITestCase):
     def setUp(self):
         self.storage_directory = TemporaryDirectory()
@@ -67,6 +72,32 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
         ) as create_order:
             response = self.client.post(self.checkout_url, payload, format="json")
         return response, create_order
+
+    def send_captured_webhook(self, payment, signature=None, event="payment.captured"):
+        payload = json.dumps({
+            "event": event,
+            "payload": {
+                "payment": {
+                    "entity": {
+                        "id": "payment_captured_mock",
+                        "order_id": payment.transaction_id,
+                        "amount": int(payment.amount * 100),
+                        "currency": "INR",
+                    }
+                }
+            },
+        }, separators=(",", ":")).encode("utf-8")
+        digest = hmac.new(
+            b"webhook-test-secret",
+            payload,
+            hashlib.sha256,
+        ).hexdigest()
+        return self.client.post(
+            reverse("razorpay_webhook"),
+            payload,
+            content_type="application/json",
+            HTTP_X_RAZORPAY_SIGNATURE=signature or digest,
+        )
 
     def test_checkout_endpoint_requires_authentication(self):
         response = APIClient().post(self.checkout_url, {}, format="json")
@@ -146,6 +177,7 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
                     "razorpay_order_id": payment.transaction_id,
                     "razorpay_payment_id": "payment_mock",
                     "razorpay_signature": "signature_mock",
+                    "amount": 1,
                 },
                 format="json",
             )
@@ -157,8 +189,12 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
         verify.assert_called_once()
         payment.refresh_from_db()
         invoice.refresh_from_db()
+        order.refresh_from_db()
         self.assertEqual(payment.status, PaymentStatus.SUCCESS.value)
         self.assertTrue(invoice.is_paid)
+        self.assertEqual(order.order_status, OrderStatus.PROCESSING.value)
+        self.assertTrue(order.inventory_deducted)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 7)
         self.assertFalse(cart_services.get_cart_item(self.patient).exists())
 
     def test_bad_payment_signature_does_not_clear_cart_or_mark_invoice_paid(self):
@@ -186,6 +222,7 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
         invoice.refresh_from_db()
         self.assertEqual(payment.status, PaymentStatus.PENDING.value)
         self.assertFalse(invoice.is_paid)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 8)
         self.assertTrue(cart_services.get_cart_item(self.patient).exists())
 
     def test_payment_record_is_hidden_from_another_patient(self):
@@ -214,3 +251,155 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         verify.assert_not_called()
+
+    def test_duplicate_webhook_completes_payment_and_deducts_stock_once(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+
+        first = self.send_captured_webhook(payment)
+        duplicate = self.send_captured_webhook(payment)
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(duplicate.status_code, 200)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 7)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentStatus.SUCCESS.value)
+        self.assertFalse(cart_services.get_cart_item(self.patient).exists())
+
+    def test_webhook_before_verify_is_idempotent(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+        webhook = self.send_captured_webhook(payment)
+
+        with patch("apps.orders.views.payment_view.client.utility.verify_payment_signature") as verify:
+            response = self.client.post(
+                self.verify_url,
+                {
+                    "razorpay_order_id": payment.transaction_id,
+                    "razorpay_payment_id": "payment_captured_mock",
+                    "razorpay_signature": "signature_mock",
+                },
+                format="json",
+            )
+
+        self.assertEqual(webhook.status_code, 200)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["already_verified"])
+        verify.assert_called_once()
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 7)
+        self.assertFalse(cart_services.get_cart_item(self.patient).exists())
+
+    def test_verify_before_webhook_is_idempotent(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+        with patch("apps.orders.views.payment_view.client.utility.verify_payment_signature"):
+            verified = self.client.post(
+                self.verify_url,
+                {
+                    "razorpay_order_id": payment.transaction_id,
+                    "razorpay_payment_id": "payment_captured_mock",
+                    "razorpay_signature": "signature_mock",
+                },
+                format="json",
+            )
+
+        webhook = self.send_captured_webhook(payment)
+
+        self.assertEqual(verified.status_code, status.HTTP_200_OK)
+        self.assertEqual(webhook.status_code, 200)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 7)
+        self.assertFalse(cart_services.get_cart_item(self.patient).exists())
+
+    def test_webhook_rejects_bad_signature_without_completing_payment(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+
+        response = self.send_captured_webhook(payment, signature="invalid")
+
+        self.assertEqual(response.status_code, 400)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentStatus.PENDING.value)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 8)
+        self.assertTrue(cart_services.get_cart_item(self.patient).exists())
+
+    def test_webhook_ignores_unknown_events(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+
+        response = self.send_captured_webhook(payment, event="order.paid")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ignored"})
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentStatus.PENDING.value)
+
+    def test_payment_capture_with_insufficient_stock_flags_order_without_overselling(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+        order = payment.invoice.order
+        Inventory.objects.filter(medicine=self.medicine).update(quantity=0)
+
+        response = self.send_captured_webhook(payment)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["stock_issue"])
+        self.assertIn("stock could not be reserved", response.json()["message"])
+        payment.refresh_from_db()
+        order.refresh_from_db()
+        payment.invoice.refresh_from_db()
+        self.assertEqual(payment.status, PaymentStatus.SUCCESS.value)
+        self.assertTrue(payment.invoice.is_paid)
+        self.assertEqual(order.order_status, OrderStatus.STOCK_ISSUE.value)
+        self.assertFalse(order.inventory_deducted)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 0)
+        self.assertTrue(cart_services.get_cart_item(self.patient).exists())
+
+    def test_paid_order_cancellation_restores_stock_only_once(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        payment = Payment.objects.get(transaction_id="order_checkout_mock")
+        with patch("apps.orders.views.payment_view.client.utility.verify_payment_signature"):
+            verified = self.client.post(
+                self.verify_url,
+                {
+                    "razorpay_order_id": payment.transaction_id,
+                    "razorpay_payment_id": "payment_captured_mock",
+                    "razorpay_signature": "signature_mock",
+                },
+                format="json",
+            )
+        self.assertEqual(verified.status_code, status.HTTP_200_OK)
+        order = payment.invoice.order
+        cancel_url = reverse("api-order-cancel", kwargs={"pk": order.id})
+
+        cancelled = self.client.post(cancel_url, {}, format="json")
+        repeated = self.client.post(cancel_url, {}, format="json")
+
+        self.assertEqual(cancelled.status_code, status.HTTP_200_OK)
+        self.assertTrue(cancelled.data["refund_requested"])
+        self.assertIn("support", cancelled.data["message"].lower())
+        self.assertEqual(repeated.status_code, status.HTTP_409_CONFLICT)
+        order.refresh_from_db()
+        self.assertEqual(order.order_status, OrderStatus.CANCELLED.value)
+        self.assertFalse(order.inventory_deducted)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 8)
+
+    def test_pending_payment_order_cannot_be_cancelled(self):
+        checkout, _ = self.start_checkout()
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        order = Order.objects.get()
+
+        response = self.client.post(
+            reverse("api-order-cancel", kwargs={"pk": order.id}),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 8)

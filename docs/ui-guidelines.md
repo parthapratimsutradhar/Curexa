@@ -38,3 +38,5 @@ Bare `python manage.py test` discovers zero tests in this repository. Run the ap
 ```powershell
 python manage.py test apps.accounts.tests apps.admin_panel.tests apps.core.tests apps.docbook.tests apps.labtests.tests apps.medistore.tests apps.orders.tests apps.doctors.tests.DoctorPortalAccessTests apps.doctors.tests.DoctorPortalAPITests apps.doctors.tests.DoctorListStatusFilterTests.test_doctor_list_limit_is_clamped_to_200 apps.doctors.tests.DoctorListStatusFilterTests.test_today_status_counts_use_availability_and_leave_records --keepdb
 ```
+
+The `apps.orders.tests` module entry includes Slice B payment completion, webhook, and order API tests.

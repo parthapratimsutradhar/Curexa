@@ -41,6 +41,8 @@ class OrderStatus(Enum):
     SHIPPED = 2
     DELIVERED = 3
     CANCELLED = 4
+    PENDING_PAYMENT = 5
+    STOCK_ISSUE = 6
     
 class DosageForm(Enum):
     TABLET = 1
