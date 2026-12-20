@@ -8,7 +8,7 @@
 - The public footer route-documentation link, rocket script, placeholder Font Awesome kit, cart route, doctor profile route typo, and missing lab API registration were confirmed.
 - Personal views were not consistently guarded. This implementation now applies JWT cookie guarding to the profile, edit-profile, appointments, prescriptions, orders, and lab history pages.
 - Order detail now loads only an order owned by the authenticated patient.
-- The order invoice route now returns a patient-owned printable HTML invoice.
+- The order invoice route returns a patient-owned PDF invoice.
 
 ## Phase 0 implementation notes
 
