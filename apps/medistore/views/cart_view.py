@@ -4,13 +4,15 @@ from apps.core.utilities.jwt_authentication import JWTRequiredMixin
 from apps.medistore.services import cart_services, medicine_services
 from apps.accounts.services import patient_services
 from django.http import JsonResponse
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CartView(JWTRequiredMixin, View):
     def get(self, request):
         user_id = request.user.id
         patient=patient_services.get_patient(user_id)
         user_cart=cart_services.get_cart_details(patient)
-        print(user_cart)
         return render(request, "enduser/medistore/cart.html", {"cart": user_cart})
     
     

@@ -64,7 +64,6 @@ def send_otp_code(contact, purpose="login"):
         context=context
     )
 
-    print(f"[DEBUG] OTP for {contact} is {otp_code}")
     return otp_code, None
 
 

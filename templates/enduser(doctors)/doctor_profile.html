@@ -45,6 +45,12 @@
   .profile-edit-grid input:focus, .profile-edit-grid textarea:focus { outline: none; border-color: #2b9c96; box-shadow: 0 0 0 3px rgba(43,156,150,.14); }
   .profile-edit-grid textarea { min-height: 110px; resize: vertical; }
   .profile-edit-grid input[type="checkbox"] { width: 18px; min-height: 18px; margin: 0; accent-color: #166d70; }
+  .qualification-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; padding: 1rem; border: 1px solid #dcebea; border-radius: 14px; }
+  .qualification-row + .qualification-row { margin-top: .75rem; }
+  .qualification-row label { display: grid; gap: .38rem; color: #4f7477; font-size: .82rem; font-weight: 700; }
+  .qualification-row input { width: 100%; min-height: 44px; border: 1px solid #bfd8d6; border-radius: 12px; padding: .65rem .75rem; background: #fff; color: #1a5358; font-size: .95rem; }
+  .qualification-row .qualification-remove { grid-column: 1 / -1; justify-self: end; border: 0; background: none; color: #9f2f2f; font-weight: 700; cursor: pointer; }
+  .qualification-add { margin-top: .75rem; border: 1px solid #166d70; border-radius: 999px; padding: .55rem .9rem; color: #166d70; background: #fff; font-weight: 700; cursor: pointer; }
   .profile-photo-edit { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1rem; background: #f7fcfb; border: 1px solid #dcebea; border-radius: 14px; }
   .profile-photo-preview { position: relative; width: 112px; height: 112px; }
   .profile-photo-preview img, .profile-photo-preview-fallback { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; object-position: center; border: 4px solid #fff; box-shadow: 0 0 0 2px #84cbc6; }
@@ -74,6 +80,8 @@
     .profile-edit-dialog { width: 100%; max-height: 96vh; border-radius: 24px 24px 0 0; }
     .profile-edit-grid { grid-template-columns: 1fr; }
     .profile-edit-grid label.wide { grid-column: auto; }
+    .qualification-row { grid-template-columns: 1fr; }
+    .qualification-row .qualification-remove { grid-column: auto; }
     .profile-photo-edit { grid-template-columns: 1fr; justify-items: center; text-align: center; }
     .profile-photo-panel .profile-photo-edit { grid-template-columns: 1fr; }
     .profile-photo-controls { justify-items: center; }
@@ -196,10 +204,43 @@
         </section>
 
         <section class="profile-edit-section">
-          <h3>Biography</h3>
+          <h3>Other details</h3>
           <div class="profile-edit-grid">
-            <label class="wide"><span>Bio</span><textarea name="bio">{{ doctor_profile.bio|default:'' }}</textarea></label>
+            <label class="wide"><span>Bio / other professional details</span><textarea name="bio">{{ doctor_profile.bio|default:'' }}</textarea></label>
           </div>
+        </section>
+
+        <section class="profile-edit-section">
+          <h3>Qualifications</h3>
+          <div id="qualificationList">
+            {% for qualification in doctor_qualifications %}
+              <div class="qualification-row">
+                <input type="hidden" data-qualification-id value="{{ qualification.id }}">
+                <label><span>Qualification</span><input type="text" data-qualification-degree value="{{ qualification.degree }}"></label>
+                <label><span>Institution</span><input type="text" data-qualification-institution value="{{ qualification.institution }}"></label>
+                <label><span>Completion date</span><input type="date" data-qualification-completion value="{{ qualification.completion_year|date:'Y-m-d' }}"></label>
+                <button class="qualification-remove" type="button">Remove qualification</button>
+              </div>
+            {% empty %}
+              <div class="qualification-row">
+                <input type="hidden" data-qualification-id value="">
+                <label><span>Qualification</span><input type="text" data-qualification-degree></label>
+                <label><span>Institution</span><input type="text" data-qualification-institution></label>
+                <label><span>Completion date</span><input type="date" data-qualification-completion></label>
+                <button class="qualification-remove" type="button">Remove qualification</button>
+              </div>
+            {% endfor %}
+          </div>
+          <button id="addQualification" class="qualification-add" type="button"><i class="fas fa-plus" aria-hidden="true"></i> Add qualification</button>
+          <template id="qualificationRowTemplate">
+            <div class="qualification-row">
+              <input type="hidden" data-qualification-id value="">
+              <label><span>Qualification</span><input type="text" data-qualification-degree></label>
+              <label><span>Institution</span><input type="text" data-qualification-institution></label>
+              <label><span>Completion date</span><input type="date" data-qualification-completion></label>
+              <button class="qualification-remove" type="button">Remove qualification</button>
+            </div>
+          </template>
         </section>
       </div>
 
@@ -261,6 +302,8 @@
     const button = document.getElementById("editProfileButton");
     const panel = document.getElementById("editProfilePanel");
     const form = document.getElementById("profileEditForm");
+    const qualificationList = document.getElementById("qualificationList");
+    const qualificationRowTemplate = document.getElementById("qualificationRowTemplate");
     const state = document.getElementById("profileEditState");
     const saveButton = document.getElementById("saveProfileEdit");
     const photoPanel = document.getElementById("profilePhotoPanel");
@@ -320,7 +363,22 @@
       resetPhotoEditor();
     }
 
+    form.addEventListener("wheel", (event) => {
+      if (
+        event.target.matches('input[type="number"]') &&
+        document.activeElement === event.target
+      ) {
+        event.target.blur();
+      }
+    });
     button.addEventListener("click", openProfileEdit);
+    document.getElementById("addQualification").addEventListener("click", () => {
+      qualificationList.append(qualificationRowTemplate.content.cloneNode(true));
+    });
+    qualificationList.addEventListener("click", (event) => {
+      const removeButton = event.target.closest(".qualification-remove");
+      if (removeButton) removeButton.closest(".qualification-row").remove();
+    });
     document.getElementById("profilePhotoEditButton").addEventListener("click", openProfilePhoto);
     document.getElementById("closeProfileEdit").addEventListener("click", closeProfileEdit);
     document.getElementById("cancelProfileEdit").addEventListener("click", closeProfileEdit);
@@ -406,9 +464,22 @@
       state.textContent = "";
       saveButton.disabled = true;
       try {
+        const formData = new FormData(form);
+        const profileData = Object.fromEntries(formData.entries());
+        profileData.qualifications = Array.from(
+          qualificationList.querySelectorAll(".qualification-row"),
+          (row) => ({
+            id: row.querySelector("[data-qualification-id]").value || undefined,
+            degree: row.querySelector("[data-qualification-degree]").value.trim(),
+            institution: row.querySelector("[data-qualification-institution]").value.trim(),
+            completion_year: row.querySelector("[data-qualification-completion]").value,
+          })
+        ).filter((qualification) =>
+          qualification.id || qualification.degree || qualification.institution || qualification.completion_year
+        );
         await DoctorPortal.request(profileUrl, {
           method: "PATCH",
-          body: new FormData(form),
+          body: JSON.stringify(profileData),
         });
         state.style.color = "#0c6a63";
         state.textContent = "Profile updated.";

@@ -178,16 +178,49 @@ class PatientResolveAPIView(APIView):
 
         return response
 
-class ProfileView(View):
+from apps.core.utilities.jwt_authentication import JWTRequiredMixin
+
+
+class ProfileView(JWTRequiredMixin, View):
     def get(self, request):
-        print(request)
-        # user=user_services.get_user_details(request.user.id)
-        # print("hiiiodnbnldnid:"+user)
-        return render(request, "enduser/accounts/profile.html")
+        patient = patient_services.get_patient(request.user.id)
+        return render(request, "enduser/accounts/profile.html", {"patient": patient})
     
-class EditProfileView(View):
+class EditProfileView(JWTRequiredMixin, View):
     def get(self, request):
-        return render(request, "enduser/accounts/edit_profile.html")
+        patient = patient_services.get_patient(request.user.id)
+        return render(request, "enduser/accounts/edit_profile.html", {"patient": patient})
+    def post(self, request):
+        patient = patient_services.get_patient(request.user.id)
+        user = patient.patient
+        user.first_name = request.POST.get("first_name", user.first_name).strip()
+        user.middle_name = request.POST.get("middle_name", user.middle_name or "").strip()
+        user.last_name = request.POST.get("last_name", user.last_name).strip()
+        user.save(update_fields=["first_name", "middle_name", "last_name"])
+
+        patient.phone_number = request.POST.get("phone_number", patient.phone_number or "").strip()
+        patient.blood_group = request.POST.get("blood_group") or patient.blood_group
+        patient.allergies = request.POST.get("allergies", patient.allergies or "").strip()
+        patient.chronic_conditions = request.POST.get("chronic_conditions", patient.chronic_conditions or "").strip()
+        patient.medications = request.POST.get("medications", patient.medications or "").strip()
+        patient.emergency_contacts = request.POST.get("emergency_contacts", patient.emergency_contacts or "").strip()
+        patient.house_number = request.POST.get("house_number", patient.house_number or "").strip()
+        patient.street = request.POST.get("street", patient.street or "").strip()
+        patient.city = request.POST.get("city", patient.city or "").strip()
+        patient.state = request.POST.get("state", patient.state or "").strip()
+        patient.pin_code = request.POST.get("pin_code", patient.pin_code or "").strip()
+        patient.country = request.POST.get("country", patient.country or "").strip()
+        dob = request.POST.get("dob")
+        if dob:
+            from datetime import date
+            try:
+                patient.dob = date.fromisoformat(dob)
+            except ValueError:
+                return render(request, "enduser/accounts/edit_profile.html", {"patient": patient, "profile_error": "Enter a valid date of birth."}, status=400)
+        if request.FILES.get("profile_picture"):
+            patient.profile_picture = request.FILES["profile_picture"]
+        patient.save()
+        return redirect("patient_profile")
     
     
 class MeAPIView(APIView):

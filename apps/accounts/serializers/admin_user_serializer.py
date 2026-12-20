@@ -31,7 +31,5 @@ class AdminUserSerializer(serializers.ModelSerializer):
             user_services.ensure_user_profile(user)
 
         # Optional: audit logging
-        request_user = self.context['request'].user
-        print(f"[Audit] {request_user.email} created admin {user.email} with role {role}")
 
         return user

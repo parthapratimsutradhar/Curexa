@@ -38,6 +38,7 @@ urlpatterns = [
     path('api/', include('apps.doctors.api_urls')),
     path('api/', include('apps.medistore.api_urls')),
     path('api/', include('apps.orders.api_urls')),
+    path('api/', include('apps.labtests.api_urls')),
 
     # JWT Token Refresh
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),

@@ -1,0 +1,158 @@
+/* Curexa patient-facing shell. Shared tokens come from admin/design-system.css. */
+body.enduser-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--cx-bg);
+  color: var(--cx-text);
+  font-family: var(--cx-font-sans);
+}
+
+.enduser-body a { text-decoration: none; }
+.enduser-navbar {
+  background: var(--cx-surface);
+  border-bottom: 1px solid var(--cx-border);
+  box-shadow: var(--cx-shadow-xs);
+}
+.enduser-navbar .navbar-brand,
+.enduser-footer-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cx-space-2);
+  color: var(--cx-primary);
+  font-weight: 800;
+}
+.enduser-navbar .navbar-brand img,
+.enduser-footer-logo img { width: 38px; height: 38px; object-fit: contain; }
+.enduser-navbar .nav-link {
+  color: var(--cx-text-secondary);
+  border-radius: var(--cx-radius-md);
+  padding: 0.55rem 0.75rem;
+  font-weight: 600;
+}
+.enduser-navbar .nav-link:hover,
+.enduser-navbar .nav-link.active {
+  color: var(--cx-primary);
+  background: var(--cx-primary-soft);
+}
+.enduser-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--cx-space-8) var(--cx-space-4);
+}
+.cx-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cx-space-4);
+  margin-bottom: var(--cx-space-6);
+}
+.cx-page-header h1 { margin: 0; font-size: var(--cx-text-2xl); color: var(--cx-text); }
+.cx-page-header p { margin: var(--cx-space-2) 0 0; color: var(--cx-text-secondary); }
+.cx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cx-space-3);
+  align-items: center;
+  margin-bottom: var(--cx-space-5);
+}
+.cx-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--cx-space-3);
+  margin-bottom: var(--cx-space-5);
+}
+.cx-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--cx-space-4);
+  background: rgba(15, 23, 42, 0.55);
+}
+.cx-modal-overlay.is-open { display: flex; }
+.cx-modal-dialog {
+  width: min(100%, 520px);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  background: var(--cx-surface);
+  border-radius: var(--cx-radius-xl);
+  box-shadow: var(--cx-shadow-xl);
+}
+.cx-modal-dialog.cx-modal-lg { width: min(100%, 760px); }
+.cx-modal-dialog.cx-modal-sm { width: min(100%, 400px); }
+.cx-modal-header,
+.cx-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cx-space-3);
+  padding: var(--cx-space-4) var(--cx-space-5);
+  border-bottom: 1px solid var(--cx-border);
+}
+.cx-modal-footer { justify-content: flex-end; border-top: 1px solid var(--cx-border); border-bottom: 0; }
+.cx-modal-body { padding: var(--cx-space-5); }
+.cx-toast-region {
+  position: fixed;
+  z-index: 1080;
+  right: var(--cx-space-4);
+  bottom: var(--cx-space-4);
+  display: grid;
+  gap: var(--cx-space-2);
+  width: min(360px, calc(100vw - 2rem));
+}
+.cx-toast {
+  padding: var(--cx-space-3) var(--cx-space-4);
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-md);
+  background: var(--cx-surface);
+  box-shadow: var(--cx-shadow-md);
+}
+.cx-toast-success { border-left: 4px solid var(--cx-success); }
+.cx-toast-error { border-left: 4px solid var(--cx-danger); }
+.cx-toast-info { border-left: 4px solid var(--cx-info); }
+.cx-empty-state {
+  padding: var(--cx-space-8) var(--cx-space-4);
+  text-align: center;
+  color: var(--cx-text-secondary);
+}
+.enduser-footer {
+  margin-top: auto;
+  background: var(--cx-sidebar-bg);
+  color: var(--cx-sidebar-text);
+  padding: var(--cx-space-8) 0 var(--cx-space-4);
+}
+.enduser-footer a { color: var(--cx-sidebar-text); }
+.enduser-footer a:hover { color: var(--cx-text-inverse); }
+.enduser-footer h2, .enduser-footer h3 { color: var(--cx-text-inverse); font-size: var(--cx-text-base); }
+.enduser-footer-links { list-style: none; padding: 0; margin: 0; }
+.enduser-footer-links li { margin-bottom: var(--cx-space-2); }
+.cx-emergency-fab {
+  position: fixed;
+  right: var(--cx-space-4);
+  bottom: var(--cx-space-4);
+  z-index: 1040;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--cx-radius-full);
+  display: grid;
+  place-items: center;
+  background: var(--cx-danger);
+  color: var(--cx-text-inverse);
+  box-shadow: var(--cx-shadow-md);
+}
+@media (max-width: 992px) {
+  .enduser-main { padding: var(--cx-space-5) var(--cx-space-3); }
+  .cx-page-header { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 576px) {
+  .enduser-main { padding: var(--cx-space-4) var(--cx-space-3); }
+  .cx-page-header h1 { font-size: var(--cx-text-xl); }
+  .cx-modal-footer { flex-direction: column-reverse; align-items: stretch; }
+  .cx-modal-footer .cx-btn { width: 100%; }
+}

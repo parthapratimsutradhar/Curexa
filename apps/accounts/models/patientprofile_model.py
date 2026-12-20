@@ -16,6 +16,8 @@ class PatientProfile(AddressModel):
     )
     allergies = models.TextField(blank=True, null=True)
     chronic_conditions=models.TextField(blank=True, null=True)
+    medications = models.TextField(blank=True, null=True)
+    emergency_contacts = models.TextField(blank=True, null=True)
     dob = models.DateField(blank=True, null=True)
     gender = models.IntegerField(
         choices=[(gender.value, gender.name) for gender in Gender],

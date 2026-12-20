@@ -1,17 +1,25 @@
 from django.views import View
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from apps.accounts.services import patient_services
 from apps.medistore.services import cart_services
 from apps.orders.services import orders_services
 from django.http import JsonResponse
+from apps.core.utilities.jwt_authentication import JWTRequiredMixin
+from apps.orders.models import Order
+import logging
 
-class OrderListView(View):
+logger = logging.getLogger(__name__)
+
+class OrderListView(JWTRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser/orders/order_list.html")
     
-class OrderDetailsView(View):
+class OrderDetailsView(JWTRequiredMixin, View):
     def get(self, request, pk):
-        return render(request, "enduser/orders/order_detail.html")
+        patient = patient_services.get_patient(request.user.id)
+        order = get_object_or_404(Order, pk=pk, patient=patient)
+        items = order.fk_order_items_order_order_id.select_related("medicine")
+        return render(request, "enduser/orders/order_detail.html", {"order": order, "order_items": items})
 
 
 class OrderCreateView(View):
@@ -72,6 +80,5 @@ class CheckoutOrderAPIView(APIView):
         except ValueError as ve:
             return Response({"success": False, "error": str(ve)}, status=400)
         except Exception:
-            import traceback
-            print(traceback.format_exc())
+            logger.exception("Checkout failed for patient %s", request.user.id)
             return Response({"success": False, "error": "Checkout failed"}, status=500)

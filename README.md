@@ -109,6 +109,10 @@ Curexa is a full-stack web application that provides an online platform for purc
 ## Project Structure
 
 ```
+
+## End-user UI development
+
+Patient-facing pages use `templates/enduser/base.html`, shared Curexa CSS tokens, and the shared `CurexaUI` module. New patient pages should use `{% block page_header %}`, shared `.cx-*` components, and `static/js/enduser/ui.js`. See `docs/ui-guidelines.md` and `docs/enduser-ui-audit.md`.
 Curexa/
 ├── apps/
 │   ├── accounts/            # User authentication and role management

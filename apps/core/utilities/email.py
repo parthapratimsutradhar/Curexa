@@ -79,4 +79,3 @@ def send_email_template(
 
     # Send email
     msg.send(fail_silently=False)
-    print(f"[DEBUG] Email sent to {recipient_email} | PDF: {pdf_path} | ICS: {ics_path}")

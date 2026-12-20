@@ -32,6 +32,7 @@ from apps.docbook.models import (
 )
 from apps.docbook.services import appointment_services, availability_services
 from apps.doctors.models.doctorprofile_model import DoctorProfile
+from apps.doctors.models.qualification_model import Qualification
 from apps.doctors.services import doctor_services
 from apps.medistore.models import Medicine
 from apps.orders.models import Payment
@@ -44,6 +45,25 @@ class DoctorPortalAPIView(APIView):
 
     def get_doctor_profile(self, request):
         return get_object_or_404(DoctorProfile, doctor=request.user)
+
+
+class DoctorQualificationInputSerializer(serializers.Serializer):
+    id = serializers.UUIDField(required=False)
+    degree = serializers.CharField(max_length=255)
+    institution = serializers.CharField(max_length=255, allow_blank=True)
+    completion_year = serializers.DateField()
+
+    def validate(self, attrs):
+        qualification_id = attrs.get("id")
+        doctor = self.context.get("doctor")
+        if qualification_id and not Qualification.objects.filter(
+            id=qualification_id,
+            doctor=doctor,
+        ).exists():
+            raise serializers.ValidationError(
+                "A qualification does not belong to this doctor."
+            )
+        return attrs
 
 
 class DoctorProfileUpdateSerializer(serializers.Serializer):
@@ -121,6 +141,7 @@ class DoctorProfileUpdateSerializer(serializers.Serializer):
         required=False,
     )
     bio = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    qualifications = DoctorQualificationInputSerializer(many=True, required=False)
     profile_photo = serializers.ImageField(required=False, allow_null=True)
     remove_profile_photo = serializers.BooleanField(required=False, default=False)
 
@@ -146,11 +167,12 @@ class DoctorProfileUpdateAPIView(DoctorPortalAPIView):
         serializer = DoctorProfileUpdateSerializer(
             data=request.data,
             partial=True,
-            context={"user": request.user},
+            context={"user": request.user, "doctor": doctor},
         )
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        qualifications = data.pop("qualifications", None)
         profile_photo = data.pop("profile_photo", None)
         remove_profile_photo = data.pop("remove_profile_photo", False)
         user_fields = {
@@ -171,6 +193,27 @@ class DoctorProfileUpdateAPIView(DoctorPortalAPIView):
                 remove_photo=remove_profile_photo,
                 **data,
             )
+            if qualifications is not None:
+                retained_ids = []
+                for qualification_data in qualifications:
+                    qualification_id = qualification_data.pop("id", None)
+                    if qualification_id:
+                        qualification = doctor.fk_qualifications_doctor_profile_doctor_id.get(
+                            id=qualification_id
+                        )
+                        for field, value in qualification_data.items():
+                            setattr(qualification, field, value)
+                        qualification.save()
+                        retained_ids.append(qualification.id)
+                    else:
+                        qualification = Qualification.objects.create(
+                            doctor=doctor,
+                            **qualification_data,
+                        )
+                        retained_ids.append(qualification.id)
+                doctor.fk_qualifications_doctor_profile_doctor_id.exclude(
+                    id__in=retained_ids
+                ).delete()
 
         return Response(
             {

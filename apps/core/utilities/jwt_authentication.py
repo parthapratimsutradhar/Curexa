@@ -16,11 +16,11 @@ def jwt_cookie_required(view_func):
         try:
             result = auth.authenticate(request)
             if result is None:
-                return redirect("login")  # no token found
+                return redirect(f"/login/?next={request.get_full_path()}")  # no token found
             user, token = result
             request.user = user
         except (InvalidToken, TokenError):
-            return redirect("login")  # invalid or expired token
+            return redirect(f"/login/?next={request.get_full_path()}")  # invalid or expired token
 
         return view_func(request, *args, **kwargs)
 

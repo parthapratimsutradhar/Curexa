@@ -1,371 +1,129 @@
-{% load static %}
-{% load cart_tags %}
-
+{% load static cart_tags %}
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Curexa - Online Pharmacy & Doctor Consultation{% endblock title %}</title>
-
-    <link rel="icon" href="https://res.cloudinary.com/dcfkxity4/image/upload/v1773339555/favicon_o9mggb.ico"
-        type="image/x-icon">
-    <link rel="stylesheet" href="/static/css/base.css">
-    <link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+    <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/admin/design-system.css' %}">
     <link rel="stylesheet" href="{% static 'css/admin/components.css' %}">
-
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap"
-        rel="stylesheet">
-
-    <script src="/static/js/auth.js"></script>
-    <script src="{% static 'js/custom_select.js' %}" defer></script>
-    <script src="{% static 'js/admin/components.js' %}" defer></script>
-
+    <link rel="stylesheet" href="{% static 'css/enduser/enduser.css' %}">
+    {% block extra_css %}{% endblock %}
 </head>
-<!-- Bootstrap JS Bundle (includes Popper) -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-    crossorigin="anonymous"></script>
-
-<body>
-
-    <!-- Navigation Header -->
-    <nav class="navbar navbar-expand-lg">
+<body class="enduser-body">
+    <nav class="navbar navbar-expand-lg enduser-navbar" aria-label="Primary navigation">
         <div class="container-fluid">
             <a class="navbar-brand" href="{% url 'home' %}">
-                <img src="{% static 'images/curexa_icon.png' %}" alt="Curexa Logo">
-                <div class="com_name">Curexa</div>
+                <img src="{% static 'images/curexa_icon.png' %}" alt="">
+                <span>Curexa</span>
             </a>
-
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#enduserNavbar" aria-controls="enduserNavbar" aria-expanded="false" aria-label="Toggle navigation">
                 <i class="fas fa-bars"></i>
             </button>
-
-            <div class="collapse navbar-collapse" id="navbarContent">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'home' %}">
-                            <i class="fas fa-home me-2"></i> Home
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'medicines_list' %}">
-                            <i class="fas fa-pills me-2"></i> Medicine
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'appointment_book' %}">
-                            <i class="fas fa-user-md me-2"></i> Book Appointment
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'labtests_catalog' %}">
-                            <i class="fas fa-flask me-2"></i> Lab Tests
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'patient_profile' %}">
-                            <i class="fas fa-heartbeat me-2"></i> My Health
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'emergency_care' %}">
-                            <i class="fas fa-ambulance me-2"></i> Emergency
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'about' %}">
-                            <i class="fas fa-info-circle me-2"></i> About
-                        </a>
-                    </li>
+            <div class="collapse navbar-collapse" id="enduserNavbar">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                    {% with route=request.resolver_match.url_name %}
+                    <li class="nav-item"><a class="nav-link {% if route == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'medicines_list' or route == 'medicine_details' %}active{% endif %}" href="{% url 'medicines_list' %}">Medicines</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'appointment_book' or route == 'appointments' %}active{% endif %}" href="{% url 'appointment_book' %}">Book Appointment</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'labtests_catalog' or route == 'labtests_history' or route == 'labtests_booking_modal' %}active{% endif %}" href="{% url 'labtests_catalog' %}">Lab Tests</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'emergency_care' %}active{% endif %}" href="{% url 'emergency_care' %}">Emergency</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'about' %}active{% endif %}" href="{% url 'about' %}">About</a></li>
+                    {% endwith %}
                 </ul>
-                <!-- User Actions -->
-                <div class="user-actions d-flex align-items-center gap-2">
-
-                    <!-- Auth section (filled by JS) -->
-                    <div id="auth-section"></div>
-
-                    <!-- Cart Button -->
-                    <div class="nav-item cart-btn">
-                        <a href="{% url 'cart' %}" class="btn btn-primary position-relative">
-                            <i class="fas fa-shopping-cart me-2"></i>
-                            <span class="d-none d-md-inline">Cart</span>
-                            <span id="cart-count" class="cart-count">{% get_cart_count %}</span>
-                        </a>
+                <div class="d-flex align-items-center gap-2 ms-lg-3">
+                    {% if request.user.is_authenticated %}
+                    <div class="dropdown">
+                        <button class="cx-btn cx-btn-secondary cx-btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle"></i> Account
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'patient_profile' %}">Profile</a></li>
+                            <li><a class="dropdown-item" href="{% url 'orders' %}">My Orders</a></li>
+                            <li><a class="dropdown-item" href="{% url 'appointments' %}">My Appointments</a></li>
+                            <li><a class="dropdown-item" href="{% url 'labtests_history' %}">Lab Bookings</a></li>
+                            <li><a class="dropdown-item" href="{% url 'check_prescription' %}">Prescriptions</a></li>
+                            <li><a class="dropdown-item" href="{% url 'chat_page' %}">Chat Assistant</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
+                        </ul>
                     </div>
-
+                    {% else %}
+                    <a class="cx-btn cx-btn-primary cx-btn-sm" href="{% url 'login' %}">Login</a>
+                    {% endif %}
+                    <a href="{% url 'cart' %}" class="cx-btn cx-btn-outline-primary cx-btn-sm position-relative" aria-label="Shopping cart">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="d-none d-md-inline">Cart</span>
+                        <span id="cart-count" class="badge text-bg-light">{% get_cart_count %}</span>
+                    </a>
                 </div>
             </div>
         </div>
     </nav>
 
-    <!-- Main Content -->
-    <div class="center-bodycontent">
-        <main class="container">
-            {% if messages %}
-            <div class="messages mt-3">
-                {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
+    <main class="enduser-main">
+        {% block page_header %}{% endblock %}
+        {% if messages %}
+        <div class="mb-4" aria-live="polite">
+            {% for message in messages %}
+            <div class="cx-alert {% if message.tags == 'error' or message.tags == 'danger' %}cx-alert-danger{% else %}cx-alert-success{% endif %}" role="alert">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
 
-            {% block content %}
-            <!-- Main page content -->
-            {% endblock %}
-        </main>
-    </div>
-
-    <!-- Footer -->
-    <footer>
+    <footer class="enduser-footer">
         <div class="container">
-            <div class="footer-grid">
-                <div class="footer-company">
-                    <!-- Footer Logo with Hover Underline -->
-                    <a href="{% url 'home' %}" class="footer-logo-container">
-                        <img src="{% static 'images/curexa_icon.png' %}" alt="Curexa Logo">
-                        <span class="footer-company-name">Curexa</span>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <a class="enduser-footer-logo" href="{% url 'home' %}">
+                        <img src="{% static 'images/curexa_icon.png' %}" alt=""><span>Curexa</span>
                     </a>
-
-                    <p class="footer-description">
-                        Transforming healthcare through intelligent technology and compassionate care.
-                        Your health journey, simplified and secure with advanced medical AI.
-                    </p>
-
-                    <div class="social-links">
-                        <a href="#" class="social-link" aria-label="Facebook">
-                            <i class="fab fa-facebook-f"></i>
-                        </a>
-                        <a href="#" class="social-link" aria-label="Twitter">
-                            <i class="fab fa-twitter"></i>
-                        </a>
-                        <a href="#" class="social-link" aria-label="Instagram">
-                            <i class="fab fa-instagram"></i>
-                        </a>
-                        <a href="#" class="social-link" aria-label="LinkedIn">
-                            <i class="fab fa-linkedin-in"></i>
-                        </a>
-                    </div>
+                    <p class="mt-3">Your healthcare and pharmacy services in one place.</p>
                 </div>
-
-                <div>
-                    <h3 class="footer-heading">Quick Links</h3>
-                    <ul class="footer-links">
-                        <li><a href="{% url 'medicines_list' %}" class="footer-link">Find Medicine</a></li>
-                        <li><a href="{% url 'appointments' %}" class="footer-link">Book Appointment</a></li>
-                        <li><a href="{% url 'emergency_care' %}" class="footer-link">Emergency Care</a></li>
-                        <li><a href="{% url 'patient_profile' %}" class="footer-link">Health Dashboard</a></li>
-                        <li><a href="{% url 'about' %}" class="footer-link">About Us</a></li>
-                        <li><a href="{% url 'route_documentation' %}" class="footer-link">Route Docs</a></li>
+                <div class="col-md-4">
+                    <h2>Quick Links</h2>
+                    <ul class="enduser-footer-links">
+                        <li><a href="{% url 'medicines_list' %}">Medicines</a></li>
+                        <li><a href="{% url 'appointment_book' %}">Book Appointment</a></li>
+                        <li><a href="{% url 'labtests_catalog' %}">Lab Tests</a></li>
+                        <li><a href="{% url 'emergency_care' %}">Emergency Care</a></li>
+                        <li><a href="{% url 'about' %}">About Curexa</a></li>
                     </ul>
                 </div>
-
-                <div>
-                    <h3 class="footer-heading">Services</h3>
-                    <ul class="footer-links">
-                        <li><a href="#" class="footer-link">Online Pharmacy</a></li>
-                        <li><a href="#" class="footer-link">Video Consultation</a></li>
-                        <li><a href="#" class="footer-link">Lab Tests at Home</a></li>
-                        <li><a href="#" class="footer-link">Health Checkups</a></li>
-                        <li><a href="#" class="footer-link">Mental Health Support</a></li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h3 class="footer-heading">Contact</h3>
-                    <ul class="contact-info">
-                        <li class="contact-item">
-                            <span class="contact-icon"><i class="fas fa-phone"></i></span>
-                            1-800-CUREXA-1
-                        </li>
-                        <li class="contact-item">
-                            <span class="contact-icon"><i class="fas fa-envelope"></i></span>
-                            noreply.curexa@gmail.com
-                        </li>
-                        <li class="contact-item">
-                            <span class="contact-icon"><i class="fas fa-ambulance"></i></span>
-                            24/7 Emergency Line
-                        </li>
-                        <li class="contact-item">
-                            <span class="contact-icon"><i class="fas fa-comment-medical"></i></span>
-                            Live Chat Available
-                        </li>
+                <div class="col-md-4">
+                    <h2>Support</h2>
+                    <ul class="enduser-footer-links">
+                        <li><a href="tel:112">Emergency: 112</a></li>
+                        <li><a href="tel:108">Ambulance: 108</a></li>
+                        <li><a href="mailto:noreply.curexa@gmail.com">noreply.curexa@gmail.com</a></li>
+                        {% if debug and request.user.is_staff %}
+                        <li><a href="{% url 'route_documentation' %}">Route Documentation</a></li>
+                        {% endif %}
                     </ul>
                 </div>
             </div>
-
-            <div class="footer-bottom">
-                <p>&copy; 2025 Curexa Healthcare Platform. All Rights Reserved. | HIPAA Compliant | FDA Approved</p>
-                <p class="mt-2">
-                    <a href="#" class="me-3">Privacy Policy</a> |
-                    <a href="#" class="mx-3">Terms of Service</a> |
-                    <a href="#" class="ms-3">Cookie Policy</a>
-                </p>
-            </div>
+            <hr>
+            <p class="mb-0">&copy; {% now "Y" %} Curexa Healthcare Platform</p>
         </div>
     </footer>
 
-    <!-- Emergency Button -->
     {% block emergency_button %}
-    <a href="{% url 'emergency_care' %}" class="emergency-btn pulse-red">
+    <a href="{% url 'emergency_care' %}" class="cx-emergency-fab" aria-label="Open emergency care">
         <i class="fas fa-ambulance"></i>
     </a>
     {% endblock %}
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- Custom JavaScript -->
-    <script>
-
-        // Set active navigation link
-        function setActiveNavLink() {
-            const currentPath = window.location.pathname;
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.classList.remove('active');
-                const linkPath = link.getAttribute('href');
-
-                if (linkPath === currentPath ||
-                    (currentPath === '/' && linkPath === '{% url "home" %}') ||
-                    (currentPath.startsWith(linkPath) && linkPath !== '/')) {
-                    link.classList.add('active');
-                }
-            });
-        }
-
-        // Card hover effects
-        function initCardEffects() {
-            const cards = document.querySelectorAll('.card');
-            cards.forEach(card => {
-                card.addEventListener('mouseenter', function () {
-                    this.style.transform = 'translateY(-10px) scale(1.02)';
-                    this.style.boxShadow = '0 20px 40px rgba(0, 0, 0, 0.15)';
-                });
-
-                card.addEventListener('mouseleave', function () {
-                    this.style.transform = 'translateY(0) scale(1)';
-                    this.style.boxShadow = '0 6px 15px rgba(0, 0, 0, 0.08)';
-                });
-            });
-        }
-
-        // Hero section entrance animation
-        function initHeroAnimation() {
-            const heroElements = document.querySelectorAll('.hero-section h1, .hero-section .lead, .hero-section .input-group');
-            heroElements.forEach((el, index) => {
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(20px)';
-
-                setTimeout(() => {
-                    el.style.transition = 'all 0.8s ease';
-                    el.style.opacity = '1';
-                    el.style.transform = 'translateY(0)';
-                }, index * 200);
-            });
-        }
-
-
-        // Initialize everything on page load
-        document.addEventListener('DOMContentLoaded', function () {
-            setActiveNavLink();
-            initCardEffects();
-            initHeroAnimation();
-
-            // Close dropdowns when clicking outside
-
-        });
-
-        // Prevent form resubmission on page refresh
-        if (window.history.replaceState) {
-            window.history.replaceState(null, null, window.location.href);
-        }
-    </script>
-
-
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const authSection = document.getElementById("auth-section");
-
-            fetch("/api/me/", {
-                method: "GET",
-                credentials: "include"   // 🔥 REQUIRED for JWT cookies
-            })
-                .then(res => {
-                    if (!res.ok) throw new Error("Not authenticated");
-                    return res.json();
-                })
-                .then(user => {
-                    authSection.innerHTML = `
-            <div class="nav-item dropdown user-dropdown">
-                <a class="btn dropdown-toggle d-flex align-items-center"
-                   href="#"
-                   role="button"
-                   data-bs-toggle="dropdown">
-                    <i class="fas fa-user-circle me-2"></i>
-                    <span class="d-none d-md-inline">
-                        ${user.first_name ? user.first_name.slice(0, 10) : "User"}
-                    </span>
-                </a>
-
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                        <a class="dropdown-item" href="/profile/">
-                            <i class="fas fa-user me-2"></i> Profile
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="/orders/">
-                            <i class="fas fa-shopping-bag me-2"></i> My Orders
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="/appointments/">
-                            <i class="fas fa-calendar-alt me-2"></i> Appointments
-                        </a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <button class="dropdown-item text-danger" onclick="logoutUser()">
-                            <i class="fas fa-sign-out-alt me-2"></i> Logout
-                        </button>
-                    </li>
-                </ul>
-            </div>
-        `;
-                })
-                .catch(() => {
-                    authSection.innerHTML = `
-            <div class="nav-item">
-                <a href="/login/" class="btn btn-outline-primary">
-                    <i class="fas fa-sign-in-alt me-2"></i>
-                    Login
-                </a>
-            </div>
-        `;
-                });
-        });
-
-        function logoutUser() {
-            fetch("/api/logout/", {
-                method: "POST",
-                credentials: "include"
-            }).finally(() => {
-                window.location.href = "/";
-            });
-        }
-    </script>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/admin/components.js' %}" defer></script>
+    <script src="{% static 'js/enduser/ui.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
 </body>
-
 </html>

@@ -102,3 +102,15 @@ class DoctorLoginTests(TestCase):
                     {"emailId": identifier, "password": password},
                 )
                 self.assertEqual(response.status_code, 401)
+
+
+class PersonalPageGuardTests(TestCase):
+    def test_profile_requires_login_with_next(self):
+        response = self.client.get(reverse("patient_profile"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/?next=/profile/", response.headers["Location"])
+
+    def test_appointments_require_login_with_next(self):
+        response = self.client.get(reverse("appointments"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/?next=/appointments/", response.headers["Location"])

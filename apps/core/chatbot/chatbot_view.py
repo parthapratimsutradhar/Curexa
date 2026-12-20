@@ -25,7 +25,6 @@ def chat_api(request):
 
         response = diagnose_structured(message)
         
-        print(response)
 
         return JsonResponse({"reply": response})
 

@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from apps.docbook.serializers.appointment_serializer import AppointmentCreateSerializer, AppointmentReadSerializer
 from apps.docbook.services import appointment_services
+from apps.core.utilities.jwt_authentication import JWTRequiredMixin
 
 
 class AppointmentBookAPIView(APIView):
@@ -49,16 +50,16 @@ class AppointmentsByDoctorAPIView(APIView):
         return Response(result, status=status.HTTP_200_OK)
 
 
-class AppointmentsListView(View):
+class AppointmentsListView(JWTRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser/docbook/my_appointments.html")
     
 
-class AppointmentBookView(View):
+class AppointmentBookView(JWTRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser/docbook/book_appointment.html")
 
 
-class CheckPrescriptionView(View):
+class CheckPrescriptionView(JWTRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser/docbook/check_prescription.html")

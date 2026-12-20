@@ -11,6 +11,7 @@ from apps.core.constants.default_values import Role
 from apps.docbook.models.availability_model import Availability
 from apps.docbook.services import availability_services
 from apps.doctors.models.doctorprofile_model import DoctorProfile
+from apps.doctors.models.qualification_model import Qualification
 
 
 class DoctorListStatusFilterTests(TestCase):
@@ -208,6 +209,17 @@ class DoctorPortalAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "API Doctor")
 
+    def test_doctor_profile_edit_shows_qualifications_and_other_details(self):
+        self.client.force_login(self.doctor_user)
+
+        response = self.client.get(reverse("doctor_profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Qualifications")
+        self.assertContains(response, "Other details")
+        self.assertContains(response, 'data-qualification-degree')
+        self.assertContains(response, 'name="bio"')
+
     def test_profile_update_accepts_django_session_authentication(self):
         self.client.force_login(self.doctor_user)
         self.client.cookies.pop("access_token", None)
@@ -230,3 +242,66 @@ class DoctorPortalAPITests(TestCase):
         self.assertEqual(self.doctor_user.first_name, "Updated")
         self.assertEqual(self.doctor_profile.contact_number, "9876543210")
         self.assertEqual(self.doctor_profile.bio, "Updated doctor profile")
+
+    def test_profile_update_manages_doctor_qualifications(self):
+        qualification = Qualification.objects.create(
+            doctor=self.doctor_profile,
+            degree="MBBS",
+            institution="Old University",
+            completion_year="2010-06-01",
+        )
+
+        response = self.client.patch(
+            reverse("doctor_profile_update_api"),
+            data=json.dumps(
+                {
+                    "qualifications": [
+                        {
+                            "id": str(qualification.id),
+                            "degree": "MD",
+                            "institution": "Updated University",
+                            "completion_year": "2015-06-01",
+                        },
+                        {
+                            "degree": "PhD",
+                            "institution": "New University",
+                            "completion_year": "2020-06-01",
+                        },
+                    ]
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        qualifications = list(
+            Qualification.objects.filter(doctor=self.doctor_profile).order_by("degree")
+        )
+        self.assertEqual(len(qualifications), 2)
+        updated = next(item for item in qualifications if item.degree == "MD")
+        self.assertEqual(updated.institution, "Updated University")
+        self.assertEqual(str(updated.completion_year), "2015-06-01")
+        self.assertTrue(any(item.degree == "PhD" for item in qualifications))
+
+        response = self.client.patch(
+            reverse("doctor_profile_update_api"),
+            data=json.dumps(
+                {
+                    "qualifications": [
+                        {
+                            "id": str(updated.id),
+                            "degree": updated.degree,
+                            "institution": updated.institution,
+                            "completion_year": str(updated.completion_year),
+                        }
+                    ]
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            Qualification.objects.filter(doctor=self.doctor_profile).count(),
+            1,
+        )

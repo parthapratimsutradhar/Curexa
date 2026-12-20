@@ -1,5 +1,6 @@
 from django.views import View
 from django.shortcuts import render
+from apps.core.utilities.jwt_authentication import JWTRequiredMixin
 
 
 class LabTestsCatalogView(View):
@@ -12,6 +13,6 @@ class TestBookingModalView(View):
         return render(request, "enduser/labtests/test_booking_modal.html")
 
 
-class LabTestHistoryView(View):
+class LabTestHistoryView(JWTRequiredMixin, View):
     def get(self, request):
         return render(request, "enduser/labtests/lab_test_history.html")
