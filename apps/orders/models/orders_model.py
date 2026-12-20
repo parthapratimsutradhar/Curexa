@@ -8,6 +8,13 @@ class Order(BaseModel):
         on_delete=models.CASCADE,
         related_name='fk_patient_orders_patient_id'
     )
+    prescription = models.ForeignKey(
+        "medistore.PrescriptionUpload",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders",
+    )
     order_date = models.DateTimeField(auto_now_add=True)
     order_status = models.IntegerField(
         choices=[(status.value, status.name) for status in OrderStatus],

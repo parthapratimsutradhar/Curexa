@@ -51,7 +51,12 @@
       document.body.appendChild(modal);
     }
     modal.querySelector(".cx-modal-header h2").textContent = options.title || "";
-    modal.querySelector(".cx-modal-body").innerHTML = options.message || "";
+    const body = modal.querySelector(".cx-modal-body");
+    if (options.content instanceof Node) {
+      body.replaceChildren(options.content);
+    } else {
+      body.innerHTML = options.message || "";
+    }
     const footer = modal.querySelector(".cx-modal-footer");
     footer.innerHTML = "";
     (options.actions || []).forEach(action => {

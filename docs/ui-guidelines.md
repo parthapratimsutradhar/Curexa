@@ -28,6 +28,7 @@
 - Avoid inline styles, inline `onclick`, page-level `<style>` blocks, `alert()`, `confirm()`, `prompt()`, and hard-coded demo arrays.
 - Every data page must include loading, empty, error, and retry behavior.
 - Personal pages must be server-side guarded and every detail endpoint must enforce ownership.
+- Prescription files must use private storage and an ownership-checked file endpoint; never expose storage URLs.
 - Verify layouts at 375 px, 768 px, and 1280 px.
 
 ## Test runner

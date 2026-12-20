@@ -1,7 +1,8 @@
-from apps.medistore.models import Cart, CartItem
+from apps.medistore.models import Cart, CartItem, Inventory
 from decimal import Decimal, ROUND_HALF_UP
 from apps.core.services.util_services import enum_name
 from apps.core.constants.default_values import DosageForm
+from django.db import transaction
 
 def get_or_create_cart(patient):
     cart, _ = Cart.objects.get_or_create(owner=patient)
@@ -9,7 +10,7 @@ def get_or_create_cart(patient):
 
 def get_cart_details(patient):
     cart = get_or_create_cart(patient)
-    items = CartItem.objects.filter(cart=cart, is_active=True).select_related('medicine')
+    items = CartItem.objects.filter(cart=cart, is_active=True).select_related('medicine', 'medicine__inventory')
     
     GST_RATE = Decimal("12")  # 12% GST
 
@@ -37,11 +38,17 @@ def get_cart_details(patient):
                 units_per_pack = 1  # fallback if not a number
             total_units = quantity * units_per_pack
 
+            try:
+                available_quantity = med.inventory.quantity
+            except Inventory.DoesNotExist:
+                available_quantity = 0
+
             details.append({
                 "cart_item_id": item.id,
                 "quantity": quantity,
                 "medicine_id": med.id,
                 "name": med.name,
+                "unit_price": retail_price,
                 "retail_price": retail_price * quantity,
                 "original_price": original_price,
                 "discount": discount,
@@ -55,6 +62,7 @@ def get_cart_details(patient):
                 "manufacturer": med.manufacturer,
                 "expiry_date": med.expiry_date,
                 "is_prescription_required": med.is_prescription_required,
+                "available_quantity": available_quantity,
             })
 
             subtotal += total_price  # accumulate subtotal
@@ -108,6 +116,27 @@ def clear_cart(patient):
     
     # Bulk update the is_active field
     CartItem.objects.bulk_update(items, ['is_active'])
+
+
+@transaction.atomic
+def remove_ordered_items_from_cart(patient, order):
+    cart = get_or_create_cart(patient)
+    order_items = order.fk_order_items_order_order_id.select_related("medicine")
+    for order_item in order_items:
+        cart_item = CartItem.objects.select_for_update().filter(
+            cart=cart,
+            medicine=order_item.medicine,
+            is_active=True,
+        ).first()
+        if not cart_item:
+            continue
+        remaining_quantity = cart_item.quantity - order_item.quantity
+        if remaining_quantity <= 0:
+            cart_item.is_active = False
+            cart_item.save(update_fields=["is_active", "updated_at"])
+        else:
+            cart_item.quantity = remaining_quantity
+            cart_item.save(update_fields=["quantity", "updated_at"])
     
     
 def cart_total(patient):

@@ -57,7 +57,7 @@
                     {% else %}
                     <a class="cx-btn cx-btn-primary cx-btn-sm" href="{% url 'login' %}">Login</a>
                     {% endif %}
-                    <a href="{% url 'cart' %}" class="cx-btn cx-btn-outline-primary cx-btn-sm position-relative" aria-label="Shopping cart">
+                    <a href="{% url 'cart' %}" class="cx-btn cx-btn-outline-primary cx-btn-sm position-relative" aria-label="Shopping cart" {% if request.resolver_match.url_name == 'cart' %}aria-current="page"{% endif %}>
                         <i class="fas fa-shopping-cart"></i>
                         <span class="d-none d-md-inline">Cart</span>
                         <span id="cart-count" class="badge text-bg-light">{% get_cart_count %}</span>

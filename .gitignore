@@ -24,5 +24,6 @@ Thumbs.db
 
 # Media Files
 static/images/Medicines
+private_uploads/
 
 readme/

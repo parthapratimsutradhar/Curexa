@@ -1,7 +1,10 @@
 from uuid import UUID
+from pathlib import Path
 
 from apps.medistore import views
 from django.urls import path, include
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from rest_framework.routers import DefaultRouter
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +15,8 @@ from apps.medistore.services import cart_services
 from apps.medistore.models.cartitem_model import CartItem
 from apps.medistore.models.medicines_model import Medicine
 from apps.medistore.models.inventory_model import Inventory
+from apps.medistore.models.prescription_upload_model import PrescriptionUpload
+from apps.medistore.serializers.prescription_upload_serializers import PrescriptionUploadSerializer
 
 router = DefaultRouter()
 
@@ -82,10 +87,75 @@ class CartItemAPIView(APIView):
         return Response(cart_services.get_cart_details(patient))
 
 
+class PrescriptionUploadListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        patient = get_patient(request.user.id)
+        uploads = PrescriptionUpload.objects.filter(patient=patient, is_active=True)
+        return Response(PrescriptionUploadSerializer(uploads, many=True).data)
+
+    def post(self, request):
+        patient = get_patient(request.user.id)
+        serializer = PrescriptionUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        upload = serializer.save(patient=patient)
+        return Response(PrescriptionUploadSerializer(upload).data, status=status.HTTP_201_CREATED)
+
+
+class PrescriptionUploadDetailAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, upload_id):
+        patient = get_patient(request.user.id)
+        upload = get_object_or_404(
+            PrescriptionUpload,
+            pk=upload_id,
+            patient=patient,
+            is_active=True,
+        )
+        upload.file.delete(save=False)
+        upload.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PrescriptionUploadFileAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    content_types = {
+        ".pdf": "application/pdf",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+    }
+
+    def get(self, request, upload_id):
+        patient = get_patient(request.user.id)
+        upload = get_object_or_404(
+            PrescriptionUpload,
+            pk=upload_id,
+            patient=patient,
+            is_active=True,
+        )
+        extension = Path(upload.file.name).suffix.lower()
+        content_type = self.content_types.get(extension)
+        if not content_type:
+            return Response({"detail": "Prescription file type is not supported."}, status=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
+        response = FileResponse(
+            upload.file.open("rb"),
+            content_type=content_type,
+        )
+        response["Content-Disposition"] = f'inline; filename="prescription-{upload.id}{extension}"'
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
 urlpatterns = [
     path("medicines/", views.MedicineListAPIView.as_view(), name="medicine-list"),
     path("cart/", CartAPIView.as_view(), name="api-cart"),
     path("cart/items/", CartItemAPIView.as_view(), name="api-cart-items"),
     path("cart/items/<uuid:item_id>/", CartItemAPIView.as_view(), name="api-cart-item"),
+    path("prescription-uploads/", PrescriptionUploadListCreateAPIView.as_view(), name="api-prescriptions"),
+    path("prescription-uploads/<uuid:upload_id>/", PrescriptionUploadDetailAPIView.as_view(), name="api-prescription-detail"),
+    path("prescription-uploads/<uuid:upload_id>/file/", PrescriptionUploadFileAPIView.as_view(), name="api-prescription-file"),
     path('', include(router.urls)),
 ]

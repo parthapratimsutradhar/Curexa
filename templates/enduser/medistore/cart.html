@@ -1,425 +1,93 @@
 {% extends "enduser/base.html" %}
-{% block title %}Your Cart | Curexa{% endblock %}
 {% load static %}
+{% block title %}Your cart | Curexa{% endblock %}
+{% block page_header %}
+<header class="cx-page-header">
+    <div>
+        <p class="cx-eyebrow">Medicine store</p>
+        <h1>Your cart</h1>
+        <p>Review items and totals from your saved server-side cart.</p>
+    </div>
+</header>
+{% endblock %}
 {% block content %}
-
-<link rel="stylesheet" href="/static/css/cart.css">
-        <!-- Page Header -->
-        <div class="page-header">
-            <h1 class="page-title">Your Medicine Cart</h1>
-            <p class="page-subtitle">Review your items, update quantities, and proceed to checkout securely. All medicines are verified by licensed pharmacists.</p>
-        </div>
-
-        <!-- Main Cart Layout -->
-        <div class="cart-layout">
-            <!-- Cart Items -->
-            <div class="cart-items-container">
-                <div class="cart-header">
-                    <h2 class="cart-title">
-                        <i class="fas fa-shopping-cart"></i> Selected Medicines
-                    </h2>
-                    <button class="clear-cart" id="clearCartBtn">
-                        <i class="fas fa-trash-alt"></i> Clear Cart
-                    </button>
-                </div>
-
-                {% for item in cart.items %}
-                <div class="cart-item" id="item{{ item.cart_item_id }}">
-                    <div class="item-image-container">
-                        {% if item.images %}
-                        {% with first_image=item.images.0 %}
-                        <img src="{% if first_image.url %}{{ first_image.url }}{% elif first_image.secure_url %}{{ first_image.secure_url }}{% else %}{{ first_image }}{% endif %}" alt="{{ item.name }}" class="item-image">
-                        {% endwith %}
-                        {% else %}
-                        <img src="https://cdn-icons-png.flaticon.com/512/3149/3149871.png" alt="{{ item.name }}" class="item-image">
-                        {% endif %}
-                    </div>
-                    <div class="item-details">
-                        <div class="item-name-row">
-                            <div>
-                                <h3 class="item-name">{{ item.name }}</h3>
-                                <span class="item-brand">{{ item.manufacturer }}{% if item.is_prescription_required %} • Prescription Medicine{% else %} • OTC Medicine{% endif %}</span>
-                            </div>
-                        </div>
-                        <div class="item-meta">
-                            <span class="item-type">
-                                <i class="fas fa-pills"></i> {{ item.pack_size }}
-                            </span>
-                            {% if item.is_prescription_required %}
-                            <span class="prescription-badge">
-                                <i class="fas fa-file-prescription"></i> Prescription Required
-                            </span>
-                            {% endif %}
-                            <span class="doctor-approved">
-                                <i class="fas fa-user-md"></i> Doctor Approved
-                            </span>
-                        </div>
-                        <div class="item-controls">
-                            <div class="price-container">
-                                <span class="current-price">₹{{ item.retail_price }}</span>
-                                <span class="original-price">₹{{ item.original_price }}</span>
-                                {% if item.discount > 0 %}
-                                <span class="discount-badge">Save {{ item.discount }}%</span>
-                                {% endif %}
-                            </div>
-                            <div class="quantity-selector">
-                                <button class="qty-btn minus" data-item="item{{ item.cart_item_id }}" aria-label="Decrease quantity">
-                                    <i class="fas fa-minus"></i>
-                                </button>
-                                <span class="qty-value" id="qty-item{{ item.cart_item_id }}">{{ item.quantity }}</span>
-                                <button class="qty-btn plus" data-item="item{{ item.cart_item_id }}" aria-label="Increase quantity">
-                                    <i class="fas fa-plus"></i>
-                                </button>
-                                <span style="margin-left: 12px; color: var(--text-gray); font-size: 0.9rem;">Pack of {{ item.pack_size }} {{item.dosage_name}} (Total: {{ item.total_units }} units)</span>
-                            </div>
-                        </div>
-                    </div>
-                    <button class="remove-btn" data-item="item{{ item.cart_item_id }}" aria-label="Remove item">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                </div>
-                {% empty %}
-                <p style="padding: 1rem; text-align: center; color: var(--text-gray);">Your cart is empty.</p>
-                {% endfor %}
-            </div>
-
-            <!-- Premium Order Summary -->
-            <div class="order-summary">
-                <h2 class="summary-title">
-                    <i class="fas fa-receipt"></i> Order Summary
-                </h2>
-                
-                <div class="summary-section">
-                    <div class="summary-row">
-                        <span class="summary-label">Subtotal ({{total_items}} items)</span>
-                        <span class="summary-value" id="subtotal">₹{{cart.subtotal}}</span>
-                    </div>
-                    
-                    <div class="summary-row">
-                        <span class="summary-label">Delivery Charges</span>
-                        <span class="summary-value delivery-free">FREE</span>
-                    </div>
-                    
-                    <div class="summary-row">
-                        <span class="summary-label">Tax (GST 12%)</span>
-                        <span class="summary-value" id="tax">₹{{cart.gst_amount}}</span>
-                    </div>
-                    <div class="tax-breakdown">CGST 6%: ₹{{cart.cgst}} • SGST 6%: ₹{{cart.sgst}}</div>
-                </div>
-                
-                <div class="prescription-required">
-                    <div class="prescription-header">
-                        <i class="fas fa-exclamation-circle"></i>
-                        <div>
-                            <strong>Prescription Required</strong>
-                            <p>Azithromycin requires a valid prescription for purchase.</p>
-                        </div>
-                    </div>
-                    <div class="prescription-actions">
-                        <button class="upload-prescription">
-                            <i class="fas fa-upload"></i> Upload Prescription
-                        </button>
-                        <button class="view-prescription">
-                            <i class="fas fa-eye"></i> View Uploaded
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="summary-row total">
-                    <span class="summary-label">Total Payable</span>
-                    <span class="summary-value" id="total">₹{{cart.total_price}}</span>
-                </div>
-                
-                <button class="btn-checkout" id="checkoutBtn">
-                    <i class="fas fa-lock"></i> Proceed to Secure Checkout
-                </button>
-                
-                <button class="btn-continue">
-                    <i class="fas fa-arrow-left"></i> Continue Shopping
-                </button>
-                
-                <div class="trust-section">
-                    <div class="trust-title">100% Safe & Secure</div>
-                    <div class="trust-badges">
-                        <div class="trust-badge">
-                            <i class="fas fa-shield-alt"></i>
-                            <span>Secure Payment</span>
-                        </div>
-                        <div class="trust-badge">
-                            <i class="fas fa-certificate"></i>
-                            <span>Authentic Medicines</span>
-                        </div>
-                        <div class="trust-badge">
-                            <i class="fas fa-truck"></i>
-                            <span>Free Delivery</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Empty Cart State (Hidden by default) -->
-        <div class="empty-cart" id="emptyCart">
-            <div class="empty-cart-icon">
-                <i class="fas fa-prescription-bottle-alt"></i>
-            </div>
-            <h3>Your Medicine Cart is Empty</h3>
-            <p>Add prescribed medicines or healthcare products to your cart. All items are verified by licensed pharmacists and delivered safely to your doorstep.</p>
-            <button class="btn-continue" id="shopNowBtn">
-                <i class="fas fa-pills"></i> Browse Medicines
-            </button>
-        </div>
+<div
+    id="cartPage"
+    data-cart-api-url="{% url 'api-cart' %}"
+    data-cart-items-url="{% url 'api-cart-items' %}"
+    data-prescriptions-url="{% url 'api-prescriptions' %}"
+    data-checkout-url="{% url 'order_checkout' %}"
+    data-verify-url="{% url 'verify_razorpay' %}"
+    data-fallback-image="{% static 'images/default_pic.jpg' %}"
+>
+    <div id="cartLoading" class="cx-card cx-cart-loading" aria-label="Loading cart" aria-busy="true">
+        <div class="cx-skeleton cx-skeleton-line-lg"></div>
+        <div class="cx-skeleton cx-skeleton-line"></div>
+        <div class="cx-skeleton cx-skeleton-line"></div>
     </div>
-
-    <!-- Toast Notification -->
-    <div class="toast" id="toast">
-        <i class="fas fa-check-circle success"></i>
-        <span id="toastMessage">Item updated successfully</span>
+    <div id="cartError" class="cx-alert is-danger" role="alert" hidden>
+        <p class="mb-2">Your cart could not be loaded.</p>
+        <button class="cx-btn cx-btn-danger cx-btn-sm" type="button" id="retryCart">Retry</button>
     </div>
+    <section id="cartEmpty" class="cx-card cx-empty-state" hidden>
+        <h2 class="h4">Your cart is empty</h2>
+        <p>Add medicines from the catalog to get started.</p>
+        <a class="cx-btn cx-btn-primary" href="{% url 'medicines_list' %}">Shop now</a>
+    </section>
 
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <div id="cartContent" class="cx-cart-layout" hidden>
+        <section class="cx-cart-items" aria-labelledby="cartItemsHeading">
+            <div class="cx-section-heading">
+                <h2 id="cartItemsHeading">Selected medicines</h2>
+                <p id="cartItemCount" class="text-secondary mb-0" role="status" aria-live="polite"></p>
+            </div>
+            <div id="cartItems" class="cx-cart-item-list"></div>
+        </section>
 
+        <aside class="cx-card cx-cart-summary" aria-labelledby="cartSummaryHeading">
+            <h2 id="cartSummaryHeading" class="h5">Order summary</h2>
+            <div id="prescriptionSection" class="cx-prescription-section" hidden>
+                <h3 class="h6">Prescription required</h3>
+                <p class="text-secondary">Attach a prescription for the prescription-required items before checkout.</p>
+                <label class="cx-field-label" for="prescriptionSelection">Select prescription</label>
+                <select class="cx-input" id="prescriptionSelection">
+                    <option value="">Loading prescriptions...</option>
+                </select>
+                <button class="cx-btn cx-btn-secondary cx-btn-sm mt-2" id="managePrescriptions" type="button">Upload or manage prescriptions</button>
+            </div>
+            <dl class="cx-cart-totals">
+                <div><dt>Subtotal</dt><dd id="cartSubtotal">₹0.00</dd></div>
+                <div><dt>GST</dt><dd id="cartTax">₹0.00</dd></div>
+                <div class="cx-cart-tax-split"><dt>CGST / SGST</dt><dd id="cartTaxSplit">₹0.00 / ₹0.00</dd></div>
+                <div class="cx-cart-total"><dt>Total payable</dt><dd id="cartTotal">₹0.00</dd></div>
+            </dl>
+            <button class="cx-btn cx-btn-primary cx-btn-block" id="checkoutButton" type="button" disabled>Proceed to checkout</button>
+            <p id="checkoutStatus" class="text-secondary mt-2 mb-0" role="status" aria-live="polite"></p>
+            <a class="cx-btn cx-btn-link mt-2" href="{% url 'medicines_list' %}">Continue shopping</a>
+        </aside>
+    </div>
+</div>
 
-    <script>
-
-        // Toast notification function
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toastMessage');
-            
-            toastMessage.textContent = message;
-            toast.className = `toast ${type}`;
-            toast.classList.add('show');
-            
-            setTimeout(() => {
-                toast.classList.remove('show');
-            }, 3000);
-        }
-
-        // Calculate and update totals
-        function updateCartTotals() {
-        }
-
-        // Update quantity for an item
-        function updateQuantity(itemId, change) {
-        }
-
-        // Remove item from cart
-        function removeItem(itemId) {
-        }
-
-        // Clear entire cart
-        function clearCart() {
-        }
-
-        // Event Listeners for quantity buttons
-        document.querySelectorAll('.qty-btn.minus').forEach(button => {
-            button.addEventListener('click', function() {
-                const itemId = this.getAttribute('data-item');
-                updateQuantity(itemId, -1);
-            });
-        });
-
-        document.querySelectorAll('.qty-btn.plus').forEach(button => {
-            button.addEventListener('click', function() {
-                const itemId = this.getAttribute('data-item');
-                updateQuantity(itemId, 1);
-            });
-        });
-
-        // Event Listeners for remove buttons
-        document.querySelectorAll('.remove-btn').forEach(button => {
-            button.addEventListener('click', function() {
-                const itemId = this.getAttribute('data-item');
-                removeItem(itemId);
-            });
-        });
-
-        // Clear cart button
-        document.getElementById('clearCartBtn').addEventListener('click', clearCart);
-
-
-        // Continue Shopping button
-        document.querySelector('.btn-continue').addEventListener('click', function() {
-            showToast('Continuing to browse medicines...', 'success');
-            // In a real app, this would navigate to product catalog
-            setTimeout(() => {
-                alert('Product catalog would load here');
-            }, 500);
-        });
-
-        // Shop Now button (for empty cart)
-        document.getElementById('shopNowBtn')?.addEventListener('click', function() {
-            showToast('Browsing available medicines...', 'success');
-            // In a real app, this would navigate to product catalog
-            setTimeout(() => {
-                alert('Product catalog would load here');
-            }, 500);
-        });
-
-        // Upload Prescription button
-        document.querySelector('.upload-prescription').addEventListener('click', function() {
-            showToast('Opening prescription upload...', 'success');
-            // In a real app, this would open file upload dialog
-            setTimeout(() => {
-                alert('File upload dialog would open here');
-            }, 500);
-        });
-
-        // View Prescription button
-        document.querySelector('.view-prescription').addEventListener('click', function() {
-            showToast('Loading uploaded prescriptions...', 'success');
-            // In a real app, this would show uploaded prescriptions
-            setTimeout(() => {
-                alert('Uploaded prescriptions would be displayed here');
-            }, 500);
-        });
-
-        // Initialize cart totals on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            updateCartTotals();
-            
-            // Add subtle animation to cart items on load
-            const cartItems = document.querySelectorAll('.cart-item');
-            cartItems.forEach((item, index) => {
-                item.style.animationDelay = `${index * 0.1}s`;
-            });
-        });
-
-        // Add keyboard navigation support
-        document.addEventListener('keydown', function(e) {
-            // Escape key clears cart
-            if (e.key === 'Escape') {
-                clearCart();
-            }
-            
-            // Plus and minus keys for quantity (when focused)
-            if (e.target.classList.contains('qty-btn')) {
-                if (e.key === '+' || e.key === '=') {
-                    e.preventDefault();
-                    const itemId = e.target.getAttribute('data-item');
-                    if (itemId) updateQuantity(itemId, 1);
-                }
-                if (e.key === '-' || e.key === '_') {
-                    e.preventDefault();
-                    const itemId = e.target.getAttribute('data-item');
-                    if (itemId) updateQuantity(itemId, -1);
-                }
-            }
-        });
-    </script>
-
-
-
-<script>
-/* ===============================
-   CSRF Helper
-================================ */
-function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let cookie of cookies) {
-            cookie = cookie.trim();
-            if (cookie.startsWith(name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
-
-const csrftoken = getCookie('csrftoken');
-
-/* ===============================
-   Checkout Logic
-================================ */
-document.getElementById("checkoutBtn").addEventListener("click", async function () {
-
-    this.disabled = true;
-
-    try {
-        // 1️⃣ Call backend checkout API
-        const res = await fetch("/orders/checkout", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": csrftoken
-            }
-        });
-
-        const data = await res.json();
-
-        if (!data.success) {
-            alert(data.error || "Checkout failed");
-            this.disabled = false;
-            return;
-        }
-
-        const payment = data.data.payment;
-        const DB_ORDER_ID = payment.order_id;
-
-        // 2️⃣ Razorpay Options
-        const options = {
-            key: payment.key_id,
-            amount: payment.amount,
-            currency: payment.currency,
-            name: "Curexa",
-            description: "Medicine Purchase",
-            order_id: payment.razorpay_order_id,
-
-            handler: async function (response) {
-                // 3️⃣ Verify payment
-                const verifyRes = await fetch("/payment/verify-razorpay", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": csrftoken
-                    },
-                    body: JSON.stringify({
-                        razorpay_payment_id: response.razorpay_payment_id,
-                        razorpay_order_id: response.razorpay_order_id,
-                        razorpay_signature: response.razorpay_signature
-                    })
-                });
-
-                const verifyData = await verifyRes.json();
-
-                if (verifyData.success) {
-                    alert("Payment Successful!");
-                    window.location.href = `/orders/${DB_ORDER_ID}/details`;
-                } else {
-                    alert("Payment verification failed");
-                }
-            },
-
-            prefill: {
-                name: data.data.customer_name || "",
-                email: data.data.customer_email || ""
-            },
-
-            theme: {
-                color: "#00bfa5"
-            }
-        };
-
-        // 4️⃣ Open Razorpay
-        const rzp = new Razorpay(options);
-        rzp.open();
-
-        rzp.on("payment.failed", function (response) {
-            alert(response.error.description || "Payment failed");
-        });
-
-    } catch (err) {
-        console.error(err);
-        alert("Something went wrong");
-    } finally {
-        this.disabled = false;
-    }
-});
-</script>
-
-
-{% endblock content %}
+<template id="prescriptionManagerTemplate">
+    <div class="cx-prescription-manager">
+        <p class="text-secondary">Upload a PDF, JPG, JPEG, or PNG prescription up to 5 MB. Files are private and visible only to you.</p>
+        <form id="prescriptionUploadForm">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="cx-field-label" for="prescriptionFile">Prescription file</label>
+                <input class="cx-input" id="prescriptionFile" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+            </div>
+            <div id="prescriptionUploadError" class="cx-alert is-danger mb-3" role="alert" hidden></div>
+            <button class="cx-btn cx-btn-primary" type="submit" id="uploadPrescriptionButton">Upload prescription</button>
+        </form>
+        <hr>
+        <h3 class="h6">Your prescriptions</h3>
+        <div id="prescriptionList" class="cx-prescription-list" aria-live="polite"></div>
+        <div id="prescriptionListError" class="cx-alert is-danger mt-2" role="alert" hidden></div>
+    </div>
+</template>
+{% endblock %}
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="{% static 'js/enduser/cart.js' %}" defer></script>
+{% endblock %}

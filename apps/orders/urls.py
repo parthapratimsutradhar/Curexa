@@ -5,8 +5,8 @@ from apps.orders.views.invoice_view import order_invoice
 urlpatterns = [
     # orders
     path('orders/', views.OrderListView.as_view(), name='orders'),
-    path('orders/<int:pk>/details', views.OrderDetailsView.as_view(), name='order_details'),
-    path('orders/checkout', views.CheckoutOrderAPIView.as_view(), name='order_checkout'),
+    path('orders/<uuid:pk>/details', views.OrderDetailsView.as_view(), name='order_details'),
+    path('orders/checkout/', views.CheckoutOrderAPIView.as_view(), name='order_checkout'),
 
     # Invoice
     path('orders/<int:pk>/invoice/', order_invoice, name='order_invoice'),

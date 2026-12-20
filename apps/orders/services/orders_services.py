@@ -1,90 +1,58 @@
-from apps.orders.models.orders_model import Order 
-from apps.orders.models.order_item_model import OrderItem
 from decimal import Decimal
-from apps.medistore.services import cart_services
 
-def order_create(patient, ):
-    return Order.objects.create(
-            patient=patient
-        )
-
-
-def bulk_create_order_items(order, items):
-    """
-    Bulk create OrderItem instances for a given order.
-
-    Args:
-        order: Order instance to attach the items to
-        items: list of dicts with keys 'medicine_id', 'quantity', 'retail_price'
-    
-    Example:
-        items = [
-            {"medicine_id": 1, "quantity": 2, "retail_price": "245.00"},
-            {"medicine_id": 2, "quantity": 1, "retail_price": "32.50"},
-        ]
-    """
-    order_items_bulk = []
-    for item in items:
-        order_items_bulk.append(OrderItem(
-            order=order,
-            medicine_id=item["medicine_id"],
-            quantity=item["quantity"],
-            unit_price=Decimal(item["retail_price"])
-        ))
-    
-    # Bulk create all items in one query
-    OrderItem.objects.bulk_create(order_items_bulk)
-    
-    
-    
 from django.db import transaction
+
+from apps.core.constants.default_values import OrderStatus
+from apps.medistore.models import Inventory
+from apps.orders.models.order_item_model import OrderItem
+from apps.orders.models.orders_model import Order
 from apps.orders.services.invoice_services import create_invoice
 from apps.orders.services.payment_service import create_razorpay_order
 
 
-def checkout_cart(patient, cart_items):
-    if not cart_items.exists():
-        raise ValueError("Cart is empty")
+@transaction.atomic
+def checkout_cart(patient, cart_items, prescription=None):
+    items = list(
+        cart_items.select_for_update(of=("self",)).select_related("medicine", "medicine__inventory")
+    )
+    if not items:
+        raise ValueError("Cart is empty.")
+    if any(item.medicine.is_prescription_required for item in items):
+        if not prescription or prescription.patient_id != patient.id or not prescription.is_active:
+            raise ValueError("Attach a prescription before checking out.")
 
-    with transaction.atomic():
+    order = Order.objects.create(
+        patient=patient,
+        prescription=prescription,
+        order_status=OrderStatus.PROCESSING.value,
+    )
+    subtotal = Decimal("0.00")
 
-        # 1️⃣ Create Order
-        order = Order.objects.create(patient=patient)
+    for cart_item in items:
+        medicine = cart_item.medicine
+        if not medicine.is_active:
+            raise ValueError(f"{medicine.name} is no longer available.")
+        try:
+            available_quantity = medicine.inventory.quantity
+        except Inventory.DoesNotExist:
+            available_quantity = 0
+        if cart_item.quantity > available_quantity:
+            raise ValueError(f"Only {available_quantity} of {medicine.name} remain in stock.")
 
-        subtotal = Decimal("0.00")
-
-        # 2️⃣ Create OrderItems & calculate subtotal
-        for cart_item in cart_items.select_related("medicine"):
-            unit_price = cart_item.medicine.retail_price
-
-            order_item = OrderItem.objects.create(
-                order=order,
-                medicine=cart_item.medicine,
-                quantity=cart_item.quantity,
-                unit_price=unit_price
-            )
-
-            subtotal += order_item.total_price
-
-        # 3️⃣ Tax calculation
-        TAX_RATE = Decimal("12.00")
-        tax_amount = (subtotal * TAX_RATE) / Decimal("100")
-        total_amount = subtotal + tax_amount
-        
-        cart_services.clear_cart(patient)
-
-        # 4️⃣ Create Invoice (explicit FK)
-        invoice = create_invoice(
-            patient=patient,
+        order_item = OrderItem.objects.create(
             order=order,
-            subtotal=subtotal,
-            tax_rate=TAX_RATE
+            medicine=medicine,
+            quantity=cart_item.quantity,
+            unit_price=medicine.retail_price,
         )
+        subtotal += order_item.total_price
 
-        # 5️⃣ Clear cart
-        cart_items.delete()
-
-        # 6️⃣ Create Razorpay Order + Payment
-        payment_payload = create_razorpay_order(invoice)
-
-        return payment_payload
+    invoice = create_invoice(
+        patient=patient,
+        order=order,
+        subtotal=subtotal,
+        tax_rate=Decimal("12.00"),
+    )
+    payment_payload = create_razorpay_order(invoice)
+    payment_payload["order_id"] = str(order.id)
+    return payment_payload

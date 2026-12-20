@@ -251,11 +251,6 @@ ROUTE_METADATA = {
         "methods": ["GET"],
         "auth": "authenticated",
     },
-    "cart_add": {
-        "description": "Add a medicine item to the shopping cart.",
-        "methods": ["POST"],
-        "auth": "authenticated",
-    },
     "medicines_list": {
         "description": "Browse the full medicine catalog with filters.",
         "methods": ["GET"],
