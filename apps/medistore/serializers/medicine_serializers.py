@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.medistore.models import Medicine
+from apps.medistore.models.inventory_model import Inventory
 from apps.medistore.serializers import category_serializers, inventory_serializers
 from apps.core.utilities.cloudinary_utils import cloudinary_upload_files
 
@@ -19,7 +20,13 @@ class MedicineListSerializer(serializers.ModelSerializer):
     
     stock_status = serializers.CharField(read_only=True)  # comes from annotation
      # 🔹 Include annotated field
-    in_stock = serializers.BooleanField(read_only=True)
+    in_stock = serializers.SerializerMethodField()
+
+    def get_in_stock(self, medicine):
+        try:
+            return medicine.inventory.quantity > 0
+        except Inventory.DoesNotExist:
+            return False
 
 
     class Meta:

@@ -1,31 +1,26 @@
 from django.views import View
 from django.shortcuts import render, redirect
-from apps.medistore.services import medicine_services, category_services, inventory_services
+from apps.medistore.services import medicine_services
 from apps.medistore.models import Medicine
+from apps.medistore.models.category_model import Category
 from rest_framework.generics import ListAPIView
-from rest_framework.filters import SearchFilter
-from apps.medistore.models import Medicine
 from apps.medistore.serializers.medicine_serializers import MedicineListSerializer
 from rest_framework.permissions import AllowAny
-from django.db.models import F, Case, When, Value, CharField
+from django.db.models import F, Case, When, Value, CharField, Q
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.pagination import PageNumberPagination
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from uuid import UUID
+from rest_framework.exceptions import ValidationError
 
 class MedicineListView(View):
     def get(self, request):
-        context = {
-            'total_medicine':medicine_services.medicine_count(),
-            "stock_percentage":inventory_services.overall_stock_percentage(),
-            "support_24x7": '24/7',
-            'category':medicine_services.medicine_count_by_category(),
-            'dosage_form':medicine_services.medicine_count_by_dosage(),
-            'age_group':medicine_services.medicine_count_by_age(),
-            'slug':category_services.get_all_slug()
-        }
-        
-
-        return render (request, "enduser/medistore/medicine_products_catalog.html", context)
+        categories = Category.objects.filter(is_active=True).order_by("name")
+        return render(
+            request,
+            "enduser/medistore/medicine_products_catalog.html",
+            {"categories": categories},
+        )
     
 class MedicineDetailsView(View):
     def get(self, request):
@@ -52,7 +47,7 @@ class MedicineListAPIView(ListAPIView):
         "salt_composition",
         "manufacturer",
         "category__name",
-        "slug"
+        "category__slug"
     ]
     ordering_fields = ["retail_price", "name", "created_at"]
     permission_classes = [AllowAny]
@@ -83,26 +78,54 @@ class MedicineListAPIView(ListAPIView):
         params = self.request.query_params
 
         if params.get("category"):
-            queryset = queryset.filter(category_id=params["category"])
+            try:
+                category_id = UUID(params["category"])
+            except (TypeError, ValueError):
+                raise ValidationError({"category": "Category must be a UUID."})
+            queryset = queryset.filter(category_id=category_id)
             
         if params.get("generic"):
-            queryset = queryset.filter(is_generic=params["generic"])    
+            if params["generic"] not in ("true", "false"):
+                raise ValidationError({"generic": "Generic filter must be true or false."})
+            queryset = queryset.filter(is_generic=params["generic"] == "true")
 
         if params.get("slug"):
             queryset = queryset.filter(category__slug=params["slug"])
 
-        if params.get("min_price"):
-            queryset = queryset.filter(retail_price__gte=Decimal(params["min_price"]))
-
-        if params.get("max_price"):
-            queryset = queryset.filter(retail_price__lte=Decimal(params["max_price"]))
+        try:
+            min_price = Decimal(params["min_price"]) if params.get("min_price") else None
+            max_price = Decimal(params["max_price"]) if params.get("max_price") else None
+        except InvalidOperation:
+            raise ValidationError({"price": "Price filters must be valid numbers."})
+        if (min_price is not None and (not min_price.is_finite() or min_price < 0)) or (
+            max_price is not None and (not max_price.is_finite() or max_price < 0)
+        ):
+            raise ValidationError({"price": "Price filters must be finite and non-negative."})
+        if min_price is not None and max_price is not None and min_price > max_price:
+            raise ValidationError({"price": "Minimum price cannot exceed maximum price."})
+        if min_price is not None:
+            queryset = queryset.filter(retail_price__gte=min_price)
+        if max_price is not None:
+            queryset = queryset.filter(retail_price__lte=max_price)
 
 
         if params.get("dosage_form"):
-            queryset = queryset.filter(dosage_form=params["dosage_form"])
+            try:
+                dosage_form = int(params["dosage_form"])
+            except (TypeError, ValueError):
+                raise ValidationError({"dosage_form": "Dosage form must be an integer."})
+            if dosage_form not in dict(Medicine._meta.get_field("dosage_form").choices):
+                raise ValidationError({"dosage_form": "Unknown dosage form."})
+            queryset = queryset.filter(dosage_form=dosage_form)
 
         if params.get("age_group"):
-            queryset = queryset.filter(age_group=params["age_group"])
+            try:
+                age_group = int(params["age_group"])
+            except (TypeError, ValueError):
+                raise ValidationError({"age_group": "Age group must be an integer."})
+            if age_group not in dict(Medicine._meta.get_field("age_group").choices):
+                raise ValidationError({"age_group": "Unknown age group."})
+            queryset = queryset.filter(age_group=age_group)
 
         if params.get("prescription_required") in ["true", "false"]:
             queryset = queryset.filter(
@@ -122,6 +145,8 @@ class MedicineListAPIView(ListAPIView):
                     inventory__quantity__lte=F("inventory__stock_alert_level")
                 )
             elif status == "OUT_OF_STOCK":
-                queryset = queryset.filter(inventory__quantity__lte=0)
+                queryset = queryset.filter(Q(inventory__quantity__lte=0) | Q(inventory__isnull=True))
+            else:
+                raise ValidationError({"stock_status": "Unknown stock status."})
 
         return queryset

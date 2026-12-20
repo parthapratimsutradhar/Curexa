@@ -131,11 +131,40 @@
     return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value || 0));
   }
 
+  async function addCartItem(medicineId, quantity) {
+    const cart = await api("/api/cart/items/", {
+      method: "POST",
+      body: { medicine_id: medicineId, quantity: quantity || 1 }
+    });
+    updateCartBadge(cart);
+    return cart;
+  }
+
+  function updateCartBadge(cart) {
+    const badge = document.getElementById("cart-count");
+    if (badge && cart && Number.isFinite(Number(cart.total_items))) {
+      badge.textContent = String(cart.total_items);
+    }
+  }
+
+  function setImageFallback(image) {
+    image.addEventListener("error", () => {
+      const fallback = image.dataset.fallback;
+      if (fallback && !image.dataset.fallbackUsed) {
+        image.dataset.fallbackUsed = "true";
+        image.src = fallback;
+      }
+    }, { once: true });
+  }
+
   window.CurexaUI = {
     modal: { open: openModal, close: closeModal },
     toast: { success: message => toast("success", message), error: message => toast("error", message), info: message => toast("info", message) },
     confirm,
     api,
+    addCartItem,
+    updateCartBadge,
+    setImageFallback,
     formatINR,
     formatDate: value => value ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(value)) : "",
     formatTime: value => value ? new Intl.DateTimeFormat("en-IN", { timeStyle: "short" }).format(new Date(value)) : ""

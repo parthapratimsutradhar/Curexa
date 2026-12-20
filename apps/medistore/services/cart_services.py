@@ -121,4 +121,4 @@ def get_cart_item(patient):
 
 def cart_count(patient):
     cart= get_or_create_cart(patient)
-    return CartItem.objects.filter(cart=cart, is_active=True).count()
+    return sum(CartItem.objects.filter(cart=cart, is_active=True).values_list('quantity', flat=True))
