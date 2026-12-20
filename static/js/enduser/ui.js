@@ -3,6 +3,23 @@
 
   const state = { modalReturnFocus: null, scrollLocked: false };
   const root = document.documentElement;
+  const orderStatuses = Object.freeze({
+    1: Object.freeze({ label: "Processing", badgeClass: "cx-badge-warning", canCancel: true, canReorder: false }),
+    2: Object.freeze({ label: "Shipped", badgeClass: "cx-badge-info", canCancel: false, canReorder: false }),
+    3: Object.freeze({ label: "Delivered", badgeClass: "cx-badge-success", canCancel: false, canReorder: true }),
+    4: Object.freeze({ label: "Cancelled", badgeClass: "cx-badge-neutral", canCancel: false, canReorder: true }),
+    5: Object.freeze({ label: "Pending payment", badgeClass: "cx-badge-warning", canCancel: false, canReorder: false }),
+    6: Object.freeze({ label: "Stock issue", badgeClass: "cx-badge-danger", canCancel: false, canReorder: false })
+  });
+
+  function getOrderStatus(value) {
+    return orderStatuses[Number(value)] || {
+      label: "Unknown status",
+      badgeClass: "cx-badge-neutral",
+      canCancel: false,
+      canReorder: false
+    };
+  }
 
   function getCookie(name) {
     const match = document.cookie.match(new RegExp("(?:^|; )" + name.replace(/([.$?*|{}()[\]\\/+^])/g, "\\$1") + "=([^;]*)"));
@@ -172,7 +189,9 @@
     setImageFallback,
     formatINR,
     formatDate: value => value ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(value)) : "",
-    formatTime: value => value ? new Intl.DateTimeFormat("en-IN", { timeStyle: "short" }).format(new Date(value)) : ""
+    formatTime: value => value ? new Intl.DateTimeFormat("en-IN", { timeStyle: "short" }).format(new Date(value)) : "",
+    orderStatus: getOrderStatus,
+    orderStatuses
   };
 
   document.addEventListener("keydown", event => {

@@ -5,9 +5,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
-from django.db.models import Q
+from django.db.models import CharField, Prefetch, Q
+from django.db.models.functions import Cast
+from django.urls import reverse
+from django.utils.dateparse import parse_date
+from decimal import Decimal
 from apps.accounts.services.patient_services import get_patient
-from apps.orders.models import Order
+from apps.orders.models import Invoice, Order
 from apps.orders.models.order_item_model import OrderItem
 from apps.medistore.services.cart_services import add_item
 from apps.medistore.models import Medicine
@@ -26,33 +30,78 @@ class PatientOrdersAPIView(APIView):
 
     def get(self, request):
         patient = get_patient(request.user.id)
-        queryset = Order.objects.filter(patient=patient).prefetch_related("fk_order_items_order_order_id")
-        status_filter = request.query_params.get("status")
-        search = request.query_params.get("search")
-        date_from = request.query_params.get("date_from")
-        date_to = request.query_params.get("date_to")
+        queryset = Order.objects.filter(patient=patient).select_related(
+            "fk_order_invoices_order_id"
+        ).prefetch_related(
+            Prefetch(
+                "fk_order_items_order_order_id",
+                queryset=OrderItem.objects.select_related("medicine"),
+            )
+        ).order_by("-order_date", "-id")
+        status_filter = request.query_params.get("status", "").strip()
+        search = request.query_params.get("search", "").strip()
+        date_from_value = request.query_params.get("date_from", "").strip()
+        date_to_value = request.query_params.get("date_to", "").strip()
+
         if status_filter:
-            queryset = queryset.filter(order_status=status_filter)
+            try:
+                status_code = int(status_filter)
+            except ValueError:
+                return Response({"detail": "Invalid order status."}, status=status.HTTP_400_BAD_REQUEST)
+            if status_code not in OrderStatus._value2member_map_:
+                return Response({"detail": "Invalid order status."}, status=status.HTTP_400_BAD_REQUEST)
+            queryset = queryset.filter(order_status=status_code)
+
         if search:
-            queryset = queryset.filter(
-                Q(id__icontains=search) |
+            queryset = queryset.annotate(order_id_text=Cast("id", output_field=CharField())).filter(
+                Q(order_id_text__icontains=search) |
                 Q(fk_order_items_order_order_id__medicine__name__icontains=search)
             ).distinct()
+
+        date_from = parse_date(date_from_value) if date_from_value else None
+        date_to = parse_date(date_to_value) if date_to_value else None
+        if date_from_value and date_from is None:
+            return Response({"detail": "Invalid start date."}, status=status.HTTP_400_BAD_REQUEST)
+        if date_to_value and date_to is None:
+            return Response({"detail": "Invalid end date."}, status=status.HTTP_400_BAD_REQUEST)
+        if date_from and date_to and date_from > date_to:
+            return Response({"detail": "Start date must be on or before end date."}, status=status.HTTP_400_BAD_REQUEST)
         if date_from:
             queryset = queryset.filter(order_date__date__gte=date_from)
         if date_to:
             queryset = queryset.filter(order_date__date__lte=date_to)
+
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(queryset, request)
         data = []
         for order in page:
-            items = order.fk_order_items_order_order_id.select_related("medicine")
+            items = list(order.fk_order_items_order_order_id.all())
+            try:
+                invoice = order.fk_order_invoices_order_id
+            except Invoice.DoesNotExist:
+                invoice = None
+            subtotal = sum(
+                (item.unit_price * item.quantity for item in items),
+                Decimal("0.00"),
+            )
+            status_member = OrderStatus._value2member_map_.get(order.order_status)
+            can_cancel = order.order_status == OrderStatus.PROCESSING.value
             data.append({
-                "id": order.id,
+                "id": str(order.id),
                 "order_date": order.order_date,
                 "status": order.order_status,
-                "status_name": dict(OrderStatus._value2member_map_).get(order.order_status),
-                "items": [{"medicine_id": item.medicine_id, "name": item.medicine.name, "quantity": item.quantity, "unit_price": item.unit_price} for item in items],
+                "status_name": status_member.name.replace("_", " ").title() if status_member else "Unknown",
+                "items": [{
+                    "medicine_id": item.medicine_id,
+                    "name": item.medicine.name,
+                    "quantity": item.quantity,
+                    "unit_price": str(item.unit_price),
+                } for item in items],
+                "item_count": sum(item.quantity for item in items),
+                "total_amount": str(invoice.total_amount if invoice else subtotal),
+                "payment_status": "paid" if invoice and invoice.is_paid else "pending",
+                "detail_url": reverse("order_details", kwargs={"pk": order.id}),
+                "cancel_url": reverse("api-order-cancel", kwargs={"pk": order.id}) if can_cancel else None,
             })
         return paginator.get_paginated_response(data)
 

@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from datetime import datetime, time, timedelta
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -8,6 +9,7 @@ import razorpay
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
+from django.utils import timezone
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
@@ -17,6 +19,7 @@ from apps.core.constants.default_values import OrderStatus, PaymentStatus
 from apps.medistore.models import Category, Inventory, Medicine, PrescriptionUpload
 from apps.medistore.services import cart_services
 from apps.orders.models import Invoice, Order, Payment
+from apps.orders.models.order_item_model import OrderItem
 
 
 @override_settings(RAZORPAY_WEBHOOK_SECRET="webhook-test-secret")
@@ -403,3 +406,118 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
         self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 8)
+
+
+class PatientOrderListApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="order-list-patient@example.com",
+            first_name="Order",
+            last_name="Patient",
+            password="test-password",
+        )
+        self.patient = PatientProfile.objects.create(patient=self.user)
+        self.other_user = User.objects.create_user(
+            email="other-order-list-patient@example.com",
+            first_name="Other",
+            last_name="Patient",
+            password="test-password",
+        )
+        self.other_patient = PatientProfile.objects.create(patient=self.other_user)
+        self.category = Category.objects.create(name="Order list category", slug="order-list-category")
+        self.medicine = Medicine.objects.create(
+            SKU="ORDER-LIST-001",
+            name="Vitamin C tablets",
+            cost_price="5.00",
+            retail_price="12.50",
+            category=self.category,
+            dosage_strength="500 mg",
+        )
+        self.url = reverse("api-patient-orders")
+        self.client.force_authenticate(self.user)
+
+    def create_order(self, patient=None, order_status=OrderStatus.PENDING_PAYMENT.value):
+        return Order.objects.create(
+            patient=patient or self.patient,
+            order_status=order_status,
+        )
+
+    def set_order_date(self, order, value):
+        Order.objects.filter(pk=order.pk).update(order_date=value)
+
+    def test_orders_list_requires_authentication(self):
+        response = APIClient().get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_list_is_patient_scoped_and_paginated_newest_first(self):
+        today = timezone.localdate()
+        orders = []
+        for days_ago in range(12):
+            order = self.create_order()
+            self.set_order_date(
+                order,
+                timezone.make_aware(datetime.combine(today - timedelta(days=days_ago), time(hour=12))),
+            )
+            orders.append(order)
+        foreign_order = self.create_order(patient=self.other_patient)
+        self.set_order_date(
+            foreign_order,
+            timezone.make_aware(datetime.combine(today + timedelta(days=1), time(hour=12))),
+        )
+
+        response = self.client.get(self.url, {"page_size": 5})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 12)
+        self.assertEqual(len(response.data["results"]), 5)
+        self.assertIsNotNone(response.data["next"])
+        self.assertEqual(response.data["results"][0]["id"], str(orders[0].id))
+        self.assertNotIn(str(foreign_order.id), [item["id"] for item in response.data["results"]])
+
+    def test_status_date_and_search_filters_match_order_id_or_medicine(self):
+        today = timezone.localdate()
+        current_order = self.create_order(order_status=OrderStatus.DELIVERED.value)
+        self.set_order_date(
+            current_order,
+            timezone.make_aware(datetime.combine(today, time(hour=12))),
+        )
+        OrderItem.objects.create(
+            order=current_order,
+            medicine=self.medicine,
+            quantity=2,
+            unit_price="12.50",
+        )
+        older_order = self.create_order(order_status=OrderStatus.DELIVERED.value)
+        self.set_order_date(
+            older_order,
+            timezone.make_aware(datetime.combine(today - timedelta(days=2), time(hour=12))),
+        )
+
+        filtered = self.client.get(self.url, {
+            "status": OrderStatus.DELIVERED.value,
+            "date_from": today.isoformat(),
+            "date_to": today.isoformat(),
+            "search": "vitamin c",
+        })
+        searched_by_id = self.client.get(self.url, {"search": str(current_order.id)[:8]})
+
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(filtered.data["count"], 1)
+        self.assertEqual(filtered.data["results"][0]["id"], str(current_order.id))
+        self.assertEqual(filtered.data["results"][0]["item_count"], 2)
+        self.assertEqual(filtered.data["results"][0]["total_amount"], "25.00")
+        self.assertEqual(searched_by_id.data["count"], 1)
+        self.assertEqual(searched_by_id.data["results"][0]["id"], str(current_order.id))
+
+    def test_invalid_order_filters_return_validation_errors(self):
+        invalid_status = self.client.get(self.url, {"status": "in-progress"})
+        invalid_date = self.client.get(self.url, {"date_from": "not-a-date"})
+        reversed_dates = self.client.get(self.url, {
+            "date_from": "2025-02-02",
+            "date_to": "2025-02-01",
+        })
+
+        self.assertEqual(invalid_status.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(invalid_date.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(reversed_dates.status_code, status.HTTP_400_BAD_REQUEST)
