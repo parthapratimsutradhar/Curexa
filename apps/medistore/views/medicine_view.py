@@ -1,8 +1,9 @@
 from django.views import View
-from django.shortcuts import render, redirect
+from django.shortcuts import render
 from apps.medistore.services import medicine_services
 from apps.medistore.models import Medicine
 from apps.medistore.models.category_model import Category
+from apps.medistore.models.inventory_model import Inventory
 from rest_framework.generics import ListAPIView
 from apps.medistore.serializers.medicine_serializers import MedicineListSerializer
 from rest_framework.permissions import AllowAny
@@ -24,9 +25,17 @@ class MedicineListView(View):
     
 class MedicineDetailsView(View):
     def get(self, request):
-        medicine_id = self.request.GET.get('id')
-        medicine_data=medicine_services.get_medicine_details_id(medicine_id)
-        return render(request, 'enduser/medistore/medicine_detail.html', {'medicine': medicine_data})       
+        medicine_id = request.GET.get("id")
+        medicine = medicine_services.get_medicine_details_id(medicine_id)
+        try:
+            stock_quantity = medicine.inventory.quantity
+        except Inventory.DoesNotExist:
+            stock_quantity = 0
+        return render(
+            request,
+            "enduser/medistore/medicine_detail.html",
+            {"medicine": medicine, "stock_quantity": stock_quantity},
+        )
 
 
 class MedicinePagination(PageNumberPagination):

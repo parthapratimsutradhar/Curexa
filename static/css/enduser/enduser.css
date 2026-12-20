@@ -263,6 +263,45 @@ body.enduser-body {
 .cx-skeleton-product { min-height: 320px; }
 .cx-skeleton-product .cx-skeleton { margin-bottom: var(--cx-space-3); }
 .cx-skeleton-product-image { height: 150px; }
+.cx-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--cx-space-5);
+  align-items: start;
+}
+.cx-detail-gallery,
+.cx-detail-summary { min-width: 0; padding: var(--cx-space-5); }
+.cx-detail-image {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--cx-radius-lg);
+  background: var(--cx-surface-subtle);
+}
+.cx-thumbnail-list { display: flex; flex-wrap: wrap; gap: var(--cx-space-2); margin-top: var(--cx-space-3); }
+.cx-thumbnail-button {
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border: 1px solid var(--cx-border);
+  border-radius: var(--cx-radius-md);
+  background: var(--cx-surface);
+}
+.cx-thumbnail-button.is-selected { border-color: var(--cx-primary); box-shadow: var(--cx-focus-ring); }
+.cx-thumbnail-button img { width: 100%; height: 100%; object-fit: contain; }
+.cx-detail-price { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cx-space-3); margin: var(--cx-space-4) 0; }
+.cx-detail-price strong { color: var(--cx-text); font-size: var(--cx-text-2xl); }
+.cx-quantity-control { display: grid; grid-template-columns: 1fr; gap: var(--cx-space-2); max-width: 280px; margin-top: var(--cx-space-4); }
+.cx-quantity-input { display: grid; grid-template-columns: 44px minmax(64px, 1fr) 44px; gap: var(--cx-space-2); align-items: center; }
+.cx-quantity-input input { text-align: center; }
+.cx-detail-actions { margin-top: var(--cx-space-4); }
+.cx-detail-information { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--cx-space-4); }
+.cx-detail-information-card { min-width: 0; padding: var(--cx-space-5); overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .cx-detail-layout { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 992px) {
   .enduser-main { padding: var(--cx-space-5) var(--cx-space-3); }
   .cx-page-header { align-items: flex-start; flex-direction: column; }

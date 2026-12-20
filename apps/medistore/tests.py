@@ -77,3 +77,14 @@ class MedicineCatalogAndCartApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+
+    def test_medicine_detail_displays_server_stock_and_prescription_notice(self):
+        response = self.client.get(
+            reverse("medicine_details"),
+            {"id": str(self.medicine.id)},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, f'data-stock-quantity="{6}"')
+        self.assertContains(response, "No prescription required")
+        self.assertContains(response, "Buy now")
