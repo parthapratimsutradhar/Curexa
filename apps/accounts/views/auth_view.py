@@ -79,6 +79,13 @@ def send_otp_view(request):
 
 
 def verify_otp_view(request):
+    if request.method == "GET":
+        return render(
+            request,
+            "auth/verify_otp.html",
+            {"contact": request.GET.get("contact", "")},
+        )
+
     if request.method == "POST":
         contact = request.POST.get("contact")
         otp_code = request.POST.get("otp")
@@ -92,4 +99,9 @@ def verify_otp_view(request):
             return JsonResponse({"status": "success", "message": "OTP verified"})
         else:
             return JsonResponse({"status": "error", "message": err_msg or "Invalid or expired OTP"}, status=400)
+
+    return JsonResponse(
+        {"status": "error", "message": "Method not allowed"},
+        status=405,
+    )
 

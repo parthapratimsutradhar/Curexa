@@ -137,3 +137,36 @@ class LoginPageGoogleConfigTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["GOOGLE_CLIENT_ID"], "")
+
+
+class VerifyOtpPageTests(TestCase):
+    def test_get_renders_verification_page_with_contact(self):
+        response = self.client.get(
+            reverse("verify_otp"),
+            {"contact": "patient@example.test"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "patient@example.test")
+        self.assertTemplateUsed(response, "auth/verify_otp.html")
+
+    def test_post_rejects_missing_contact_or_code(self):
+        response = self.client.post(reverse("verify_otp"), {"contact": ""})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["message"], "Missing fields")
+
+    @patch("apps.accounts.views.auth_view.verify_otp_code", return_value=(True, None))
+    def test_post_reports_valid_code(self, verify_otp_code):
+        response = self.client.post(
+            reverse("verify_otp"),
+            {"contact": "patient@example.test", "otp": "123456"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "success")
+        verify_otp_code.assert_called_once_with(
+            "patient@example.test",
+            "123456",
+            purpose="login",
+        )
