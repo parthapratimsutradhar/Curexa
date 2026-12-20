@@ -45,7 +45,9 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{% url 'patient_profile' %}">Profile</a></li>
-                            <li><a class="dropdown-item" href="{% url 'orders' %}">My Orders</a></li>
+                            {% with route=request.resolver_match.url_name %}
+                            <li><a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>My Orders</a></li>
+                            {% endwith %}
                             <li><a class="dropdown-item" href="{% url 'appointments' %}">My Appointments</a></li>
                             <li><a class="dropdown-item" href="{% url 'labtests_history' %}">Lab Bookings</a></li>
                             <li><a class="dropdown-item" href="{% url 'check_prescription' %}">Prescriptions</a></li>

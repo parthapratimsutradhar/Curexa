@@ -8,7 +8,7 @@ from unittest.mock import patch
 import razorpay
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
+from django.test import Client, override_settings
 from django.utils import timezone
 from django.urls import reverse
 from rest_framework import status
@@ -728,3 +728,34 @@ class PatientOrderDetailApiTests(APITestCase):
         self.assertIn(self.invoice.invoice_number, response["Content-Disposition"])
         self.assertTrue(response.content.startswith(b"%PDF-"))
         self.assertEqual(foreign_response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class OrdersPageNavigationTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="orders-navigation@example.com",
+            first_name="Orders",
+            last_name="Navigation",
+            password="test-password",
+        )
+        self.patient = PatientProfile.objects.create(patient=self.user)
+        self.order = Order.objects.create(
+            patient=self.patient,
+            order_status=OrderStatus.DELIVERED.value,
+        )
+        self.client = Client()
+        self.client.cookies["access_token"] = str(AccessToken.for_user(self.user))
+
+    def test_my_orders_and_checkout_detail_routes_resolve_with_active_navigation(self):
+        orders_response = self.client.get(reverse("orders"))
+        detail_url = reverse("order_details", kwargs={"pk": self.order.id})
+        detail_response = self.client.get(detail_url)
+
+        self.assertEqual(orders_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        for response in (orders_response, detail_response):
+            self.assertContains(
+                response,
+                'class="dropdown-item active" href="/orders/" aria-current="page"',
+            )
+            self.assertContains(response, "My Orders")
