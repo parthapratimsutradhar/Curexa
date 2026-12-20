@@ -10,7 +10,7 @@ urlpatterns = [
     path('orders/checkout/', views.CheckoutOrderAPIView.as_view(), name='order_checkout'),
 
     # Invoice
-    path('orders/<int:pk>/invoice/', order_invoice, name='order_invoice'),
+    path('orders/<uuid:pk>/invoice/', order_invoice, name='order_invoice'),
     
     # Payment    
     path("payment/verify-razorpay", views.verify_razorpay_payment, name="verify_razorpay"),

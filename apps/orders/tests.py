@@ -15,11 +15,12 @@ from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
 from apps.accounts.models import PatientProfile, User
-from apps.core.constants.default_values import OrderStatus, PaymentStatus
+from apps.core.constants.default_values import OrderStatus, PaymentMethod, PaymentStatus
 from apps.medistore.models import Category, Inventory, Medicine, PrescriptionUpload
 from apps.medistore.services import cart_services
 from apps.orders.models import Invoice, Order, Payment
 from apps.orders.models.order_item_model import OrderItem
+from rest_framework_simplejwt.tokens import AccessToken
 
 
 @override_settings(RAZORPAY_WEBHOOK_SECRET="webhook-test-secret")
@@ -521,3 +522,209 @@ class PatientOrderListApiTests(APITestCase):
         self.assertEqual(invalid_status.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(invalid_date.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(reversed_dates.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class PatientOrderDetailApiTests(APITestCase):
+    def setUp(self):
+        self.storage_directory = TemporaryDirectory()
+        self.file_field = PrescriptionUpload._meta.get_field("file")
+        self.original_storage = self.file_field.storage
+        self.file_field.storage = FileSystemStorage(location=self.storage_directory.name)
+
+        self.user = User.objects.create_user(
+            email="order-detail-patient@example.com",
+            first_name="Order",
+            last_name="Detail",
+            password="test-password",
+        )
+        self.patient = PatientProfile.objects.create(patient=self.user)
+        self.other_user = User.objects.create_user(
+            email="other-order-detail@example.com",
+            first_name="Other",
+            last_name="Patient",
+            password="test-password",
+        )
+        self.other_patient = PatientProfile.objects.create(patient=self.other_user)
+        self.category = Category.objects.create(name="Order detail category", slug="order-detail-category")
+        self.medicine = Medicine.objects.create(
+            SKU="ORDER-DETAIL-001",
+            name="Detail medicine",
+            cost_price="5.00",
+            retail_price="12.50",
+            category=self.category,
+            dosage_strength="500 mg",
+        )
+        self.inventory = Inventory.objects.create(
+            medicine=self.medicine,
+            quantity=10,
+            stock_alert_level=1,
+        )
+        self.order = Order.objects.create(
+            patient=self.patient,
+            order_status=OrderStatus.PROCESSING.value,
+        )
+        OrderItem.objects.create(
+            order=self.order,
+            medicine=self.medicine,
+            quantity=2,
+            unit_price="12.50",
+        )
+        self.invoice = Invoice.objects.create(
+            patient=self.patient,
+            order=self.order,
+            invoice_number="INV-DETAIL-001",
+            billing_address="12 Example Street\nDelhi",
+            subtotal="25.00",
+            tax_amount="3.00",
+            discount_amount="0.00",
+            total_amount="28.00",
+            is_paid=True,
+        )
+        self.payment = Payment.objects.create(
+            transaction_id="order-detail-payment",
+            invoice=self.invoice,
+            amount="28.00",
+            payment_method=PaymentMethod.RAZORPAY.value,
+            status=PaymentStatus.SUCCESS.value,
+        )
+        self.client.force_authenticate(self.user)
+        self.detail_url = reverse("api-patient-order-detail", kwargs={"pk": self.order.id})
+        self.invoice_url = reverse("order_invoice", kwargs={"pk": self.order.id})
+
+    def tearDown(self):
+        self.file_field.storage = self.original_storage
+        self.storage_directory.cleanup()
+        super().tearDown()
+
+    def test_detail_requires_authentication_and_hides_another_patients_order(self):
+        anonymous = APIClient().get(self.detail_url)
+        self.client.force_authenticate(self.other_user)
+        foreign = self.client.get(self.detail_url)
+
+        self.assertEqual(anonymous.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(foreign.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_detail_returns_invoice_items_payment_prescription_and_ordered_timeline(self):
+        upload = PrescriptionUpload.objects.create(
+            patient=self.patient,
+            file=SimpleUploadedFile("order-rx.pdf", b"%PDF-1.4\nprivate", content_type="application/pdf"),
+        )
+        self.order.prescription = upload
+        self.order.save(update_fields=["prescription", "updated_at"])
+        self.order.order_status = OrderStatus.SHIPPED.value
+        self.order.save(update_fields=["order_status", "updated_at"])
+        self.order.order_status = OrderStatus.DELIVERED.value
+        self.order.save(update_fields=["order_status", "updated_at"])
+
+        response = self.client.get(self.detail_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], str(self.order.id))
+        self.assertEqual(response.data["subtotal"], "25.00")
+        self.assertEqual(response.data["tax_amount"], "3.00")
+        self.assertEqual(response.data["total_amount"], "28.00")
+        self.assertEqual(response.data["payment"]["status"], "SUCCESS")
+        self.assertEqual(response.data["payment"]["method"], "Razorpay")
+        self.assertEqual(response.data["delivery_address"], "12 Example Street\nDelhi")
+        self.assertEqual(response.data["items"][0]["line_total"], "25.00")
+        self.assertEqual(response.data["items"][0]["quantity"], 2)
+        self.assertEqual(response.data["invoice"]["number"], self.invoice.invoice_number)
+        self.assertEqual(
+            response.data["prescription"]["file_url"],
+            reverse("api-prescription-file", kwargs={"upload_id": upload.id}),
+        )
+        self.assertNotIn("file", response.data["prescription"])
+        self.assertEqual(
+            [entry["status"] for entry in response.data["timeline"]],
+            [OrderStatus.PROCESSING.value, OrderStatus.SHIPPED.value, OrderStatus.DELIVERED.value],
+        )
+        self.assertFalse(response.data["can_cancel"])
+        self.assertTrue(response.data["can_reorder"])
+
+    def test_reorder_adds_available_items_and_reports_unavailable_and_out_of_stock(self):
+        inactive = Medicine.objects.create(
+            SKU="ORDER-DETAIL-INACTIVE",
+            name="Inactive medicine",
+            cost_price="3.00",
+            retail_price="7.00",
+            category=self.category,
+            dosage_strength="10 mg",
+            is_active=False,
+        )
+        out_of_stock = Medicine.objects.create(
+            SKU="ORDER-DETAIL-OOS",
+            name="Out of stock medicine",
+            cost_price="4.00",
+            retail_price="8.00",
+            category=self.category,
+            dosage_strength="10 mg",
+        )
+        Inventory.objects.create(medicine=inactive, quantity=5, stock_alert_level=1)
+        Inventory.objects.create(medicine=out_of_stock, quantity=1, stock_alert_level=1)
+        OrderItem.objects.create(
+            order=self.order,
+            medicine=inactive,
+            quantity=1,
+            unit_price="7.00",
+        )
+        OrderItem.objects.create(
+            order=self.order,
+            medicine=out_of_stock,
+            quantity=2,
+            unit_price="8.00",
+        )
+        self.order.order_status = OrderStatus.DELIVERED.value
+        self.order.save(update_fields=["order_status", "updated_at"])
+        reorder_url = reverse("api-order-reorder", kwargs={"pk": self.order.id})
+
+        response = self.client.post(reorder_url, {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["name"] for item in response.data["added"]], ["Detail medicine"])
+        self.assertEqual([item["name"] for item in response.data["unavailable"]], ["Inactive medicine"])
+        self.assertEqual([item["name"] for item in response.data["out_of_stock"]], ["Out of stock medicine"])
+        self.assertEqual(response.data["cart"]["total_items"], 2)
+
+    def test_reorder_rejects_invalid_status_and_hides_foreign_orders(self):
+        reorder_url = reverse("api-order-reorder", kwargs={"pk": self.order.id})
+        invalid_status = self.client.post(reorder_url, {}, format="json")
+
+        foreign_order = Order.objects.create(
+            patient=self.other_patient,
+            order_status=OrderStatus.DELIVERED.value,
+        )
+        foreign_reorder = self.client.post(
+            reverse("api-order-reorder", kwargs={"pk": foreign_order.id}),
+            {},
+            format="json",
+        )
+        foreign_cancel = self.client.post(
+            reverse("api-order-cancel", kwargs={"pk": foreign_order.id}),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(invalid_status.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(foreign_reorder.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(foreign_cancel.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_invoice_is_a_private_pdf_with_uuid_route_and_owner_check(self):
+        anonymous_response = APIClient().get(self.invoice_url)
+        access_token = AccessToken.for_user(self.user)
+        response = self.client.get(
+            self.invoice_url,
+            HTTP_AUTHORIZATION=f"Bearer {access_token}",
+        )
+        foreign_token = AccessToken.for_user(self.other_user)
+        foreign_response = self.client.get(
+            self.invoice_url,
+            HTTP_AUTHORIZATION=f"Bearer {foreign_token}",
+        )
+
+        self.assertEqual(anonymous_response.status_code, 302)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn("attachment; filename=", response["Content-Disposition"])
+        self.assertIn(self.invoice.invoice_number, response["Content-Disposition"])
+        self.assertTrue(response.content.startswith(b"%PDF-"))
+        self.assertEqual(foreign_response.status_code, status.HTTP_404_NOT_FOUND)

@@ -1,4 +1,4 @@
-from django.urls import path, include
+from django.urls import include, path, reverse
 from rest_framework.routers import DefaultRouter
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -7,15 +7,12 @@ from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from django.db.models import CharField, Prefetch, Q
 from django.db.models.functions import Cast
-from django.urls import reverse
 from django.utils.dateparse import parse_date
 from decimal import Decimal
 from apps.accounts.services.patient_services import get_patient
-from apps.orders.models import Invoice, Order
+from apps.orders.models import Invoice, Order, Payment
 from apps.orders.models.order_item_model import OrderItem
-from apps.medistore.services.cart_services import add_item
-from apps.medistore.models import Medicine
-from apps.core.constants.default_values import OrderStatus
+from apps.core.constants.default_values import OrderStatus, PaymentMethod, PaymentStatus
 from apps.orders.services import orders_services
 
 class OrderPagination(PageNumberPagination):
@@ -111,16 +108,101 @@ class PatientOrderDetailAPIView(APIView):
 
     def get(self, request, pk):
         patient = get_patient(request.user.id)
-        order = Order.objects.filter(pk=pk, patient=patient).prefetch_related("fk_order_items_order_order_id").first()
+        order = Order.objects.filter(pk=pk, patient=patient).select_related(
+            "fk_order_invoices_order_id",
+            "prescription",
+        ).prefetch_related(
+            Prefetch(
+                "fk_order_items_order_order_id",
+                queryset=OrderItem.objects.select_related("medicine"),
+            ),
+            "status_history",
+        ).first()
         if not order:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
-        items = order.fk_order_items_order_order_id.select_related("medicine")
+
+        items = list(order.fk_order_items_order_order_id.all())
+        try:
+            invoice = order.fk_order_invoices_order_id
+        except Invoice.DoesNotExist:
+            invoice = None
+        subtotal = invoice.subtotal if invoice else sum(
+            (item.unit_price * item.quantity for item in items),
+            Decimal("0.00"),
+        )
+        tax_amount = invoice.tax_amount if invoice else Decimal("0.00")
+        discount_amount = invoice.discount_amount if invoice else Decimal("0.00")
+        total_amount = invoice.total_amount if invoice else subtotal
+
+        payment = Payment.objects.filter(invoice=invoice).first() if invoice else None
+        payment_status = PaymentStatus._value2member_map_.get(payment.status) if payment else None
+        if payment_status is None:
+            payment_status = (
+                PaymentStatus.SUCCESS
+                if invoice and invoice.is_paid
+                else PaymentStatus.PENDING
+            )
+        payment_method = PaymentMethod._value2member_map_.get(payment.payment_method) if payment else None
+        status_member = OrderStatus._value2member_map_.get(order.order_status)
+
+        prescription = order.prescription
+        prescription_data = None
+        if prescription and prescription.patient_id == patient.id and prescription.is_active:
+            prescription_data = {
+                "id": str(prescription.id),
+                "status": prescription.status,
+                "uploaded_at": prescription.uploaded_at,
+                "file_url": reverse("api-prescription-file", kwargs={"upload_id": prescription.id}),
+            }
+
+        can_cancel = order.order_status == OrderStatus.PROCESSING.value
+        can_reorder = order.order_status in {
+            OrderStatus.DELIVERED.value,
+            OrderStatus.CANCELLED.value,
+        } and bool(items)
         return Response({
-            "id": order.id,
+            "id": str(order.id),
             "order_date": order.order_date,
             "status": order.order_status,
-            "status_name": dict(OrderStatus._value2member_map_).get(order.order_status),
-            "items": [{"medicine_id": item.medicine_id, "name": item.medicine.name, "quantity": item.quantity, "unit_price": item.unit_price} for item in items],
+            "status_name": status_member.name.replace("_", " ").title() if status_member else "Unknown",
+            "items": [{
+                "medicine_id": str(item.medicine_id),
+                "name": item.medicine.name,
+                "quantity": item.quantity,
+                "unit_price": str(item.unit_price),
+                "line_total": str(item.total_price),
+                "prescription_required": item.medicine.is_prescription_required,
+            } for item in items],
+            "subtotal": str(subtotal),
+            "tax_amount": str(tax_amount),
+            "discount_amount": str(discount_amount),
+            "total_amount": str(total_amount),
+            "delivery_address": invoice.billing_address if invoice and invoice.billing_address else None,
+            "payment": {
+                "status": payment_status.name if payment_status else "UNKNOWN",
+                "status_label": payment_status.name.replace("_", " ").title() if payment_status else "Unknown",
+                "method": payment_method.name.replace("_", " ").title() if payment_method else None,
+                "is_paid": bool(invoice and invoice.is_paid),
+            },
+            "invoice": {
+                "number": invoice.invoice_number,
+                "issued_at": invoice.issued_at,
+                "url": reverse("order_invoice", kwargs={"pk": order.id}),
+            } if invoice else None,
+            "prescription": prescription_data,
+            "timeline": [{
+                "status": history.status,
+                "status_name": (
+                    OrderStatus._value2member_map_[history.status].name.replace("_", " ").title()
+                    if history.status in OrderStatus._value2member_map_
+                    else "Unknown"
+                ),
+                "created_at": history.created_at,
+            } for history in order.status_history.all()],
+            "can_cancel": can_cancel,
+            "cancel_url": reverse("api-order-cancel", kwargs={"pk": order.id}) if can_cancel else None,
+            "can_reorder": can_reorder,
+            "reorder_url": reverse("api-order-reorder", kwargs={"pk": order.id}) if can_reorder else None,
         })
 
 
@@ -129,19 +211,13 @@ class ReorderAPIView(APIView):
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
-        order = Order.objects.filter(pk=pk, patient=patient).first()
-        if not order:
+        try:
+            result = orders_services.reorder_order(pk, patient)
+        except orders_services.OrderReorderError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
+        if result is None:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
-        unavailable = []
-        added = []
-        for item in order.fk_order_items_order_order_id.select_related("medicine"):
-            medicine = item.medicine
-            if not medicine.is_active:
-                unavailable.append(medicine.name)
-                continue
-            add_item(patient, medicine, item.quantity)
-            added.append(medicine.name)
-        return Response({"added": added, "unavailable": unavailable})
+        return Response(result)
 
 
 class CancelOrderAPIView(APIView):
