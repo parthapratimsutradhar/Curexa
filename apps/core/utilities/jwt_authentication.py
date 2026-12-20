@@ -1,6 +1,6 @@
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
-from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from rest_framework_simplejwt.exceptions import AuthenticationFailed, TokenError
 from apps.core.utilities.authentication import CookieJWTAuthentication
 
 def jwt_cookie_required(view_func):
@@ -19,8 +19,8 @@ def jwt_cookie_required(view_func):
                 return redirect(f"/login/?next={request.get_full_path()}")  # no token found
             user, token = result
             request.user = user
-        except (InvalidToken, TokenError):
-            return redirect(f"/login/?next={request.get_full_path()}")  # invalid or expired token
+        except (AuthenticationFailed, TokenError):
+            return redirect(f"/login/?next={request.get_full_path()}")  # invalid, expired, or orphaned token
 
         return view_func(request, *args, **kwargs)
 

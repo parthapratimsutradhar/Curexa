@@ -759,3 +759,11 @@ class OrdersPageNavigationTests(APITestCase):
                 'class="dropdown-item active" href="/orders/" aria-current="page"',
             )
             self.assertContains(response, "My Orders")
+
+    def test_orders_page_redirects_when_access_token_user_no_longer_exists(self):
+        self.user.delete()
+
+        response = self.client.get(reverse("orders"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/login/?next=/orders/")
