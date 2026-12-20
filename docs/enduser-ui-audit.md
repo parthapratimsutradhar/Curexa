@@ -27,3 +27,12 @@
 - Prescription upload and lab booking remain the largest incomplete backend additions.
 - Razorpay success/failure flows and visual appointment/lab booking flows require browser-level verification.
 - Before release, seed and browser-test the full patient flows at 375, 768, and 1280 pixels.
+
+## Known baseline failures
+
+The following four cases failed identically on parent commit `1289d2b` and on the end-user foundation commit. They are pre-existing doctor-list test failures and are not changed here:
+
+- `apps.doctors.tests.DoctorListStatusFilterTests.test_doctor_list_api_returns_the_saved_public_id` — `StopIteration` while selecting the active doctor from `response.json()["results"]`.
+- `apps.doctors.tests.DoctorListStatusFilterTests.test_active_filter_only_returns_doctors_with_available_slots` — `AssertionError: Items in the second set but not the first` (expected active doctor UUID missing).
+- `apps.doctors.tests.DoctorListStatusFilterTests.test_not_scheduled_filter_excludes_active_and_leave_doctors` — `AssertionError: Items in the second set but not the first` (expected unscheduled doctor UUID missing).
+- `apps.doctors.tests.DoctorListStatusFilterTests.test_on_leave_filter_only_returns_explicit_leave_records` — `AssertionError: Items in the second set but not the first` (expected leave doctor UUID missing).
