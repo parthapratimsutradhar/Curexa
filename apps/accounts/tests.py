@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
+from django.test import override_settings
 
 from apps.accounts.models import User
 from apps.core.constants.default_values import Role
@@ -114,3 +115,25 @@ class PersonalPageGuardTests(TestCase):
         response = self.client.get(reverse("appointments"))
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login/?next=/appointments/", response.headers["Location"])
+
+
+class PatientResolveCookieTests(TestCase):
+    def test_jwt_cookies_are_not_secure_only_on_http(self):
+        response = self.client.post(
+            reverse("patient-resolve"),
+            {"email": "resolve-cookie@example.test"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.cookies["access_token"]["secure"])
+        self.assertFalse(response.cookies["refresh_token"]["secure"])
+
+
+class LoginPageGoogleConfigTests(TestCase):
+    @override_settings(DEBUG=True, GOOGLE_CLIENT_ID="not-configured-for-localhost")
+    def test_google_sign_in_is_not_loaded_in_debug_mode(self):
+        response = self.client.get(reverse("login"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["GOOGLE_CLIENT_ID"], "")

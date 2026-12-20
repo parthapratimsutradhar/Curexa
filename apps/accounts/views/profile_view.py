@@ -162,7 +162,7 @@ class PatientResolveAPIView(APIView):
             "access_token",
             str(refresh.access_token),
             httponly=True,
-            secure=True,
+            secure=request.is_secure(),
             samesite="Lax",
             max_age=30 * 60
         )
@@ -171,7 +171,7 @@ class PatientResolveAPIView(APIView):
             "refresh_token",
             str(refresh),
             httponly=True,
-            secure=True,
+            secure=request.is_secure(),
             samesite="Lax",
             max_age=7 * 24 * 60 * 60
         )

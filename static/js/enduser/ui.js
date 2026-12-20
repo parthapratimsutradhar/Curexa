@@ -93,8 +93,12 @@
     options = options || {};
     const method = (options.method || "GET").toUpperCase();
     const headers = options.headers ? new Headers(options.headers) : new Headers();
-    let body = options.body;
-    if (body && !(body instanceof FormData) && method !== "GET") {
+    let body = options.formData || options.body;
+    const isFormData = body instanceof FormData;
+    const isSearchParams = body instanceof URLSearchParams;
+    if (isSearchParams && method !== "GET" && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+    } else if (body && !isFormData && !isSearchParams && method !== "GET") {
       if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
       body = JSON.stringify(body);
     }
