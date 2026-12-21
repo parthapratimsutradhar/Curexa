@@ -1,8 +1,8 @@
 from rest_framework import serializers
 from apps.docbook.models import Appointment
 from apps.docbook.models import Availability
-from django.db import transaction
 from apps.accounts.services.patient_services import get_patient
+from apps.docbook.services.patient_appointment_services import create_patient_appointment
 
 
 class AppointmentCreateSerializer(serializers.ModelSerializer):
@@ -17,11 +17,6 @@ class AppointmentCreateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         availability: Availability = attrs['availability']
         request = self.context['request']
-        if availability.is_leave:
-            raise serializers.ValidationError(
-                {"availability": "Doctor is on leave on this day."}
-            )
-
         doctor = availability.doctor
         patient = get_patient(request.user.id)
 
@@ -38,28 +33,7 @@ class AppointmentCreateSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        availability = validated_data['availability']
-
-        with transaction.atomic():
-            availability = Availability.objects.select_for_update().get(
-                id=availability.id
-            )
-            
-            if not availability.is_available:
-                raise serializers.ValidationError(
-                    {"availability": "This slot is not available."}
-                )
-
-            if Appointment.objects.filter(availability=availability, is_active=True).exists():
-                raise serializers.ValidationError(
-                    {"availability": "This slot is already booked."}
-                )
-
-            appointment = Appointment.objects.create(**validated_data)
-            availability.is_available = False
-            availability.save(update_fields=["is_available", "updated_at"])
-
-        return appointment
+        return create_patient_appointment(validated_data)
 
 
 class AppointmentReadSerializer(serializers.ModelSerializer):

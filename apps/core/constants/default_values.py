@@ -24,6 +24,7 @@ class AppointmentStatus(Enum):
     CONFIRMED = 2
     CANCELLED = 3
     COMPLETED = 4
+    PENDING_PAYMENT = 5
 
 class PaymentStatus(Enum):
     PENDING = 1

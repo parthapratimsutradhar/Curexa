@@ -215,6 +215,11 @@ AUTH_USER_MODEL = 'accounts.User'
 # Internationalization
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Kolkata'
+APPOINTMENT_HOLD_MINUTES = env.int("APPOINTMENT_HOLD_MINUTES", default=10)
+APPOINTMENT_CANCELLATION_CUTOFF_HOURS = env.int(
+    "APPOINTMENT_CANCELLATION_CUTOFF_HOURS",
+    default=2,
+)
 USE_I18N = True
 USE_TZ = True
 

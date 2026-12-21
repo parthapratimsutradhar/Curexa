@@ -6,6 +6,9 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from apps.docbook.serializers.appointment_serializer import AppointmentCreateSerializer, AppointmentReadSerializer
 from apps.docbook.services import appointment_services
+from apps.docbook.services.patient_appointment_services import (
+    release_expired_appointment_holds,
+)
 from apps.core.utilities.jwt_authentication import JWTRequiredMixin
 
 
@@ -13,6 +16,7 @@ class AppointmentBookAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        release_expired_appointment_holds()
         serializer = AppointmentCreateSerializer(
             data=request.data,
             context={'request': request}
@@ -26,7 +30,7 @@ class AppointmentBookAPIView(APIView):
             {
                 "appointment_id": appointment.id,
                 "payment": payment_payload,
-                "message": "Appointment booked successfully"
+                "message": "Appointment slot held pending payment."
             },
             status=status.HTTP_201_CREATED
         )

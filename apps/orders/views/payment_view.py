@@ -63,11 +63,15 @@ def verify_razorpay_payment(request):
         return Response({"error": str(error)}, status=409)
 
     order_id = result["order_id"]
+    appointment_id = result.get("appointment_id")
     return Response({
         "status": "success",
         "message": result["message"],
         "already_verified": result["already_processed"],
         "stock_issue": result["stock_issue"],
+        "payment_issue": result.get("payment_issue", False),
         "order_id": order_id,
         "order_url": reverse("order_details", kwargs={"pk": order_id}) if order_id else None,
+        "appointment_id": appointment_id,
+        "appointments_url": reverse("appointments") if appointment_id else None,
     })

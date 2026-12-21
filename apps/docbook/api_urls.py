@@ -1,6 +1,10 @@
+from uuid import UUID
+
 from django.urls import path
 from apps.docbook import views
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.db.models import Exists, OuterRef
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -11,11 +15,84 @@ from apps.docbook.models.appointment_model import Appointment
 from apps.docbook.models.availability_model import Availability
 from apps.core.constants.default_values import AppointmentStatus
 from apps.docbook.models.prescriptions_model import Prescription
+from apps.docbook.services.patient_appointment_services import (
+    release_appointment_hold,
+    release_expired_appointment_holds,
+)
 
 class AppointmentPagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
     max_page_size = 50
+
+
+class PatientAvailabilitySlotsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        release_expired_appointment_holds()
+        doctor_id = request.query_params.get("doctor_id")
+        requested_date = request.query_params.get("date")
+        if not doctor_id or not requested_date or not parse_date(requested_date):
+            return Response(
+                {"detail": "A valid doctor_id and date are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            doctor_id = UUID(doctor_id)
+        except ValueError:
+            return Response(
+                {"detail": "A valid doctor_id and date are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        slots = Availability.objects.select_related(
+            "doctor",
+            "doctor__doctor",
+            "doctor__specialization",
+        ).annotate(
+            has_appointment=Exists(
+                Appointment.objects.filter(
+                    availability_id=OuterRef("pk"),
+                    is_active=True,
+                ).exclude(appointment_status=AppointmentStatus.CANCELLED.value)
+            )
+        ).filter(
+            doctor_id=doctor_id,
+            date=requested_date,
+        ).order_by("start_time")
+
+        today = timezone.localdate()
+        current_time = timezone.localtime().time()
+        results = []
+        for slot in slots:
+            is_past = slot.date < today or (
+                slot.date == today and slot.start_time and slot.start_time <= current_time
+            )
+            on_leave = slot.is_leave or Availability.objects.filter(
+                doctor=slot.doctor,
+                date=slot.date,
+                is_active=True,
+                is_leave=True,
+            ).exists()
+            is_available = (
+                slot.is_active
+                and slot.is_available
+                and not on_leave
+                and not slot.has_appointment
+                and not is_past
+                and slot.doctor.doctor.is_active
+            )
+            results.append({
+                "id": str(slot.id),
+                "date": slot.date.isoformat(),
+                "start_time": slot.start_time.strftime("%H:%M") if slot.start_time else "",
+                "end_time": slot.end_time.strftime("%H:%M") if slot.end_time else "",
+                "is_available": is_available,
+                "is_booked": slot.has_appointment,
+                "is_leave": on_leave,
+            })
+        return Response({"results": results})
 
 
 class MineAppointmentsAPIView(APIView):
@@ -59,6 +136,25 @@ class CancelAppointmentAPIView(APIView):
         appointment.availability.save(update_fields=["is_available"])
         appointment.save(update_fields=["appointment_status"])
         return Response({"detail": "Appointment cancelled and slot released."})
+
+
+class FailAppointmentPaymentAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        patient = get_patient(request.user.id)
+        if not Appointment.objects.filter(pk=pk, patient=patient).exists():
+            return Response({"detail": "Appointment not found."}, status=status.HTTP_404_NOT_FOUND)
+        released = release_appointment_hold(
+            appointment_id=pk,
+            patient=patient,
+        )
+        if not released:
+            return Response(
+                {"detail": "This appointment payment hold is no longer active."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"detail": "Payment was not completed; the slot has been released."})
 
 
 class PatientPrescriptionsAPIView(APIView):
@@ -105,10 +201,12 @@ class PatientPrescriptionDetailAPIView(APIView):
         })
 
 urlpatterns = [
+    path("availability/slots/", PatientAvailabilitySlotsAPIView.as_view(), name="api-patient-availability-slots"),
     path("prescriptions/", PatientPrescriptionsAPIView.as_view(), name="api-patient-prescriptions"),
     path("prescriptions/<int:pk>/", PatientPrescriptionDetailAPIView.as_view(), name="api-patient-prescription-detail"),
     path("appointments/mine/", MineAppointmentsAPIView.as_view(), name="api-appointments-mine"),
-    path("appointments/<int:pk>/cancel/", CancelAppointmentAPIView.as_view(), name="api-appointment-cancel"),
+    path("appointments/<uuid:pk>/cancel/", CancelAppointmentAPIView.as_view(), name="api-appointment-cancel"),
+    path("appointments/<uuid:pk>/payment-cancel/", FailAppointmentPaymentAPIView.as_view(), name="api-appointment-payment-cancel"),
     # Availability
     path('availability/create/', views.AvailabilityCreateAPIView.as_view(), name='admin-availability-create'),
 

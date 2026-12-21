@@ -2,6 +2,7 @@ from collections import defaultdict
 
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from apps.core.constants.default_values import (
     AppointmentStatus,
@@ -11,6 +12,7 @@ from apps.core.constants.default_values import (
 )
 from apps.medistore.models import Inventory
 from apps.medistore.services import cart_services
+from apps.docbook.models import Appointment, Availability
 from apps.orders.models import Invoice, Order, OrderItem, OrderStatusHistory, Payment
 
 
@@ -78,20 +80,30 @@ def complete_razorpay_payment(razorpay_order_id, razorpay_payment_id):
             raise PaymentCompletionError(
                 "A different Razorpay payment is already recorded for this order."
             )
+        appointment = invoice.appointment if invoice.appointment_id else None
+        payment_issue = bool(appointment and appointment.refund_requested)
         return {
             "order_id": str(order.id) if order else None,
+            "appointment_id": str(appointment.id) if appointment else None,
+            "payment_issue": payment_issue,
             "stock_issue": bool(
                 order and order.order_status == OrderStatus.STOCK_ISSUE.value
             ),
             "message": (
                 "Payment received, but this order needs support review."
                 if order and order.order_status == OrderStatus.STOCK_ISSUE.value
-                else "Payment has already been confirmed."
+                else (
+                    "Payment was received after the appointment hold ended. Refund handling is with support."
+                    if payment_issue
+                    else "Payment has already been confirmed."
+                )
             ),
             "already_processed": True,
         }
 
-    if payment.status != PaymentStatus.PENDING.value:
+    if payment.status != PaymentStatus.PENDING.value and not (
+        payment.status == PaymentStatus.FAILED.value and invoice.appointment_id
+    ):
         raise PaymentCompletionError("Payment is not pending.")
 
     if order:
@@ -173,14 +185,78 @@ def complete_razorpay_payment(razorpay_order_id, razorpay_payment_id):
             "already_processed": False,
         }
 
-    _mark_paid(payment, invoice, razorpay_payment_id)
     if invoice.appointment_id:
-        appointment = invoice.appointment
-        if appointment.appointment_status != AppointmentStatus.CONFIRMED.value:
-            appointment.appointment_status = AppointmentStatus.CONFIRMED.value
-            appointment.save(update_fields=["appointment_status", "updated_at"])
+        availability_id = Appointment.objects.filter(
+            pk=invoice.appointment_id,
+        ).values_list("availability_id", flat=True).first()
+        availability = Availability.objects.select_for_update(of=("self",)).get(
+            pk=availability_id,
+        )
+        appointment = Appointment.objects.select_for_update(of=("self",)).select_related(
+            "doctor__doctor",
+        ).get(pk=invoice.appointment_id)
+        hold_is_active = (
+            appointment.appointment_status in {
+                AppointmentStatus.PENDING_PAYMENT.value,
+                AppointmentStatus.SCHEDULED.value,
+            }
+            and (
+                appointment.hold_expires_at is None
+                or appointment.hold_expires_at > timezone.now()
+            )
+            and availability.is_active
+            and not availability.is_leave
+            and appointment.doctor.doctor.is_active
+        )
+        _mark_paid(payment, invoice, razorpay_payment_id)
+        if hold_is_active:
+            if appointment.appointment_status != AppointmentStatus.CONFIRMED.value:
+                appointment.appointment_status = AppointmentStatus.CONFIRMED.value
+                appointment.save(update_fields=["appointment_status", "updated_at"])
+            return {
+                "order_id": None,
+                "appointment_id": str(appointment.id),
+                "payment_issue": False,
+                "stock_issue": False,
+                "message": "Payment verified and your appointment is confirmed.",
+                "already_processed": False,
+            }
+
+        if appointment.appointment_status != AppointmentStatus.CANCELLED.value:
+            appointment.appointment_status = AppointmentStatus.CANCELLED.value
+        appointment.refund_requested = True
+        appointment.refund_requested_at = appointment.refund_requested_at or timezone.now()
+        appointment.save(update_fields=[
+            "appointment_status",
+            "refund_requested",
+            "refund_requested_at",
+            "updated_at",
+        ])
+        another_booking = Appointment.objects.filter(
+            availability=availability,
+            is_active=True,
+        ).exclude(
+            pk=appointment.pk,
+        ).exclude(
+            appointment_status=AppointmentStatus.CANCELLED.value,
+        ).exists()
+        if not another_booking and availability.is_active and not availability.is_leave:
+            availability.is_available = True
+            availability.save(update_fields=["is_available", "updated_at"])
+        return {
+            "order_id": None,
+            "appointment_id": str(appointment.id),
+            "payment_issue": True,
+            "stock_issue": False,
+            "message": "Payment was received after the appointment hold ended. Refund handling is with support.",
+            "already_processed": False,
+        }
+
+    _mark_paid(payment, invoice, razorpay_payment_id)
     return {
         "order_id": None,
+        "appointment_id": None,
+        "payment_issue": False,
         "stock_issue": False,
         "message": "Payment verified successfully.",
         "already_processed": False,
