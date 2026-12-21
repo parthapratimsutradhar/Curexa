@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import date, time, timedelta
 import json
 
 from django.test import TestCase
@@ -6,12 +6,16 @@ from django.urls import reverse
 from django.utils.timezone import localdate
 from rest_framework_simplejwt.tokens import AccessToken
 
+from apps.accounts.models.patientprofile_model import PatientProfile
 from apps.accounts.models.users_model import User
-from apps.core.constants.default_values import Role
+from apps.core.constants.default_values import AppointmentStatus, AppointmentType, Role
+from apps.docbook.models.appointment_model import Appointment
 from apps.docbook.models.availability_model import Availability
 from apps.docbook.services import availability_services
+from apps.doctors.models.department_model import Department
 from apps.doctors.models.doctorprofile_model import DoctorProfile
 from apps.doctors.models.qualification_model import Qualification
+from apps.doctors.models.specialization_model import Specialization
 
 
 class DoctorListStatusFilterTests(TestCase):
@@ -202,12 +206,116 @@ class DoctorPortalAPITests(TestCase):
         self.assertTrue(response.json()["results"][0]["is_leave"])
 
     def test_public_doctor_profile_uses_real_profile_data(self):
+        self.client.cookies.pop("access_token", None)
         response = self.client.get(
             reverse("doctor_profilr", kwargs={"pk": self.doctor_profile.id})
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "API Doctor")
+        self.assertEqual(
+            reverse("doctor_profile_public", kwargs={"pk": self.doctor_profile.id}),
+            reverse("doctor_profilr", kwargs={"pk": self.doctor_profile.id}),
+        )
+
+    def test_public_profile_shows_professional_data_and_hides_private_details(self):
+        department = Department.objects.create(name="Public Medicine")
+        specialization = Specialization.objects.create(
+            name="Public Cardiology",
+            department=department,
+        )
+        self.doctor_profile.specialization = specialization
+        self.doctor_profile.consultation_fee = "1250.00"
+        self.doctor_profile.contact_number = "9876543210"
+        self.doctor_profile.license_number = "PRIVATE-LICENSE-54321"
+        self.doctor_profile.clinic_address = "Private clinic address"
+        self.doctor_profile.bio = "Experienced heart specialist"
+        self.doctor_profile.save()
+        Qualification.objects.create(
+            doctor=self.doctor_profile,
+            degree="MBBS",
+            institution="Curexa Medical College",
+            completion_year=date(2020, 1, 1),
+        )
+
+        yesterday_slot = Availability.objects.create(
+            doctor=self.doctor_profile,
+            date=localdate() - timedelta(days=1),
+            start_time=time(9),
+            end_time=time(9, 30),
+            is_available=True,
+        )
+        available_slot = Availability.objects.create(
+            doctor=self.doctor_profile,
+            date=localdate() + timedelta(days=1),
+            start_time=time(9),
+            end_time=time(9, 30),
+            is_available=True,
+        )
+        booked_slot = Availability.objects.create(
+            doctor=self.doctor_profile,
+            date=localdate() + timedelta(days=2),
+            start_time=time(9),
+            end_time=time(9, 30),
+            is_available=True,
+        )
+        leave_date = localdate() + timedelta(days=3)
+        Availability.objects.create(
+            doctor=self.doctor_profile,
+            date=leave_date,
+            start_time=time(9),
+            end_time=time(9, 30),
+            is_available=True,
+        )
+        Availability.objects.create(
+            doctor=self.doctor_profile,
+            date=leave_date,
+            is_available=False,
+            is_leave=True,
+        )
+        patient_user = User.objects.create_user(
+            email="public-profile-patient@example.test",
+            first_name="Public",
+            last_name="Patient",
+            password="test-password",
+        )
+        patient = PatientProfile.objects.create(patient=patient_user)
+        Appointment.objects.create(
+            appointment_type=AppointmentType.CONSULTATION.value,
+            availability=booked_slot,
+            appointment_status=AppointmentStatus.SCHEDULED.value,
+            patient=patient,
+            doctor=self.doctor_profile,
+            base_fee="1250.00",
+        )
+
+        response = self.client.get(
+            reverse("doctor_profile_public", kwargs={"pk": self.doctor_profile.id})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Public Cardiology")
+        self.assertContains(response, "Public Medicine")
+        self.assertContains(response, "MBBS")
+        self.assertContains(response, "Curexa Medical College")
+        self.assertContains(response, "Experienced heart specialist")
+        self.assertContains(response, "₹1,250.00")
+        self.assertContains(
+            response,
+            f"{reverse('appointment_book')}?doctor={self.doctor_profile.id}",
+        )
+        self.assertNotContains(response, "PRIVATE-LICENSE-54321")
+        self.assertNotContains(response, "9876543210")
+        self.assertNotContains(response, "Private clinic address")
+        self.assertNotContains(response, self.doctor_user.email)
+        self.assertEqual(
+            [slot.id for slot in response.context["availability_slots"]],
+            [available_slot.id],
+        )
+        self.assertNotIn(
+            yesterday_slot.id,
+            [slot.id for slot in response.context["availability_slots"]],
+        )
 
     def test_doctor_profile_edit_shows_qualifications_and_other_details(self):
         self.client.force_login(self.doctor_user)

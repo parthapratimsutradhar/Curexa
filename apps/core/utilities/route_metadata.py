@@ -241,8 +241,13 @@ ROUTE_METADATA = {
         "methods": ["GET", "POST"],
         "auth": "doctor",
     },
-    "doctor_profilr": {
+    "doctor_profile_public": {
         "description": "Public-facing doctor profile page for patients.",
+        "methods": ["GET"],
+        "auth": "public",
+    },
+    "doctor_profilr": {
+        "description": "Legacy alias for the public doctor profile page.",
         "methods": ["GET"],
         "auth": "public",
     },

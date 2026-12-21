@@ -2,8 +2,11 @@ from django.views import View
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import AccessMixin
-from apps.core.constants.default_values import Role
-from apps.docbook.services import availability_services
+from django.db.models import Exists, OuterRef, Q
+from django.utils import timezone
+from apps.core.constants.default_values import AppointmentStatus, Role
+from apps.docbook.models.appointment_model import Appointment
+from apps.docbook.models.availability_model import Availability
 from apps.doctors.models.doctorprofile_model import DoctorProfile
 from apps.doctors.services import doctor_services
 from django.utils.timezone import localdate
@@ -30,20 +33,52 @@ class DoctorProfileView(View):
             ),
             id=pk,
             doctor__is_active=True,
+            doctor__role=Role.DOCTOR.value,
         )
-        availability_slots = availability_services.get_availability_slots(
-            doctor_id=profile.id,
+        today = localdate()
+        current_time = timezone.localtime().time()
+        availability_slots = Availability.objects.annotate(
+            has_appointment=Exists(
+                Appointment.objects.filter(
+                    availability_id=OuterRef("pk"),
+                    is_active=True,
+                ).exclude(
+                    appointment_status=AppointmentStatus.CANCELLED.value,
+                )
+            ),
+            has_leave=Exists(
+                Availability.objects.filter(
+                    doctor_id=OuterRef("doctor_id"),
+                    date=OuterRef("date"),
+                    is_active=True,
+                    is_leave=True,
+                )
+            ),
         ).filter(
-            date__gte=localdate(),
+            doctor_id=profile.id,
+            is_active=True,
             is_available=True,
             is_leave=False,
-        )[:5]
+            date__gte=today,
+            start_time__isnull=False,
+            end_time__isnull=False,
+            has_appointment=False,
+            has_leave=False,
+        ).filter(
+            Q(date__gt=today) | Q(date=today, start_time__gt=current_time)
+        ).order_by("date", "start_time")[:5]
+        profile_picture = profile.profile_picture
+        if isinstance(profile_picture, list):
+            profile_picture = profile_picture[0] if profile_picture else ""
         return render(
             request,
             "enduser/doctors/doctor_profile.html",
             {
                 "doctor_profile": profile,
-                "doctor_qualifications": profile.fk_qualifications_doctor_profile_doctor_id.all(),
+                "doctor_image_url": profile_picture or "",
+                "doctor_qualifications": profile.fk_qualifications_doctor_profile_doctor_id.filter(
+                    is_active=True
+                ),
                 "availability_slots": availability_slots,
             },
         )

@@ -31,7 +31,7 @@
                     {% with route=request.resolver_match.url_name %}
                     <li class="nav-item"><a class="nav-link {% if route == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'medicines_list' or route == 'medicine_details' %}active{% endif %}" href="{% url 'medicines_list' %}">Medicines</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'appointment_book' %}active{% endif %}" href="{% url 'appointment_book' %}" {% if route == 'appointment_book' %}aria-current="page"{% endif %}>Book Appointment</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}active{% endif %}" href="{% url 'appointment_book' %}" {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}aria-current="page"{% endif %}>Book Appointment</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'labtests_catalog' or route == 'labtests_history' or route == 'labtests_booking_modal' %}active{% endif %}" href="{% url 'labtests_catalog' %}">Lab Tests</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'emergency_care' %}active{% endif %}" href="{% url 'emergency_care' %}">Emergency</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'about' %}active{% endif %}" href="{% url 'about' %}">About</a></li>

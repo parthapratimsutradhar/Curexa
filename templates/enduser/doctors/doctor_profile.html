@@ -1,87 +1,104 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ doctor_profile.doctor.get_full_name }} | Curexa</title>
-  <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #f4faf9; color: #173f45; font-family: Inter, Arial, sans-serif; }
-    main { width: min(1100px, calc(100% - 2rem)); margin: 2rem auto; display: grid; gap: 1.25rem; }
-    .back-link { width: fit-content; color: #166d70; text-decoration: none; font-weight: 700; }
-    .profile-grid { display: grid; grid-template-columns: minmax(250px, .7fr) minmax(0, 1.3fr); gap: 1.25rem; }
-    .card { background: #fff; border: 1px solid #dcebea; border-radius: 20px; padding: 1.35rem; box-shadow: 0 10px 24px rgba(18,88,91,.08); }
-    .profile-photo { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 1rem; border: 4px solid #dff5f2; }
-    .profile-placeholder { display: flex; align-items: center; justify-content: center; background: #dff5f2; color: #166d70; font-size: 4rem; }
-    h1, h2, h3 { color: #164f55; }
-    p { color: #4f7477; line-height: 1.65; }
-    .detail-list { display: grid; gap: .65rem; padding: 0; margin: 0; list-style: none; }
-    .detail-list li { display: grid; grid-template-columns: 140px 1fr; gap: .65rem; padding-bottom: .65rem; border-bottom: 1px solid #edf3f2; }
-    .detail-list strong { color: #4f7477; }
-    .availability-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
-    .availability-item { border: 1px solid #dcebea; border-radius: 12px; padding: .75rem; background: #f7fcfb; }
-    .availability-item strong { display: block; color: #164f55; }
-    @media (max-width: 800px) { .profile-grid { grid-template-columns: 1fr; } .detail-list li { grid-template-columns: 1fr; gap: .2rem; } }
-  </style>
-</head>
-<body>
-  <main>
-    <a class="back-link" href="{% url 'home' %}"><i class="fas fa-arrow-left"></i> Back to home</a>
-    <div class="profile-grid">
-      <section class="card">
-        {% if doctor_profile.profile_picture and doctor_profile.profile_picture.0 %}
-          <img class="profile-photo" src="{{ doctor_profile.profile_picture.0 }}" alt="{{ doctor_profile.doctor.get_full_name }}">
-        {% else %}
-          <div class="profile-photo profile-placeholder"><i class="fas fa-user-md"></i></div>
-        {% endif %}
+{% extends "enduser/base.html" %}
+{% load static currency_tags %}
+{% block title %}{{ doctor_profile.doctor.get_full_name }} | Curexa{% endblock %}
+{% block page_header %}
+<header class="cx-page-header">
+    <div>
+        <p class="cx-eyebrow">Doctor profile</p>
         <h1>{{ doctor_profile.doctor.get_full_name }}</h1>
-        <p>{{ doctor_profile.specialization.name|default:"Specialization not set" }}</p>
-        <p>{{ doctor_profile.specialization.department.name|default:"Department not set" }}</p>
-      </section>
-
-      <section class="card">
-        <h2>Professional details</h2>
-        <ul class="detail-list">
-          <li><strong>Experience</strong><span>{{ doctor_profile.experience_years }} years</span></li>
-          <li><strong>Consultation fee</strong><span>{{ doctor_profile.consultation_fee|floatformat:2 }}</span></li>
-          <li><strong>Contact</strong><span>{{ doctor_profile.contact_number|default:"Not provided" }}</span></li>
-          <li><strong>Clinic address</strong><span>{{ doctor_profile.clinic_address|default:"Not provided" }}</span></li>
-        </ul>
-
-        <h2>About</h2>
-        <p>{{ doctor_profile.bio|default:"No professional biography has been added." }}</p>
-
-        <h2>Qualifications</h2>
-        {% if doctor_qualifications %}
-          <ul class="detail-list">
-            {% for qualification in doctor_qualifications %}
-              <li><strong>{{ qualification.degree }}</strong><span>{{ qualification.institution }} · {{ qualification.completion_year|date:"Y" }}</span></li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p>No qualifications have been added.</p>
-        {% endif %}
-      </section>
+        <p>{{ doctor_profile.specialization.name|default:"General care" }}{% if doctor_profile.specialization.department %} · {{ doctor_profile.specialization.department.name }}{% endif %}</p>
+    </div>
+    <a class="cx-btn cx-btn-primary" href="{% url 'appointment_book' %}?doctor={{ doctor_profile.id }}">Book appointment</a>
+</header>
+{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="cx-card p-4 h-100" aria-labelledby="doctorSummaryHeading">
+            <img
+                id="doctorProfileImage"
+                class="rounded-circle d-block mx-auto mb-3 object-fit-cover"
+                src="{% if doctor_image_url %}{{ doctor_image_url }}{% else %}{% static 'images/doctor_profiles/default-doctor.jpg' %}{% endif %}"
+                data-fallback="{% static 'images/doctor_profiles/default-doctor.jpg' %}"
+                width="160"
+                height="160"
+                alt="{{ doctor_profile.doctor.get_full_name }}"
+            >
+            <h2 id="doctorSummaryHeading" class="h4 text-center">{{ doctor_profile.doctor.get_full_name }}</h2>
+            <p class="text-secondary text-center mb-0">{{ doctor_profile.specialization.name|default:"General care" }}</p>
+            {% if doctor_profile.specialization.department %}
+            <p class="text-secondary text-center">{{ doctor_profile.specialization.department.name }}</p>
+            {% endif %}
+            <p class="cx-detail-price">
+                <strong>{{ doctor_profile.consultation_fee|inr }}</strong>
+                <span class="text-secondary">Consultation fee</span>
+            </p>
+            <a class="cx-btn cx-btn-primary cx-btn-block" href="{% url 'appointment_book' %}?doctor={{ doctor_profile.id }}">Choose a time</a>
+        </section>
     </div>
 
-    <section class="card">
-      <h2>Upcoming availability</h2>
-      {% if availability_slots %}
-        <div class="availability-list">
-          {% for slot in availability_slots %}
-            <div class="availability-item">
-              <strong>{{ slot.date|date:"d M Y" }}</strong>
-              <span>{{ slot.start_time|time:"h:i A" }} - {{ slot.end_time|time:"h:i A" }}</span>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p>No upcoming availability has been published.</p>
-      {% endif %}
-    </section>
-  </main>
-</body>
-</html>
+    <div class="col-lg-8">
+        <section class="cx-card p-4 mb-4" aria-labelledby="professionalDetailsHeading">
+            <h2 id="professionalDetailsHeading" class="h4">Professional details</h2>
+            <dl class="cx-cart-totals">
+                <div>
+                    <dt>Experience</dt>
+                    <dd>{{ doctor_profile.experience_years }} {% if doctor_profile.experience_years == 1 %}year{% else %}years{% endif %}</dd>
+                </div>
+                {% if doctor_profile.specialization %}
+                <div>
+                    <dt>Specialization</dt>
+                    <dd>{{ doctor_profile.specialization.name }}</dd>
+                </div>
+                {% endif %}
+                {% if doctor_profile.specialization.department %}
+                <div>
+                    <dt>Department</dt>
+                    <dd>{{ doctor_profile.specialization.department.name }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+            <h3 class="h5 mt-4">About</h3>
+            <p class="mb-0">{{ doctor_profile.bio|default:"This doctor has not added a professional biography yet." }}</p>
+        </section>
+
+        <section class="cx-card p-4" aria-labelledby="qualificationsHeading">
+            <h2 id="qualificationsHeading" class="h4">Qualifications</h2>
+            {% if doctor_qualifications %}
+            <ul class="list-unstyled mb-0">
+                {% for qualification in doctor_qualifications %}
+                <li class="py-2 border-bottom">
+                    <strong>{{ qualification.degree }}</strong>
+                    <span class="d-block text-secondary">{{ qualification.institution }}{% if qualification.completion_year %} · {{ qualification.completion_year|date:"Y" }}{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mb-0 text-secondary">No qualifications have been added.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+<section class="cx-card p-4 mt-4" aria-labelledby="availabilityHeading">
+    <div class="cx-section-heading">
+        <h2 id="availabilityHeading">Next available times</h2>
+        <p>Availability is shown in the clinic timezone (Asia/Kolkata).</p>
+    </div>
+    {% if availability_slots %}
+    <div class="cx-guide-grid">
+        {% for slot in availability_slots %}
+        <article class="cx-card p-3">
+            <h3 class="h6 mb-1">{{ slot.date|date:"D, d M Y" }}</h3>
+            <p class="mb-0">{{ slot.start_time|time:"g:i A" }}–{{ slot.end_time|time:"g:i A" }}</p>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="cx-empty-state mb-0">No upcoming appointment times are available. Please check again later.</p>
+    {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/enduser/doctor_profile.js' %}" defer></script>
+{% endblock %}
