@@ -49,7 +49,7 @@
                             <li><a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>My Orders</a></li>
                             {% endwith %}
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}" {% if request.resolver_match.url_name == 'appointments' %}aria-current="page"{% endif %}>My Appointments</a></li>
-                            <li><a class="dropdown-item" href="{% url 'labtests_history' %}">Lab Bookings</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'labtests_history' %}active{% endif %}" href="{% url 'labtests_history' %}" {% if request.resolver_match.url_name == 'labtests_history' %}aria-current="page"{% endif %}>Lab Bookings</a></li>
                             <li><a class="dropdown-item {% if route == 'check_prescription' %}active{% endif %}" href="{% url 'check_prescription' %}" {% if route == 'check_prescription' %}aria-current="page"{% endif %}>Prescriptions</a></li>
                             <li><a class="dropdown-item" href="{% url 'chat_page' %}">Chat Assistant</a></li>
                             <li><hr class="dropdown-divider"></li>

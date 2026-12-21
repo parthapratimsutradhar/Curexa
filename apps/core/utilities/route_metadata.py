@@ -292,9 +292,9 @@ ROUTE_METADATA = {
         "auth": "public",
     },
     "labtests_booking_modal": {
-        "description": "Lab test booking form and modal.",
-        "methods": ["GET", "POST"],
-        "auth": "authenticated",
+        "description": "Legacy lab booking URL; redirects to the catalog booking modal.",
+        "methods": ["GET"],
+        "auth": "public",
     },
     "labtests_history": {
         "description": "Patient lab test booking history.",

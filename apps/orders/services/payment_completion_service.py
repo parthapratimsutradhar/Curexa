@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import datetime, time
 
 from django.db import transaction
 from django.db.models import F
@@ -9,10 +10,12 @@ from apps.core.constants.default_values import (
     OrderStatus,
     PaymentMethod,
     PaymentStatus,
+    TestBookingStatus,
 )
 from apps.medistore.models import Inventory
 from apps.medistore.services import cart_services
 from apps.docbook.models import Appointment, Availability
+from apps.labtests.models import TestBooking
 from apps.orders.models import Invoice, Order, OrderItem, OrderStatusHistory, Payment
 
 
@@ -81,10 +84,15 @@ def complete_razorpay_payment(razorpay_order_id, razorpay_payment_id):
                 "A different Razorpay payment is already recorded for this order."
             )
         appointment = invoice.appointment if invoice.appointment_id else None
-        payment_issue = bool(appointment and appointment.refund_requested)
+        lab_booking = invoice.test_booking if invoice.test_booking_id else None
+        payment_issue = bool(
+            (appointment and appointment.refund_requested)
+            or (lab_booking and lab_booking.refund_requested)
+        )
         return {
             "order_id": str(order.id) if order else None,
             "appointment_id": str(appointment.id) if appointment else None,
+            "lab_booking_id": str(lab_booking.booking_group) if lab_booking else None,
             "payment_issue": payment_issue,
             "stock_issue": bool(
                 order and order.order_status == OrderStatus.STOCK_ISSUE.value
@@ -94,8 +102,13 @@ def complete_razorpay_payment(razorpay_order_id, razorpay_payment_id):
                 if order and order.order_status == OrderStatus.STOCK_ISSUE.value
                 else (
                     "Payment was received after the appointment hold ended. Refund handling is with support."
-                    if payment_issue
-                    else "Payment has already been confirmed."
+                    if appointment and appointment.refund_requested
+                    else (
+                        "Payment was received after the lab booking hold ended. "
+                        "Refund handling is with support."
+                        if lab_booking and lab_booking.refund_requested
+                        else "Payment has already been confirmed."
+                    )
                 )
             ),
             "already_processed": True,
@@ -246,9 +259,87 @@ def complete_razorpay_payment(razorpay_order_id, razorpay_payment_id):
         return {
             "order_id": None,
             "appointment_id": str(appointment.id),
+            "lab_booking_id": None,
             "payment_issue": True,
             "stock_issue": False,
             "message": "Payment was received after the appointment hold ended. Refund handling is with support.",
+            "already_processed": False,
+        }
+
+    if invoice.test_booking_id:
+        primary_booking = TestBooking.objects.filter(
+            pk=invoice.test_booking_id,
+        ).values("booking_group", "slot_id").first()
+        if not primary_booking:
+            raise PaymentCompletionError("Lab booking was not found.")
+        if primary_booking["slot_id"]:
+            from apps.labtests.models import LabCollectionSlot
+
+            LabCollectionSlot.objects.select_for_update().get(
+                pk=primary_booking["slot_id"],
+            )
+        bookings = list(
+            TestBooking.objects.select_for_update()
+            .filter(booking_group=primary_booking["booking_group"])
+            .order_by("id")
+        )
+        booking = next(
+            (item for item in bookings if item.pk == invoice.test_booking_id),
+            None,
+        )
+        if not booking:
+            raise PaymentCompletionError("Lab booking was not found.")
+        slot = booking.slot
+        slot_datetime = timezone.make_aware(
+            datetime.combine(
+                booking.booking_date,
+                slot.start_time if slot else time.min,
+            ),
+            timezone.get_current_timezone(),
+        )
+        hold_is_active = (
+            booking.status in {
+                TestBookingStatus.PENDING.value,
+                TestBookingStatus.BOOKED.value,
+            }
+            and (
+                booking.hold_expires_at is None
+                or booking.hold_expires_at > timezone.now()
+            )
+            and slot_datetime > timezone.now()
+        )
+        _mark_paid(payment, invoice, razorpay_payment_id)
+        if hold_is_active:
+            TestBooking.objects.filter(booking_group=booking.booking_group).update(
+                status=TestBookingStatus.BOOKED.value,
+                hold_expires_at=None,
+                updated_at=timezone.now(),
+            )
+            return {
+                "order_id": None,
+                "appointment_id": None,
+                "lab_booking_id": str(booking.booking_group),
+                "payment_issue": False,
+                "stock_issue": False,
+                "message": "Payment verified and your lab booking is confirmed.",
+                "already_processed": False,
+            }
+
+        TestBooking.objects.filter(booking_group=booking.booking_group).update(
+            status=TestBookingStatus.CANCELLED.value,
+            refund_requested=True,
+            updated_at=timezone.now(),
+        )
+        return {
+            "order_id": None,
+            "appointment_id": None,
+            "lab_booking_id": str(booking.booking_group),
+            "payment_issue": True,
+            "stock_issue": False,
+            "message": (
+                "Payment was received after the lab booking hold ended. "
+                "Refund handling is with support."
+            ),
             "already_processed": False,
         }
 
@@ -256,6 +347,7 @@ def complete_razorpay_payment(razorpay_order_id, razorpay_payment_id):
     return {
         "order_id": None,
         "appointment_id": None,
+        "lab_booking_id": None,
         "payment_issue": False,
         "stock_issue": False,
         "message": "Payment verified successfully.",

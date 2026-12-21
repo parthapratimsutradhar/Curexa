@@ -64,6 +64,7 @@ def verify_razorpay_payment(request):
 
     order_id = result["order_id"]
     appointment_id = result.get("appointment_id")
+    lab_booking_id = result.get("lab_booking_id")
     return Response({
         "status": "success",
         "message": result["message"],
@@ -74,4 +75,6 @@ def verify_razorpay_payment(request):
         "order_url": reverse("order_details", kwargs={"pk": order_id}) if order_id else None,
         "appointment_id": appointment_id,
         "appointments_url": reverse("appointments") if appointment_id else None,
+        "lab_booking_id": lab_booking_id,
+        "lab_history_url": reverse("labtests_history") if lab_booking_id else None,
     })

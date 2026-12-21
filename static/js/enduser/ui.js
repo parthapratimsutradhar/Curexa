@@ -2,6 +2,7 @@
   "use strict";
 
   const state = { modalReturnFocus: null, scrollLocked: false };
+  let razorpayLoadPromise = null;
   const root = document.documentElement;
   const orderStatuses = Object.freeze({
     1: Object.freeze({ label: "Processing", badgeClass: "cx-badge-warning", canCancel: true, canReorder: false }),
@@ -18,6 +19,12 @@
     4: Object.freeze({ label: "Completed", badgeClass: "cx-badge-success" }),
     5: Object.freeze({ label: "Pending payment", badgeClass: "cx-badge-warning" })
   });
+  const labBookingStatuses = Object.freeze({
+    1: Object.freeze({ label: "Awaiting payment", badgeClass: "cx-badge-warning" }),
+    2: Object.freeze({ label: "Completed", badgeClass: "cx-badge-success" }),
+    3: Object.freeze({ label: "Cancelled", badgeClass: "cx-badge-neutral" }),
+    4: Object.freeze({ label: "Booked", badgeClass: "cx-badge-info" })
+  });
 
   function getOrderStatus(value) {
     return orderStatuses[Number(value)] || {
@@ -30,6 +37,13 @@
 
   function getAppointmentStatus(value) {
     return appointmentStatuses[Number(value)] || {
+      label: "Unknown status",
+      badgeClass: "cx-badge-neutral"
+    };
+  }
+
+  function getLabBookingStatus(value) {
+    return labBookingStatuses[Number(value)] || {
       label: "Unknown status",
       badgeClass: "cx-badge-neutral"
     };
@@ -163,6 +177,26 @@
     return payload;
   }
 
+  function loadRazorpay() {
+    if (typeof window.Razorpay === "function") return Promise.resolve();
+    if (razorpayLoadPromise) return razorpayLoadPromise;
+    razorpayLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      script.onload = () => {
+        if (typeof window.Razorpay === "function") resolve();
+        else reject(new Error("Secure payment checkout is currently unavailable."));
+      };
+      script.onerror = () => reject(new Error("Secure payment checkout could not be loaded."));
+      document.head.appendChild(script);
+    }).catch(error => {
+      razorpayLoadPromise = null;
+      throw error;
+    });
+    return razorpayLoadPromise;
+  }
+
   function formatINR(value) {
     return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value || 0));
   }
@@ -198,6 +232,7 @@
     toast: { success: message => toast("success", message), error: message => toast("error", message), info: message => toast("info", message) },
     confirm,
     api,
+    loadRazorpay,
     addCartItem,
     updateCartBadge,
     setImageFallback,
@@ -207,7 +242,9 @@
     orderStatus: getOrderStatus,
     orderStatuses,
     appointmentStatus: getAppointmentStatus,
-    appointmentStatuses
+    appointmentStatuses,
+    labBookingStatus: getLabBookingStatus,
+    labBookingStatuses
   };
 
   document.addEventListener("keydown", event => {

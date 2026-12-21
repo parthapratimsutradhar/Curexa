@@ -73,6 +73,7 @@ class TestBookingStatus(Enum):
         PENDING = 1
         COMPLETED =2
         CANCELLED = 3
+        BOOKED = 4
 
 DAYS_OF_WEEK = [
     ('Monday', 'Monday'),
