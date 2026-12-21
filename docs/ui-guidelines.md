@@ -40,7 +40,7 @@ python manage.py test apps.accounts.tests apps.admin_panel.tests apps.core.tests
 ```
 
 The `apps.orders.tests` and `apps.orders.tests_finance` entries include Slice B payment completion, webhook, order list/detail, reorder/cancel, private invoice PDF, and finance attention-filter tests.
-The `apps.docbook.tests` entry includes appointment slot holds, expiry, concurrency, and appointment payment completion tests.
+The `apps.docbook.tests` entry includes patient doctor catalog filtering/pagination, appointment slot holds, expiry, concurrency, and appointment payment completion tests.
 
 New appointment requests use the added `PENDING_PAYMENT=5` state; existing appointment status values remain unchanged. Holds last `APPOINTMENT_HOLD_MINUTES` (default 10 minutes) and expire lazily when the patient reads availability or starts another booking. Existing pending appointment payments are backfilled to a 10-minute hold from appointment creation. `APPOINTMENT_CANCELLATION_CUTOFF_HOURS` defaults to 2 hours. Appointment times use Django's `Asia/Kolkata` timezone.
 

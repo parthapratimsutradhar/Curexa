@@ -22,7 +22,7 @@ from apps.core.constants.default_values import (
     Role,
 )
 from apps.docbook.models import Appointment, Availability
-from apps.doctors.models import DoctorProfile
+from apps.doctors.models import Department, DoctorProfile, Specialization
 from apps.orders.models import Invoice, Payment
 
 
@@ -212,6 +212,76 @@ class PatientAppointmentBookingTests(AppointmentTestSetupMixin, TestCase):
         self.assertEqual(response.status_code, 404)
         self.slot.refresh_from_db()
         self.assertFalse(self.slot.is_available)
+
+class PatientDoctorCatalogTests(AppointmentTestSetupMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        department = Department.objects.create(name="Clinical Medicine")
+        specialization = Specialization.objects.create(
+            name="Cardiology",
+            department=department,
+        )
+        self.doctor.specialization = specialization
+        self.doctor.contact_number = "9876543210"
+        self.doctor.license_number = "PRIVATE-LICENSE-123"
+        self.doctor.save(update_fields=["specialization", "contact_number", "license_number"])
+
+    def test_patient_catalog_filters_and_exposes_only_public_doctor_details(self):
+        response = self.client.get(
+            "/api/patient/doctors/",
+            {
+                "search": "Appointment Doctor Cardiology",
+                "specialization": "Cardiology",
+                "department": "Clinical Medicine",
+                "page_size": 1,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["pages"], 1)
+        result = response.data["results"][0]
+        self.assertEqual(result["id"], str(self.doctor.id))
+        self.assertEqual(result["specialization"], "Cardiology")
+        self.assertEqual(result["department"], "Clinical Medicine")
+        self.assertNotIn("email", result)
+        self.assertNotIn("contact_number", result)
+        self.assertNotIn("license_number", result)
+        self.assertNotIn("clinic_address", result)
+        prefilled = self.client.get(
+            "/api/patient/doctors/",
+            {"doctor_id": str(self.doctor.id)},
+        )
+        self.assertEqual(prefilled.status_code, 200)
+        self.assertEqual(prefilled.data["results"][0]["id"], str(self.doctor.id))
+
+    def test_patient_catalog_requires_authentication(self):
+        response = APIClient().get("/api/patient/doctors/")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_patient_catalog_paginates_doctors(self):
+        another_user = User.objects.create_user(
+            email="second-appointment-doctor@example.test",
+            first_name="Second",
+            last_name="Doctor",
+            password="test-password",
+            role=Role.DOCTOR.value,
+        )
+        DoctorProfile.objects.create(
+            doctor=another_user,
+            experience_years=2,
+            license_number="SECOND-PRIVATE-LICENSE",
+            consultation_fee=Decimal("650.00"),
+        )
+
+        response = self.client.get("/api/patient/doctors/", {"page_size": 1})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 2)
+        self.assertEqual(response.data["pages"], 2)
+        self.assertIsNotNone(response.data["next"])
+
 
 @override_settings(
     RAZORPAY_WEBHOOK_SECRET="appointment-webhook-test-secret",

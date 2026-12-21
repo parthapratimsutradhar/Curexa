@@ -5,6 +5,7 @@ from apps.docbook import views
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.db.models import Exists, OuterRef
+from django.db.models import Q
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -19,11 +20,106 @@ from apps.docbook.services.patient_appointment_services import (
     release_appointment_hold,
     release_expired_appointment_holds,
 )
+from apps.core.constants.default_values import Role
+from apps.doctors.models import DoctorProfile
 
 class AppointmentPagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
     max_page_size = 50
+
+
+class PatientDoctorPagination(PageNumberPagination):
+    page_size = 8
+    page_size_query_param = "page_size"
+    max_page_size = 40
+
+
+class PatientDoctorCatalogAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        doctors = DoctorProfile.objects.select_related(
+            "doctor",
+            "specialization",
+            "specialization__department",
+        ).prefetch_related(
+            "fk_qualifications_doctor_profile_doctor_id",
+        ).filter(
+            doctor__is_active=True,
+            doctor__role=Role.DOCTOR.value,
+        )
+        specializations = list(
+            doctors.exclude(specialization__isnull=True)
+            .order_by("specialization__name")
+            .values_list("specialization__name", flat=True)
+            .distinct()
+        )
+        departments = list(
+            doctors.exclude(specialization__department__isnull=True)
+            .order_by("specialization__department__name")
+            .values_list("specialization__department__name", flat=True)
+            .distinct()
+        )
+        search = request.query_params.get("search", "").strip()
+        specialization = request.query_params.get("specialization", "").strip()
+        department = request.query_params.get("department", "").strip()
+        doctor_id = request.query_params.get("doctor_id")
+        if doctor_id:
+            try:
+                doctor_id = UUID(doctor_id)
+            except ValueError:
+                return Response(
+                    {"detail": "A valid doctor_id is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            doctors = doctors.filter(pk=doctor_id)
+        for search_term in search.split():
+            doctors = doctors.filter(
+                Q(doctor__first_name__icontains=search_term)
+                | Q(doctor__last_name__icontains=search_term)
+                | Q(specialization__name__icontains=search_term)
+                | Q(specialization__department__name__icontains=search_term)
+            )
+        if specialization:
+            doctors = doctors.filter(specialization__name=specialization)
+        if department:
+            doctors = doctors.filter(specialization__department__name=department)
+
+        paginator = PatientDoctorPagination()
+        page = paginator.paginate_queryset(doctors.order_by("doctor__first_name", "doctor__last_name"), request)
+        results = []
+        for doctor in page:
+            picture = doctor.profile_picture
+            if isinstance(picture, list):
+                picture = picture[0] if picture else ""
+            results.append({
+                "id": str(doctor.id),
+                "name": doctor.doctor.get_full_name(),
+                "specialization": doctor.specialization.name if doctor.specialization else "",
+                "department": (
+                    doctor.specialization.department.name
+                    if doctor.specialization and doctor.specialization.department
+                    else ""
+                ),
+                "experience_years": doctor.experience_years,
+                "consultation_fee": str(doctor.consultation_fee),
+                "bio": doctor.bio or "",
+                "profile_picture": picture or "",
+                "qualifications": [
+                    {
+                        "degree": item.degree,
+                        "institution": item.institution,
+                    }
+                    for item in doctor.fk_qualifications_doctor_profile_doctor_id.all()
+                ],
+            })
+        response = paginator.get_paginated_response(results)
+        response.data["specializations"] = specializations
+        response.data["departments"] = departments
+        response.data["page"] = paginator.page.number
+        response.data["pages"] = paginator.page.paginator.num_pages
+        return response
 
 
 class PatientAvailabilitySlotsAPIView(APIView):
@@ -201,6 +297,7 @@ class PatientPrescriptionDetailAPIView(APIView):
         })
 
 urlpatterns = [
+    path("patient/doctors/", PatientDoctorCatalogAPIView.as_view(), name="api-patient-doctors"),
     path("availability/slots/", PatientAvailabilitySlotsAPIView.as_view(), name="api-patient-availability-slots"),
     path("prescriptions/", PatientPrescriptionsAPIView.as_view(), name="api-patient-prescriptions"),
     path("prescriptions/<int:pk>/", PatientPrescriptionDetailAPIView.as_view(), name="api-patient-prescription-detail"),

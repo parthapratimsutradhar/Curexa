@@ -1,3 +1,8 @@
+from uuid import UUID
+
+from django.conf import settings
+from django.urls import reverse
+from django.utils import timezone
 from rest_framework.views import APIView
 from django.views import View
 from django.shortcuts import redirect, render
@@ -61,7 +66,19 @@ class AppointmentsListView(JWTRequiredMixin, View):
 
 class AppointmentBookView(JWTRequiredMixin, View):
     def get(self, request):
-        return render(request, "enduser/docbook/book_appointment.html")
+        return render(
+            request,
+            "enduser/docbook/book_appointment.html",
+            {
+                "razorpay_key_id": settings.RAZORPAY_TEST_KEY_ID,
+                "appointment_hold_minutes": settings.APPOINTMENT_HOLD_MINUTES,
+                "payment_cancel_url": reverse(
+                    "api-appointment-payment-cancel",
+                    kwargs={"pk": UUID(int=0)},
+                ),
+                "today": timezone.localdate(),
+            },
+        )
 
 
 class CheckPrescriptionView(JWTRequiredMixin, View):
