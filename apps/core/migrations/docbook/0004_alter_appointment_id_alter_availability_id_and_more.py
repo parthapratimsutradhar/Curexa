@@ -7,7 +7,10 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
+        ('accounts', '0002_alter_patientprofile_id_alter_user_id_and_more'),
         ('docbook', '0003_alter_appointment_availability'),
+        ('doctors', '0002_alter_department_id_alter_doctorprofile_id_and_more'),
+        ('medistore', '0002_alter_cart_id_alter_cartitem_id_alter_category_id_and_more'),
     ]
 
     operations = [

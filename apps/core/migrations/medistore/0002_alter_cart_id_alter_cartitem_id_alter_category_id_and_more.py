@@ -7,6 +7,8 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
+        ('accounts', '0002_alter_patientprofile_id_alter_user_id_and_more'),
+        ('docbook', '0001_initial'),
         ('medistore', '0001_initial'),
     ]
 
