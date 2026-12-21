@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from io import StringIO
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta, time
 from decimal import Decimal
@@ -9,6 +10,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.db import close_old_connections
+from django.core.management import call_command
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from django.utils.timezone import localdate
@@ -188,6 +190,26 @@ class PatientAppointmentBookingTests(AppointmentTestSetupMixin, TestCase):
         self.assertEqual(payment.status, PaymentStatus.FAILED.value)
         self.assertTrue(self.slot.is_available)
         self.assertTrue(response.data["results"][0]["is_available"])
+
+    def test_release_expired_holds_management_command_releases_holds(self):
+        self.assertEqual(self.book().status_code, 201)
+        appointment, _, payment = self.create_payment_for_appointment()
+        appointment.hold_expires_at = timezone.now() - timedelta(seconds=1)
+        appointment.save(update_fields=["hold_expires_at"])
+        output = StringIO()
+
+        call_command("release_expired_holds", stdout=output)
+
+        appointment.refresh_from_db()
+        payment.refresh_from_db()
+        self.slot.refresh_from_db()
+        self.assertIn("Released 1 expired appointment hold(s).", output.getvalue())
+        self.assertEqual(
+            appointment.appointment_status,
+            AppointmentStatus.CANCELLED.value,
+        )
+        self.assertEqual(payment.status, PaymentStatus.FAILED.value)
+        self.assertTrue(self.slot.is_available)
 
     def test_patient_slot_api_requires_authentication(self):
         response = APIClient().get(
