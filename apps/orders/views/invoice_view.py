@@ -61,11 +61,14 @@ def order_invoice(request, pk):
         _paragraph(f"Patient: {patient.patient.get_full_name()}", body_style),
         _paragraph(patient.patient.email, body_style),
     ]
-    if invoice.billing_address:
+    delivery_address = invoice.order.delivery_address_snapshot or invoice.billing_address
+    if delivery_address:
         story.extend([
             _paragraph("Address saved with invoice:", body_style),
-            _paragraph(invoice.billing_address, small_style),
+            _paragraph(delivery_address, small_style),
         ])
+    if invoice.order.delivery_phone_snapshot:
+        story.append(_paragraph(f"Delivery phone: {invoice.order.delivery_phone_snapshot}", body_style))
     story.append(Spacer(1, 6 * mm))
 
     table_rows = [[

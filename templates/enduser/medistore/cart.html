@@ -18,6 +18,7 @@
     data-prescriptions-url="{% url 'api-prescriptions' %}"
     data-checkout-url="{% url 'order_checkout' %}"
     data-verify-url="{% url 'verify_razorpay' %}"
+    data-address-id="{{ patient.id }}"
     data-fallback-image="{% static 'images/default_pic.jpg' %}"
 >
     <div id="cartLoading" class="cx-card cx-cart-loading" aria-label="Loading cart" aria-busy="true">
@@ -46,6 +47,12 @@
 
         <aside class="cx-card cx-cart-summary" aria-labelledby="cartSummaryHeading">
             <h2 id="cartSummaryHeading" class="h5">Order summary</h2>
+            <section class="cx-card p-3 mb-3" aria-labelledby="deliveryAddressHeading">
+                <h3 class="h6" id="deliveryAddressHeading">Delivery address</h3>
+                <p class="text-secondary small mb-2" id="deliveryAddressSummary">Add the address and phone for this delivery.</p>
+                <button class="cx-btn cx-btn-secondary cx-btn-sm" id="editDeliveryAddress" type="button">Add delivery details</button>
+                <p class="text-danger small mt-2 mb-0" id="deliveryAddressError" role="alert" hidden></p>
+            </section>
             <div id="prescriptionSection" class="cx-prescription-section" hidden>
                 <h3 class="h6">Prescription required</h3>
                 <p class="text-secondary">Attach a prescription for the prescription-required items before checkout.</p>
@@ -67,6 +74,44 @@
         </aside>
     </div>
 </div>
+
+<template id="deliveryAddressTemplate">
+    <form id="deliveryAddressForm" novalidate>
+        <p class="text-secondary">These details are saved as a snapshot on this order and do not change if you later edit your profile.</p>
+        <div class="mb-3">
+            <label class="cx-field-label" for="deliveryHouseNumber">House / apartment (optional)</label>
+            <input class="cx-input" id="deliveryHouseNumber" name="house_number" maxlength="100" value="{{ patient.house_number|default:'' }}">
+        </div>
+        <div class="mb-3">
+            <label class="cx-field-label" for="deliveryStreet">Street / address</label>
+            <input class="cx-input" id="deliveryStreet" name="street" maxlength="255" required value="{{ patient.street|default:'' }}">
+        </div>
+        <div class="row g-3">
+            <div class="col-12 col-sm-6 mb-3">
+                <label class="cx-field-label" for="deliveryCity">City</label>
+                <input class="cx-input" id="deliveryCity" name="city" maxlength="100" required value="{{ patient.city|default:'' }}">
+            </div>
+            <div class="col-12 col-sm-6 mb-3">
+                <label class="cx-field-label" for="deliveryState">State</label>
+                <input class="cx-input" id="deliveryState" name="state" maxlength="100" required value="{{ patient.state|default:'' }}">
+            </div>
+            <div class="col-12 col-sm-6 mb-3">
+                <label class="cx-field-label" for="deliveryPinCode">Postal code</label>
+                <input class="cx-input" id="deliveryPinCode" name="pin_code" maxlength="20" required value="{{ patient.pin_code|default:'' }}">
+            </div>
+            <div class="col-12 col-sm-6 mb-3">
+                <label class="cx-field-label" for="deliveryCountry">Country</label>
+                <input class="cx-input" id="deliveryCountry" name="country" maxlength="100" required value="{{ patient.country|default:'' }}">
+            </div>
+            <div class="col-12 mb-3">
+                <label class="cx-field-label" for="deliveryPhone">Contact phone</label>
+                <input class="cx-input" id="deliveryPhone" name="phone" type="tel" maxlength="15" autocomplete="tel" required value="{{ patient.phone_number|default:'' }}">
+            </div>
+        </div>
+        <p class="cx-alert is-danger mb-0" id="deliveryAddressFormError" role="alert" hidden></p>
+        <button class="cx-btn cx-btn-primary mt-3" type="submit">Save delivery details</button>
+    </form>
+</template>
 
 <template id="prescriptionManagerTemplate">
     <div class="cx-prescription-manager">

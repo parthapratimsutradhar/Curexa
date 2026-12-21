@@ -15,7 +15,14 @@ from apps.orders.services.payment_service import create_razorpay_order
 
 
 @transaction.atomic
-def checkout_cart(patient, cart_items, prescription=None):
+def checkout_cart(
+    patient,
+    cart_items,
+    *,
+    prescription=None,
+    delivery_address_snapshot,
+    delivery_phone_snapshot,
+):
     items = list(
         cart_items.select_for_update(of=("self",)).select_related("medicine", "medicine__inventory")
     )
@@ -29,6 +36,8 @@ def checkout_cart(patient, cart_items, prescription=None):
         patient=patient,
         prescription=prescription,
         order_status=OrderStatus.PENDING_PAYMENT.value,
+        delivery_address_snapshot=delivery_address_snapshot,
+        delivery_phone_snapshot=delivery_phone_snapshot,
     )
     subtotal = Decimal("0.00")
 
@@ -54,6 +63,7 @@ def checkout_cart(patient, cart_items, prescription=None):
     invoice = create_invoice(
         patient=patient,
         order=order,
+        billing_address=delivery_address_snapshot,
         subtotal=subtotal,
         tax_rate=Decimal("12.00"),
     )

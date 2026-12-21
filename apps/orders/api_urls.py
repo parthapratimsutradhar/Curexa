@@ -177,7 +177,11 @@ class PatientOrderDetailAPIView(APIView):
             "tax_amount": str(tax_amount),
             "discount_amount": str(discount_amount),
             "total_amount": str(total_amount),
-            "delivery_address": invoice.billing_address if invoice and invoice.billing_address else None,
+            "delivery_address": (
+                order.delivery_address_snapshot
+                or (invoice.billing_address if invoice and invoice.billing_address else None)
+            ),
+            "delivery_phone": order.delivery_phone_snapshot or None,
             "payment": {
                 "status": payment_status.name if payment_status else "UNKNOWN",
                 "status_label": payment_status.name.replace("_", " ").title() if payment_status else "Unknown",

@@ -15,12 +15,15 @@
   const checkoutButton = document.getElementById("checkoutButton");
   const checkoutStatus = document.getElementById("checkoutStatus");
   const modalTemplate = document.getElementById("prescriptionManagerTemplate");
+  const addressTemplate = document.getElementById("deliveryAddressTemplate");
   const state = {
     cart: null,
     prescriptions: [],
     needsPrescription: false,
     stockIssue: false,
-    checkoutPending: false
+    checkoutPending: false,
+    deliveryDetails: null,
+    resumeCheckoutAfterAddress: false
   };
 
   function imageSource(images) {
@@ -109,6 +112,75 @@
       checkoutStatus.textContent = "Remove out-of-stock items or reduce quantities to available stock before checkout.";
     } else if (checkoutStatus.textContent === "Preparing secure checkout...") {
       checkoutStatus.textContent = "";
+    }
+  }
+
+  function readAddressForm(form) {
+    const formData = new FormData(form);
+    return {
+      house_number: String(formData.get("house_number") || "").trim(),
+      street: String(formData.get("street") || "").trim(),
+      city: String(formData.get("city") || "").trim(),
+      state: String(formData.get("state") || "").trim(),
+      pin_code: String(formData.get("pin_code") || "").trim(),
+      country: String(formData.get("country") || "").trim(),
+      phone: String(formData.get("phone") || "").trim()
+    };
+  }
+
+  function addressIsComplete(details) {
+    return Boolean(
+      details &&
+      details.street &&
+      details.city &&
+      details.state &&
+      details.pin_code &&
+      details.country &&
+      details.phone
+    );
+  }
+
+  function updateAddressSummary() {
+    const summary = document.getElementById("deliveryAddressSummary");
+    const editButton = document.getElementById("editDeliveryAddress");
+    const errorMessage = document.getElementById("deliveryAddressError");
+    if (!addressIsComplete(state.deliveryDetails)) {
+      summary.textContent = "Add the address and phone for this delivery.";
+      editButton.textContent = "Add delivery details";
+      errorMessage.hidden = false;
+      errorMessage.textContent = "Delivery details are required before payment.";
+      return;
+    }
+
+    const details = state.deliveryDetails;
+    summary.textContent = [
+      details.house_number,
+      details.street,
+      [details.city, details.state].filter(Boolean).join(", "),
+      details.pin_code,
+      details.country,
+      "Phone: " + details.phone
+    ].filter(Boolean).join(" · ");
+    editButton.textContent = "Edit delivery details";
+    errorMessage.hidden = true;
+    errorMessage.textContent = "";
+  }
+
+  function openDeliveryAddressModal() {
+    const content = addressTemplate.content.cloneNode(true);
+    window.CurexaUI.modal.open({
+      id: "deliveryAddressModal",
+      title: "Delivery details",
+      content,
+      actions: [{ text: "Close", className: "cx-btn-secondary" }]
+    });
+    const form = document.getElementById("deliveryAddressForm");
+    const initialAddress = state.deliveryDetails;
+    if (initialAddress) {
+      Object.keys(initialAddress).forEach(name => {
+        const input = form.elements.namedItem(name);
+        if (input) input.value = initialAddress[name];
+      });
     }
   }
 
@@ -286,6 +358,11 @@
 
   async function beginCheckout() {
     if (!state.cart || !state.cart.items.length) return;
+    if (!addressIsComplete(state.deliveryDetails)) {
+      state.resumeCheckoutAfterAddress = true;
+      openDeliveryAddressModal();
+      return;
+    }
     if (state.needsPrescription && !prescriptionSelection.value) {
       checkoutStatus.textContent = "Select or upload a prescription to continue.";
       prescriptionSelection.focus();
@@ -296,7 +373,19 @@
     try {
       const response = await window.CurexaUI.api(page.dataset.checkoutUrl, {
         method: "POST",
-        body: { prescription_id: prescriptionSelection.value || null }
+        body: {
+          prescription_id: prescriptionSelection.value || null,
+          address_id: page.dataset.addressId,
+          delivery_address: {
+            house_number: state.deliveryDetails.house_number,
+            street: state.deliveryDetails.street,
+            city: state.deliveryDetails.city,
+            state: state.deliveryDetails.state,
+            pin_code: state.deliveryDetails.pin_code,
+            country: state.deliveryDetails.country
+          },
+          delivery_phone: state.deliveryDetails.phone
+        }
       });
       if (!response) {
         setCheckoutPending(false);
@@ -399,6 +488,25 @@
   });
 
   document.addEventListener("submit", async event => {
+    if (event.target.id === "deliveryAddressForm") {
+      event.preventDefault();
+      const form = event.target;
+      if (!form.reportValidity()) return;
+      state.deliveryDetails = readAddressForm(form);
+      if (!addressIsComplete(state.deliveryDetails)) {
+        const errorMessage = document.getElementById("deliveryAddressFormError");
+        errorMessage.textContent = "Complete every required delivery field.";
+        errorMessage.hidden = false;
+        return;
+      }
+      updateAddressSummary();
+      window.CurexaUI.modal.close(document.getElementById("deliveryAddressModal"));
+      if (state.resumeCheckoutAfterAddress) {
+        state.resumeCheckoutAfterAddress = false;
+        beginCheckout();
+      }
+      return;
+    }
     if (event.target.id !== "prescriptionUploadForm") return;
     event.preventDefault();
     const form = event.target;
@@ -479,7 +587,10 @@
   });
 
   prescriptionSelection.addEventListener("change", updateCheckoutAvailability);
+  document.getElementById("editDeliveryAddress").addEventListener("click", openDeliveryAddressModal);
   document.getElementById("retryCart").addEventListener("click", loadCart);
   checkoutButton.addEventListener("click", beginCheckout);
+  state.deliveryDetails = readAddressForm(addressTemplate.content.querySelector("form"));
+  updateAddressSummary();
   loadCart();
 })();

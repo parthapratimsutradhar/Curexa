@@ -17,6 +17,8 @@ class Order(BaseModel):
         related_name="orders",
     )
     inventory_deducted = models.BooleanField(default=False)
+    delivery_address_snapshot = models.TextField(blank=True)
+    delivery_phone_snapshot = models.CharField(max_length=15, blank=True)
     order_date = models.DateTimeField(auto_now_add=True)
     order_status = models.IntegerField(
         choices=[(status.value, status.name) for status in OrderStatus],

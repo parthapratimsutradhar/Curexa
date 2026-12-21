@@ -37,7 +37,15 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
             last_name="Patient",
             password="test-password",
         )
-        self.patient = PatientProfile.objects.create(patient=self.user)
+        self.patient = PatientProfile.objects.create(
+            patient=self.user,
+            street="21 Checkout Street",
+            city="Pune",
+            state="Maharashtra",
+            pin_code="411001",
+            country="India",
+            phone_number="9876543210",
+        )
         self.category = Category.objects.create(name="Checkout category", slug="checkout-category")
         self.medicine = Medicine.objects.create(
             SKU="CHECKOUT-001",
@@ -115,6 +123,50 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
         self.assertEqual(response.data["error"], "Cart is empty.")
         self.assertEqual(Order.objects.count(), 0)
 
+    def test_checkout_without_delivery_details_is_rejected(self):
+        self.patient.street = ""
+        self.patient.city = ""
+        self.patient.phone_number = ""
+        self.patient.save(update_fields=["street", "city", "phone_number"])
+        cart_services.add_item(self.patient, self.medicine, 1)
+
+        with patch("apps.orders.services.payment_service.client.order.create") as create_order:
+            response = self.client.post(self.checkout_url, {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("delivery address", response.data["error"].lower())
+        create_order.assert_not_called()
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_checkout_rejects_another_patients_address_id(self):
+        other_user = User.objects.create_user(
+            email="foreign-address@example.com",
+            first_name="Foreign",
+            last_name="Address",
+            password="test-password",
+        )
+        other_patient = PatientProfile.objects.create(
+            patient=other_user,
+            street="1 Other Street",
+            city="Delhi",
+            state="Delhi",
+            pin_code="110001",
+            country="India",
+            phone_number="9999999999",
+        )
+        cart_services.add_item(self.patient, self.medicine, 1)
+
+        with patch("apps.orders.services.payment_service.client.order.create") as create_order:
+            response = self.client.post(
+                self.checkout_url,
+                {"address_id": str(other_patient.id)},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        create_order.assert_not_called()
+        self.assertEqual(Order.objects.count(), 0)
+
     def test_checkout_gates_prescription_medicines(self):
         cart_services.add_item(self.patient, self.rx_medicine, 1)
 
@@ -160,7 +212,25 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
         self.assertEqual(response.data["data"]["payment"]["order_id"], str(Order.objects.get().id))
         order = Order.objects.get()
         self.assertEqual(order.prescription_id, upload.id)
+        self.assertEqual(order.delivery_address_snapshot, "21 Checkout Street\nPune, Maharashtra\n411001\nIndia")
+        self.assertEqual(order.delivery_phone_snapshot, "9876543210")
+        self.assertEqual(order.fk_order_invoices_order_id.billing_address, order.delivery_address_snapshot)
         self.assertTrue(cart_services.get_cart_item(self.patient).exists())
+
+    def test_delivery_snapshot_is_not_changed_by_later_profile_edits(self):
+        response, _ = self.start_checkout()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        order = Order.objects.get()
+        invoice = order.fk_order_invoices_order_id
+        self.patient.street = "Edited profile street"
+        self.patient.phone_number = "9000000000"
+        self.patient.save(update_fields=["street", "phone_number"])
+
+        order.refresh_from_db()
+        invoice.refresh_from_db()
+        self.assertEqual(order.delivery_address_snapshot, "21 Checkout Street\nPune, Maharashtra\n411001\nIndia")
+        self.assertEqual(order.delivery_phone_snapshot, "9876543210")
+        self.assertEqual(invoice.billing_address, order.delivery_address_snapshot)
 
     def test_payment_verification_endpoint_requires_authentication(self):
         response = APIClient().post(self.verify_url, {}, format="json")
