@@ -60,6 +60,17 @@ class EmergencyMedicalCardTests(TestCase):
         self.assertNotContains(response, "Ravi Shah")
         self.assertNotContains(response, "Peanuts")
 
+    def test_jwt_patient_session_is_shown_in_about_and_emergency_navbar(self):
+        self.client.cookies["access_token"] = str(AccessToken.for_user(self.patient_user))
+
+        for route_name in ("about", "emergency_care"):
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "Tara")
+                self.assertNotContains(response, 'href="/login/"')
+
     def test_doctor_account_does_not_receive_a_patient_medical_card(self):
         doctor = User.objects.create_user(
             email="emergency-doctor@example.test",

@@ -43,6 +43,7 @@ body.enduser-body {
 }
 .enduser-navbar .navbar-brand img,
 .enduser-footer-logo img { width: 38px; height: 38px; object-fit: contain; }
+.enduser-navbar-actions { flex: 0 0 auto; }
 .enduser-navbar .nav-link {
   color: var(--cx-text-secondary);
   border-radius: var(--cx-radius-md);
@@ -417,6 +418,10 @@ body.enduser-body {
   .cx-page-header { align-items: flex-start; flex-direction: column; }
   .cx-hero { grid-template-columns: 1fr; }
   .cx-hero-art { min-height: 140px; }
+}
+@media (max-width: 991.98px) {
+  .enduser-navbar .navbar-collapse { order: 3; flex-basis: 100%; }
+  .enduser-navbar-actions { order: 2; margin-left: auto; }
 }
 @media (max-width: 576px) {
   .enduser-main { padding: var(--cx-space-4) var(--cx-space-3); }

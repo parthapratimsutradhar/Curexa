@@ -1,5 +1,9 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework_simplejwt.exceptions import InvalidToken, AuthenticationFailed
+from rest_framework_simplejwt.exceptions import (
+    AuthenticationFailed,
+    InvalidToken,
+    TokenError,
+)
 
 class CookieJWTAuthentication(JWTAuthentication):
     
@@ -43,3 +47,16 @@ class CookieJWTAuthentication(JWTAuthentication):
 
         user = self.get_user(validated_token)
         return user, validated_token
+
+
+def get_authenticated_request_user(request):
+    user = getattr(request, "user", None)
+    if user is not None and user.is_authenticated:
+        return user
+
+    try:
+        authenticated = CookieJWTAuthentication().authenticate(request)
+    except (AuthenticationFailed, TokenError):
+        return None
+
+    return authenticated[0] if authenticated else None

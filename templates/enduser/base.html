@@ -23,9 +23,6 @@
                 <img src="{% static 'images/curexa_icon.png' %}" alt="">
                 <span>Curexa</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#enduserNavbar" aria-controls="enduserNavbar" aria-expanded="false" aria-label="Toggle navigation">
-                <i class="fas fa-bars"></i>
-            </button>
             <div class="collapse navbar-collapse" id="enduserNavbar">
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                     {% with route=request.resolver_match.url_name %}
@@ -38,34 +35,37 @@
                     <li class="nav-item"><a class="nav-link {% if route == 'about' %}active{% endif %}" href="{% url 'about' %}">About</a></li>
                     {% endwith %}
                 </ul>
-                <div class="d-flex align-items-center gap-2 ms-lg-3">
-                    {% if request.user.is_authenticated %}
-                    <div class="dropdown">
-                        <button class="cx-btn cx-btn-secondary cx-btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-user-circle"></i> Account
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}active{% endif %}" href="{% url 'patient_profile' %}" {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}aria-current="page"{% endif %}>Profile</a></li>
-                            {% with route=request.resolver_match.url_name %}
-                            <li><a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>My Orders</a></li>
-                            {% endwith %}
-                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}" {% if request.resolver_match.url_name == 'appointments' %}aria-current="page"{% endif %}>My Appointments</a></li>
-                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'labtests_history' %}active{% endif %}" href="{% url 'labtests_history' %}" {% if request.resolver_match.url_name == 'labtests_history' %}aria-current="page"{% endif %}>Lab Bookings</a></li>
-                            <li><a class="dropdown-item {% if route == 'check_prescription' %}active{% endif %}" href="{% url 'check_prescription' %}" {% if route == 'check_prescription' %}aria-current="page"{% endif %}>Prescriptions</a></li>
-                            <li><a class="dropdown-item" href="{% url 'chat_page' %}">Chat Assistant</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
-                        </ul>
-                    </div>
-                    {% else %}
-                    <a class="cx-btn cx-btn-primary cx-btn-sm" href="{% url 'login' %}">Login</a>
-                    {% endif %}
-                    <a href="{% url 'cart' %}" class="cx-btn cx-btn-outline-primary cx-btn-sm position-relative" aria-label="Shopping cart" {% if request.resolver_match.url_name == 'cart' %}aria-current="page"{% endif %}>
-                        <i class="fas fa-shopping-cart"></i>
-                        <span class="d-none d-md-inline">Cart</span>
-                        <span id="cart-count" class="badge text-bg-light">{% get_cart_count %}</span>
-                    </a>
+            </div>
+            <div class="enduser-navbar-actions d-flex align-items-center gap-2 ms-lg-3">
+                {% if request.user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="cx-btn cx-btn-secondary cx-btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-user-circle" aria-hidden="true"></i> {{ request.user.first_name|default:"Account" }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}active{% endif %}" href="{% url 'patient_profile' %}" {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}aria-current="page"{% endif %}>Profile</a></li>
+                        {% with route=request.resolver_match.url_name %}
+                        <li><a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>My Orders</a></li>
+                        {% endwith %}
+                        <li><a class="dropdown-item {% if request.resolver_match.url_name == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}" {% if request.resolver_match.url_name == 'appointments' %}aria-current="page"{% endif %}>My Appointments</a></li>
+                        <li><a class="dropdown-item {% if request.resolver_match.url_name == 'labtests_history' %}active{% endif %}" href="{% url 'labtests_history' %}" {% if request.resolver_match.url_name == 'labtests_history' %}aria-current="page"{% endif %}>Lab Bookings</a></li>
+                        <li><a class="dropdown-item {% if route == 'check_prescription' %}active{% endif %}" href="{% url 'check_prescription' %}" {% if route == 'check_prescription' %}aria-current="page"{% endif %}>Prescriptions</a></li>
+                        <li><a class="dropdown-item" href="{% url 'chat_page' %}">Chat Assistant</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
+                    </ul>
                 </div>
+                {% else %}
+                <a class="cx-btn cx-btn-primary cx-btn-sm" href="{% url 'login' %}">Login</a>
+                {% endif %}
+                <a href="{% url 'cart' %}" class="cx-btn cx-btn-outline-primary cx-btn-sm position-relative" aria-label="Shopping cart" {% if request.resolver_match.url_name == 'cart' %}aria-current="page"{% endif %}>
+                    <i class="fas fa-shopping-cart" aria-hidden="true"></i>
+                    <span class="d-none d-md-inline">Cart</span>
+                    <span id="cart-count" class="badge text-bg-light">{% get_cart_count %}</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#enduserNavbar" aria-controls="enduserNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <i class="fas fa-bars"></i>
+                </button>
             </div>
         </div>
     </nav>

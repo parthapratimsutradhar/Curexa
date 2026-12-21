@@ -4,8 +4,7 @@ from django.shortcuts import redirect, render
 from apps.core.utilities.route_collector import build_route_docs_context
 from apps.accounts.models import PatientProfile
 from apps.core.constants.default_values import Role
-from apps.core.utilities.authentication import CookieJWTAuthentication
-from rest_framework_simplejwt.exceptions import AuthenticationFailed, TokenError
+from apps.core.utilities.authentication import get_authenticated_request_user
 
 
 class RouteDocumentationView(View):
@@ -16,15 +15,9 @@ class RouteDocumentationView(View):
 
 class EmergencyView(View):
     def get(self, request):
-        user = request.user if request.user.is_authenticated else None
-        if user is None:
-            try:
-                authenticated = CookieJWTAuthentication().authenticate(request)
-            except (AuthenticationFailed, TokenError):
-                authenticated = None
-            if authenticated:
-                user, _ = authenticated
-                request.user = user
+        user = get_authenticated_request_user(request)
+        if user is not None:
+            request.user = user
 
         patient = None
         if user and user.role == Role.PATIENT.value:
@@ -37,6 +30,9 @@ class EmergencyView(View):
     
 class AboutView(View):
     def get(self, request):
+        user = get_authenticated_request_user(request)
+        if user is not None:
+            request.user = user
         return render (request, "enduser/about_curexa.html")
 
 def not_found_page(request, path=None):
