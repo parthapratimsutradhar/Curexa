@@ -18,6 +18,7 @@ class AppointmentType(Enum):
     EMERGENCY = 3
     CONSULTATION = 4
     PROCEDURE = 5
+    VIDEO_CONSULTATION = 6
 
 class AppointmentStatus(Enum):
     SCHEDULED = 1

@@ -61,7 +61,11 @@ class AppointmentsByDoctorAPIView(APIView):
 
 class AppointmentsListView(JWTRequiredMixin, View):
     def get(self, request):
-        return render(request, "enduser/docbook/my_appointments.html")
+        return render(
+            request,
+            "enduser/docbook/my_appointments.html",
+            {"today": timezone.localdate()},
+        )
     
 
 class AppointmentBookView(JWTRequiredMixin, View):

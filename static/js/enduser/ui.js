@@ -11,6 +11,13 @@
     5: Object.freeze({ label: "Pending payment", badgeClass: "cx-badge-warning", canCancel: false, canReorder: false }),
     6: Object.freeze({ label: "Stock issue", badgeClass: "cx-badge-danger", canCancel: false, canReorder: false })
   });
+  const appointmentStatuses = Object.freeze({
+    1: Object.freeze({ label: "Scheduled", badgeClass: "cx-badge-info" }),
+    2: Object.freeze({ label: "Confirmed", badgeClass: "cx-badge-success" }),
+    3: Object.freeze({ label: "Cancelled", badgeClass: "cx-badge-neutral" }),
+    4: Object.freeze({ label: "Completed", badgeClass: "cx-badge-success" }),
+    5: Object.freeze({ label: "Pending payment", badgeClass: "cx-badge-warning" })
+  });
 
   function getOrderStatus(value) {
     return orderStatuses[Number(value)] || {
@@ -18,6 +25,13 @@
       badgeClass: "cx-badge-neutral",
       canCancel: false,
       canReorder: false
+    };
+  }
+
+  function getAppointmentStatus(value) {
+    return appointmentStatuses[Number(value)] || {
+      label: "Unknown status",
+      badgeClass: "cx-badge-neutral"
     };
   }
 
@@ -191,7 +205,9 @@
     formatDate: value => value ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(value)) : "",
     formatTime: value => value ? new Intl.DateTimeFormat("en-IN", { timeStyle: "short" }).format(new Date(value)) : "",
     orderStatus: getOrderStatus,
-    orderStatuses
+    orderStatuses,
+    appointmentStatus: getAppointmentStatus,
+    appointmentStatuses
   };
 
   document.addEventListener("keydown", event => {

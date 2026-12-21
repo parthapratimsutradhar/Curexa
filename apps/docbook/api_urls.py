@@ -1,27 +1,32 @@
+from datetime import timedelta
 from uuid import UUID
 
+from django.conf import settings
 from django.urls import path
 from apps.docbook import views
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.db.models import Exists, OuterRef
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q, Subquery
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
-from rest_framework import status
+from rest_framework import serializers, status
 from apps.accounts.services.patient_services import get_patient
 from apps.docbook.models.appointment_model import Appointment
 from apps.docbook.models.availability_model import Availability
-from apps.core.constants.default_values import AppointmentStatus
+from apps.core.constants.default_values import AppointmentStatus, AppointmentType
 from apps.docbook.models.prescriptions_model import Prescription
 from apps.docbook.services.patient_appointment_services import (
+    appointment_start_datetime,
+    cancel_patient_appointment,
     release_appointment_hold,
     release_expired_appointment_holds,
+    reschedule_patient_appointment,
 )
-from apps.core.constants.default_values import Role
+from apps.core.constants.default_values import PaymentStatus, Role
 from apps.doctors.models import DoctorProfile
+from apps.orders.models import Payment
 
 class AppointmentPagination(PageNumberPagination):
     page_size = 10
@@ -195,25 +200,140 @@ class MineAppointmentsAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        release_expired_appointment_holds()
         patient = get_patient(request.user.id)
         tab = request.query_params.get("status", "upcoming")
-        queryset = Appointment.objects.filter(patient=patient).select_related("doctor", "availability")
+        if tab not in ("upcoming", "completed", "cancelled"):
+            return Response(
+                {"detail": "Choose upcoming, completed, or cancelled appointments."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        queryset = Appointment.objects.filter(patient=patient).select_related(
+            "doctor",
+            "doctor__doctor",
+            "doctor__specialization",
+            "doctor__specialization__department",
+            "availability",
+            "fk_appointment_invoices_appointment_id",
+        ).annotate(
+            has_prescription=Exists(
+                Prescription.objects.filter(appointment_id=OuterRef("pk"))
+            ),
+            prescription_id=Subquery(
+                Prescription.objects.filter(
+                    appointment_id=OuterRef("pk")
+                ).values("pk")[:1]
+            ),
+            has_pending_payment=Exists(
+                Payment.objects.filter(
+                    invoice__appointment_id=OuterRef("pk"),
+                    status=PaymentStatus.PENDING.value,
+                )
+            ),
+        )
         if tab == "completed":
             queryset = queryset.filter(appointment_status=AppointmentStatus.COMPLETED.value)
         elif tab == "cancelled":
             queryset = queryset.filter(appointment_status=AppointmentStatus.CANCELLED.value)
         else:
-            queryset = queryset.exclude(appointment_status__in=[AppointmentStatus.CANCELLED.value, AppointmentStatus.COMPLETED.value])
+            queryset = queryset.exclude(
+                appointment_status__in=[
+                    AppointmentStatus.CANCELLED.value,
+                    AppointmentStatus.COMPLETED.value,
+                ]
+            )
+        ordering = (
+            ("availability__date", "availability__start_time")
+            if tab == "upcoming"
+            else ("-availability__date", "-availability__start_time")
+        )
+        queryset = queryset.order_by(*ordering)
         paginator = AppointmentPagination()
         page = paginator.paginate_queryset(queryset, request)
-        data = [{
-            "id": item.id,
-            "doctor": item.doctor.get_full_name(),
-            "date": item.availability.date,
-            "start_time": item.availability.start_time,
-            "status": item.appointment_status,
-            "base_fee": item.base_fee,
-        } for item in page]
+        now = timezone.now()
+        data = []
+        for item in page:
+            invoice = getattr(
+                item,
+                "fk_appointment_invoices_appointment_id",
+                None,
+            )
+            appointment_start = appointment_start_datetime(item)
+            can_change = (
+                item.appointment_status
+                in (
+                    AppointmentStatus.PENDING_PAYMENT.value,
+                    AppointmentStatus.SCHEDULED.value,
+                    AppointmentStatus.CONFIRMED.value,
+                )
+                and appointment_start is not None
+                and now < appointment_start - timedelta(
+                    hours=settings.APPOINTMENT_CANCELLATION_CUTOFF_HOURS
+                )
+            )
+            doctor_profile = item.doctor
+            picture = doctor_profile.profile_picture
+            if isinstance(picture, list):
+                picture = picture[0] if picture else ""
+            response_item = {
+                "id": str(item.id),
+                "doctor": {
+                    "id": str(doctor_profile.id),
+                    "name": item.doctor.doctor.get_full_name(),
+                    "specialization": (
+                        doctor_profile.specialization.name
+                        if doctor_profile.specialization
+                        else ""
+                    ),
+                    "department": (
+                        doctor_profile.specialization.department.name
+                        if doctor_profile.specialization
+                        and doctor_profile.specialization.department
+                        else ""
+                    ),
+                    "profile_picture": picture or "",
+                },
+                "date": item.availability.date.isoformat(),
+                "start_time": (
+                    item.availability.start_time.strftime("%H:%M")
+                    if item.availability.start_time
+                    else ""
+                ),
+                "end_time": (
+                    item.availability.end_time.strftime("%H:%M")
+                    if item.availability.end_time
+                    else ""
+                ),
+                "status": item.appointment_status,
+                "appointment_type": item.appointment_type,
+                "base_fee": str(item.base_fee),
+                "notes": item.notes or "",
+                "is_paid": bool(invoice and invoice.is_paid),
+                "refund_requested": item.refund_requested,
+                "can_cancel": bool(can_change),
+                "can_reschedule": bool(
+                    can_change
+                    and item.appointment_status
+                    in (
+                        AppointmentStatus.SCHEDULED.value,
+                        AppointmentStatus.CONFIRMED.value,
+                    )
+                    and not item.has_pending_payment
+                ),
+                "prescription_id": (
+                    str(item.prescription_id)
+                    if item.has_prescription
+                    and item.appointment_status == AppointmentStatus.COMPLETED.value
+                    else None
+                ),
+            }
+            if (
+                item.appointment_type
+                == AppointmentType.VIDEO_CONSULTATION.value
+                and item.join_url
+            ):
+                response_item["join_url"] = item.join_url
+            data.append(response_item)
         return paginator.get_paginated_response(data)
 
 
@@ -222,16 +342,58 @@ class CancelAppointmentAPIView(APIView):
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
-        appointment = Appointment.objects.filter(pk=pk, patient=patient).first()
-        if not appointment:
+        if not Appointment.objects.filter(pk=pk, patient=patient).exists():
             return Response({"detail": "Appointment not found."}, status=status.HTTP_404_NOT_FOUND)
-        if appointment.appointment_status in [AppointmentStatus.CANCELLED.value, AppointmentStatus.COMPLETED.value]:
-            return Response({"detail": "This appointment cannot be cancelled."}, status=status.HTTP_409_CONFLICT)
-        appointment.appointment_status = AppointmentStatus.CANCELLED.value
-        appointment.availability.is_available = True
-        appointment.availability.save(update_fields=["is_available"])
-        appointment.save(update_fields=["appointment_status"])
-        return Response({"detail": "Appointment cancelled and slot released."})
+        release_expired_appointment_holds()
+        result = cancel_patient_appointment(
+            appointment_id=pk,
+            patient=patient,
+        )
+        if result is None:
+            return Response({"detail": "Appointment not found."}, status=status.HTTP_404_NOT_FOUND)
+        detail = "Appointment cancelled and slot released."
+        if result["refund_requested"]:
+            detail = "Appointment cancelled. Refund handled by support."
+        return Response({
+            "detail": detail,
+            "refund_requested": result["refund_requested"],
+        })
+
+
+class RescheduleAppointmentSerializer(serializers.Serializer):
+    availability_id = serializers.UUIDField()
+
+
+class RescheduleAppointmentAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        patient = get_patient(request.user.id)
+        if not Appointment.objects.filter(pk=pk, patient=patient).exists():
+            return Response(
+                {"detail": "Appointment not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        serializer = RescheduleAppointmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        appointment = reschedule_patient_appointment(
+            appointment_id=pk,
+            patient=patient,
+            new_availability_id=serializer.validated_data["availability_id"],
+        )
+        if appointment is None:
+            return Response(
+                {"detail": "Appointment not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        slot = appointment.availability
+        return Response({
+            "detail": "Appointment rescheduled.",
+            "id": str(appointment.id),
+            "date": slot.date.isoformat(),
+            "start_time": slot.start_time.strftime("%H:%M"),
+            "end_time": slot.end_time.strftime("%H:%M"),
+        })
 
 
 class FailAppointmentPaymentAPIView(APIView):
@@ -303,6 +465,7 @@ urlpatterns = [
     path("prescriptions/<int:pk>/", PatientPrescriptionDetailAPIView.as_view(), name="api-patient-prescription-detail"),
     path("appointments/mine/", MineAppointmentsAPIView.as_view(), name="api-appointments-mine"),
     path("appointments/<uuid:pk>/cancel/", CancelAppointmentAPIView.as_view(), name="api-appointment-cancel"),
+    path("appointments/<uuid:pk>/reschedule/", RescheduleAppointmentAPIView.as_view(), name="api-appointment-reschedule"),
     path("appointments/<uuid:pk>/payment-cancel/", FailAppointmentPaymentAPIView.as_view(), name="api-appointment-payment-cancel"),
     # Availability
     path('availability/create/', views.AvailabilityCreateAPIView.as_view(), name='admin-availability-create'),

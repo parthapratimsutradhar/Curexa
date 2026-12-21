@@ -18,6 +18,7 @@ class Appointment(BaseModel):
         choices=[(s.value, s.name) for s in AppointmentStatus],
         default=AppointmentStatus.SCHEDULED.value
     )
+    join_url = models.URLField(blank=True)
     hold_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
     refund_requested = models.BooleanField(default=False)
     refund_requested_at = models.DateTimeField(null=True, blank=True)

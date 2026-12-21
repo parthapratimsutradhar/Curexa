@@ -17,11 +17,12 @@ from rest_framework.test import APIClient
 from apps.accounts.models import PatientProfile, User
 from apps.core.constants.default_values import (
     AppointmentStatus,
+    AppointmentType,
     PaymentMethod,
     PaymentStatus,
     Role,
 )
-from apps.docbook.models import Appointment, Availability
+from apps.docbook.models import Appointment, Availability, Prescription
 from apps.doctors.models import Department, DoctorProfile, Specialization
 from apps.orders.models import Invoice, Payment
 
@@ -53,13 +54,35 @@ class AppointmentTestSetupMixin:
         self.client.force_authenticate(self.patient_user)
         self.booking_url = "/api/appointments/book/"
 
-    def create_slot(self, *, date=None, is_available=True):
+    def create_slot(self, *, date=None, is_available=True, start_time=time(10, 0)):
         return Availability.objects.create(
             doctor=self.doctor,
             date=date or localdate() + timedelta(days=1),
-            start_time=time(10, 0),
+            start_time=start_time,
             end_time=time(10, 30),
             is_available=is_available,
+        )
+
+    def create_appointment(
+        self,
+        *,
+        appointment_status=AppointmentStatus.SCHEDULED.value,
+        slot=None,
+        patient=None,
+        appointment_type=AppointmentType.CONSULTATION.value,
+        join_url="",
+    ):
+        slot = slot or self.slot
+        slot.is_available = False
+        slot.save(update_fields=["is_available"])
+        return Appointment.objects.create(
+            appointment_type=appointment_type,
+            availability=slot,
+            appointment_status=appointment_status,
+            patient=patient or self.patient,
+            doctor=self.doctor,
+            base_fee=Decimal("750.00"),
+            join_url=join_url,
         )
 
     def book(self, availability=None):
@@ -281,6 +304,363 @@ class PatientDoctorCatalogTests(AppointmentTestSetupMixin, TestCase):
         self.assertEqual(response.data["count"], 2)
         self.assertEqual(response.data["pages"], 2)
         self.assertIsNotNone(response.data["next"])
+
+
+@override_settings(APPOINTMENT_CANCELLATION_CUTOFF_HOURS=2)
+class PatientAppointmentManagementTests(AppointmentTestSetupMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+
+    def test_mine_requires_authentication_and_filters_tabs_and_paginates(self):
+        first = self.create_appointment()
+        second_slot = self.create_slot(date=localdate() + timedelta(days=2))
+        second = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+            slot=second_slot,
+        )
+        completed_slot = self.create_slot(date=localdate() + timedelta(days=3))
+        self.create_appointment(
+            appointment_status=AppointmentStatus.COMPLETED.value,
+            slot=completed_slot,
+        )
+        cancelled_slot = self.create_slot(date=localdate() + timedelta(days=4))
+        self.create_appointment(
+            appointment_status=AppointmentStatus.CANCELLED.value,
+            slot=cancelled_slot,
+        )
+        another_user = User.objects.create_user(
+            email="not-in-my-appointments@example.test",
+            first_name="Another",
+            last_name="Patient",
+            password="test-password",
+        )
+        other_patient = PatientProfile.objects.create(patient=another_user)
+        other_slot = self.create_slot(date=localdate() + timedelta(days=5))
+        other_appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+            slot=other_slot,
+            patient=other_patient,
+        )
+
+        unauthenticated = APIClient().get("/api/appointments/mine/")
+        upcoming = self.client.get(
+            "/api/appointments/mine/",
+            {"status": "upcoming", "page_size": 1},
+        )
+        completed = self.client.get(
+            "/api/appointments/mine/",
+            {"status": "completed"},
+        )
+        cancelled = self.client.get(
+            "/api/appointments/mine/",
+            {"status": "cancelled"},
+        )
+
+        self.assertEqual(unauthenticated.status_code, 401)
+        self.assertEqual(upcoming.status_code, 200)
+        self.assertEqual(upcoming.data["count"], 2)
+        self.assertEqual(upcoming.data["results"][0]["id"], str(first.id))
+        self.assertNotIn(
+            str(other_appointment.id),
+            [item["id"] for item in upcoming.data["results"]],
+        )
+        self.assertIsNotNone(upcoming.data["next"])
+        self.assertEqual(completed.data["count"], 1)
+        self.assertEqual(
+            completed.data["results"][0]["status"],
+            AppointmentStatus.COMPLETED.value,
+        )
+        self.assertEqual(cancelled.data["count"], 1)
+        self.assertEqual(
+            cancelled.data["results"][0]["status"],
+            AppointmentStatus.CANCELLED.value,
+        )
+
+    def test_completed_appointment_includes_only_its_patient_prescription_id(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.COMPLETED.value,
+        )
+        prescription = Prescription.objects.create(
+            appointment=appointment,
+            doctor=self.doctor,
+            patient=self.patient,
+            notes="Follow-up",
+        )
+
+        response = self.client.get(
+            "/api/appointments/mine/",
+            {"status": "completed"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["results"][0]["prescription_id"],
+            str(prescription.id),
+        )
+
+    def test_join_url_is_returned_only_for_video_appointments_with_a_url(self):
+        without_url = self.create_appointment(
+            appointment_type=AppointmentType.VIDEO_CONSULTATION.value,
+        )
+        linked_slot = self.create_slot(date=localdate() + timedelta(days=2))
+        with_url = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+            slot=linked_slot,
+            appointment_type=AppointmentType.VIDEO_CONSULTATION.value,
+            join_url="https://video.example.test/appointment",
+        )
+        response = self.client.get("/api/appointments/mine/")
+        results = {item["id"]: item for item in response.data["results"]}
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("join_url", results[str(without_url.id)])
+        self.assertEqual(
+            results[str(with_url.id)]["join_url"],
+            "https://video.example.test/appointment",
+        )
+
+    def test_patient_can_cancel_once_and_repeat_cancel_conflicts(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+
+        cancelled = self.client.post(
+            f"/api/appointments/{appointment.id}/cancel/",
+            {},
+            format="json",
+        )
+        repeated = self.client.post(
+            f"/api/appointments/{appointment.id}/cancel/",
+            {},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.slot.refresh_from_db()
+        self.assertEqual(cancelled.status_code, 200)
+        self.assertEqual(repeated.status_code, 409)
+        self.assertEqual(appointment.appointment_status, AppointmentStatus.CANCELLED.value)
+        self.assertTrue(self.slot.is_available)
+        self.assertFalse(appointment.refund_requested)
+
+    def test_paid_cancellation_records_a_support_refund_request(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+        _, invoice, payment = self.create_payment_for_appointment()
+        payment.status = PaymentStatus.SUCCESS.value
+        payment.save(update_fields=["status"])
+        invoice.is_paid = True
+        invoice.save(update_fields=["is_paid"])
+
+        response = self.client.post(
+            f"/api/appointments/{appointment.id}/cancel/",
+            {},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["refund_requested"])
+        self.assertIn("Refund handled by support", response.data["detail"])
+        self.assertTrue(appointment.refund_requested)
+        self.assertIsNotNone(appointment.refund_requested_at)
+
+    def test_past_cutoff_or_completed_appointments_cannot_be_cancelled(self):
+        appointment_start = timezone.localtime() + timedelta(hours=1)
+        near_slot = Availability.objects.create(
+            doctor=self.doctor,
+            date=appointment_start.date(),
+            start_time=appointment_start.time().replace(second=0, microsecond=0),
+            end_time=(appointment_start + timedelta(minutes=30)).time().replace(second=0, microsecond=0),
+            is_available=False,
+        )
+        near = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+            slot=near_slot,
+        )
+        completed_slot = self.create_slot(date=localdate() + timedelta(days=2))
+        completed = self.create_appointment(
+            appointment_status=AppointmentStatus.COMPLETED.value,
+            slot=completed_slot,
+        )
+
+        near_response = self.client.post(
+            f"/api/appointments/{near.id}/cancel/",
+            {},
+            format="json",
+        )
+        completed_response = self.client.post(
+            f"/api/appointments/{completed.id}/cancel/",
+            {},
+            format="json",
+        )
+
+        near.refresh_from_db()
+        self.assertEqual(near_response.status_code, 409)
+        self.assertEqual(completed_response.status_code, 409)
+        self.assertEqual(near.appointment_status, AppointmentStatus.CONFIRMED.value)
+
+    def test_other_patient_cannot_cancel_or_reschedule_appointment(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+        other_user = User.objects.create_user(
+            email="other-management-patient@example.test",
+            first_name="Other",
+            last_name="Patient",
+            password="test-password",
+        )
+        PatientProfile.objects.create(patient=other_user)
+        other_client = APIClient()
+        other_client.force_authenticate(other_user)
+        new_slot = self.create_slot(date=localdate() + timedelta(days=2))
+
+        cancelled = other_client.post(
+            f"/api/appointments/{appointment.id}/cancel/",
+            {},
+            format="json",
+        )
+        rescheduled = other_client.post(
+            f"/api/appointments/{appointment.id}/reschedule/",
+            {"availability_id": str(new_slot.id)},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.assertEqual(cancelled.status_code, 404)
+        self.assertEqual(rescheduled.status_code, 404)
+        self.assertEqual(appointment.appointment_status, AppointmentStatus.CONFIRMED.value)
+
+    def test_cancel_and_reschedule_require_authentication(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+        new_slot = self.create_slot(date=localdate() + timedelta(days=2))
+        unauthenticated = APIClient()
+
+        cancelled = unauthenticated.post(
+            f"/api/appointments/{appointment.id}/cancel/",
+            {},
+            format="json",
+        )
+        rescheduled = unauthenticated.post(
+            f"/api/appointments/{appointment.id}/reschedule/",
+            {"availability_id": str(new_slot.id)},
+            format="json",
+        )
+
+        self.assertEqual(cancelled.status_code, 401)
+        self.assertEqual(rescheduled.status_code, 401)
+
+    def test_reschedule_swaps_slots_without_creating_another_payment(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+        _, invoice, payment = self.create_payment_for_appointment()
+        payment.status = PaymentStatus.SUCCESS.value
+        payment.save(update_fields=["status"])
+        invoice.is_paid = True
+        invoice.save(update_fields=["is_paid"])
+        new_slot = self.create_slot(date=localdate() + timedelta(days=2))
+        payment_count = Payment.objects.count()
+
+        response = self.client.post(
+            f"/api/appointments/{appointment.id}/reschedule/",
+            {"availability_id": str(new_slot.id)},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.slot.refresh_from_db()
+        new_slot.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(appointment.availability_id, new_slot.id)
+        self.assertTrue(self.slot.is_available)
+        self.assertFalse(new_slot.is_available)
+        self.assertEqual(Payment.objects.count(), payment_count)
+
+    def test_reschedule_rejects_another_doctors_slot(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+        other_user = User.objects.create_user(
+            email="reschedule-other-doctor@example.test",
+            first_name="Other",
+            last_name="Doctor",
+            password="test-password",
+            role=Role.DOCTOR.value,
+        )
+        other_doctor = DoctorProfile.objects.create(
+            doctor=other_user,
+            experience_years=4,
+            license_number="RESCHEDULE-OTHER-DOCTOR",
+            consultation_fee=Decimal("650.00"),
+        )
+        other_slot = Availability.objects.create(
+            doctor=other_doctor,
+            date=localdate() + timedelta(days=2),
+            start_time=time(11, 0),
+            end_time=time(11, 30),
+        )
+
+        response = self.client.post(
+            f"/api/appointments/{appointment.id}/reschedule/",
+            {"availability_id": str(other_slot.id)},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.slot.refresh_from_db()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(appointment.availability_id, self.slot.id)
+        self.assertFalse(self.slot.is_available)
+        self.assertTrue(other_slot.is_available)
+
+    def test_pending_payment_appointment_cannot_be_rescheduled(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.PENDING_PAYMENT.value,
+        )
+        self.create_payment_for_appointment()
+        new_slot = self.create_slot(date=localdate() + timedelta(days=2))
+
+        response = self.client.post(
+            f"/api/appointments/{appointment.id}/reschedule/",
+            {"availability_id": str(new_slot.id)},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.slot.refresh_from_db()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(appointment.availability_id, self.slot.id)
+        self.assertFalse(self.slot.is_available)
+
+    def test_taken_reschedule_slot_preserves_original_booking(self):
+        appointment = self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+        )
+        new_slot = self.create_slot(
+            date=localdate() + timedelta(days=2),
+            is_available=False,
+        )
+        self.create_appointment(
+            appointment_status=AppointmentStatus.CONFIRMED.value,
+            slot=new_slot,
+        )
+
+        response = self.client.post(
+            f"/api/appointments/{appointment.id}/reschedule/",
+            {"availability_id": str(new_slot.id)},
+            format="json",
+        )
+
+        appointment.refresh_from_db()
+        self.slot.refresh_from_db()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(appointment.availability_id, self.slot.id)
+        self.assertFalse(self.slot.is_available)
+
 
 
 @override_settings(
