@@ -17,12 +17,13 @@
       <select name="status" class="finance-select"><option value="">All statuses</option>{% for value,name in order_statuses %}<option value="{{ value }}" {% if selected_status == value|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
       <button class="finance-btn" type="submit"><i class="fas fa-filter"></i> Apply</button>
     </form>
-    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Items</th><th>Status</th><th>Update</th></tr></thead><tbody>
+    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Items</th><th>Status</th><th>Attention</th><th>Update</th></tr></thead><tbody>
     {% for order in orders %}
-      <tr><td><strong>#{{ order.id|stringformat:"s"|slice:"-8:" }}</strong></td><td>{{ order.patient.patient.get_full_name|default:order.patient.patient.username }}</td><td>{{ order.order_date|date:"d M Y, h:i A" }}</td><td>{{ order.fk_order_items_order_order_id.count }}</td><td>
-        {% if order.order_status == 3 %}<span class="finance-status finance-status-green">Delivered</span>{% elif order.order_status == 2 %}<span class="finance-status finance-status-blue">Shipped</span>{% elif order.order_status == 4 %}<span class="finance-status finance-status-red">Cancelled</span>{% else %}<span class="finance-status finance-status-orange">Processing</span>{% endif %}
+      <tr><td><strong>#{{ order.id|stringformat:"s"|slice:"-8:" }}</strong></td><td>{{ order.patient.patient.get_full_name|default:order.patient.patient.email }}</td><td>{{ order.order_date|date:"d M Y, h:i A" }}</td><td>{{ order.fk_order_items_order_order_id.count }}</td><td>
+        {% if order.order_status == 3 %}<span class="finance-status finance-status-green">Delivered</span>{% elif order.order_status == 2 %}<span class="finance-status finance-status-blue">Shipped</span>{% elif order.order_status == 4 %}<span class="finance-status finance-status-red">Cancelled</span>{% elif order.order_status == 5 %}<span class="finance-status finance-status-orange">Pending payment</span>{% elif order.order_status == 6 %}<span class="finance-status finance-status-red">Stock issue</span>{% else %}<span class="finance-status finance-status-orange">Processing</span>{% endif %}
+      </td><td>{% if order.order_status == 6 %}<span class="finance-status finance-status-red">Stock needs review</span>{% endif %}{% if order.is_refund_requested %}<span class="finance-status finance-status-orange">Refund requested</span>{% endif %}{% if order.order_status != 6 and not order.is_refund_requested %}<span class="finance-status finance-status-gray">—</span>{% endif %}
       </td><td><form method="post" action="{% url 'finance_order_status' order.id %}" class="finance-status-form">{% csrf_token %}<select name="order_status" class="finance-select">{% for value,name in order_statuses %}<option value="{{ value }}" {% if order.order_status == value %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><button type="submit" class="finance-btn">Save</button></form></td></tr>
-    {% empty %}<tr><td colspan="6"><div class="finance-empty"><i class="fas fa-shopping-cart"></i><strong>No orders found</strong></div></td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7"><div class="finance-empty"><i class="fas fa-shopping-cart"></i><strong>No orders found</strong></div></td></tr>{% endfor %}
     </tbody></table></div>
   </div>
 </div>

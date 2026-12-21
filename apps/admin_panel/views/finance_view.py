@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db.models import Prefetch, Sum, Q
+from django.db.models import Exists, OuterRef, Prefetch, Sum, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
@@ -8,7 +8,7 @@ from apps.core.constants.default_values import (
     PaymentStatus,
 )
 from apps.core.utilities.decorators import admin_required
-from apps.orders.models import Invoice, Order, OrderItem, Payment
+from apps.orders.models import Invoice, Order, OrderItem, OrderStatusHistory, Payment
 
 
 def finance_summary():
@@ -38,6 +38,15 @@ class FinanceOrdersView(View):
                 )
             )
             .filter(is_active=True)
+            .annotate(
+                is_refund_requested=Exists(
+                    OrderStatusHistory.objects.filter(
+                        order_id=OuterRef("pk"),
+                        status=OrderStatus.CANCELLED.value,
+                        note__icontains="refund is handled by support",
+                    )
+                )
+            )
             .order_by("-order_date")
         )
         if search:
@@ -47,12 +56,18 @@ class FinanceOrdersView(View):
                 | Q(patient__patient__email__icontains=search)
             )
         if status:
-            orders = orders.filter(order_status=status)
+            if status == "refund_requested":
+                orders = orders.filter(is_refund_requested=True)
+            else:
+                orders = orders.filter(order_status=status)
 
         context = finance_summary()
         context.update({
             "orders": orders,
-            "order_statuses": [(item.value, item.name.title()) for item in OrderStatus],
+            "order_statuses": [
+                *((item.value, item.name.replace("_", " ").title()) for item in OrderStatus),
+                ("refund_requested", "Refund requested"),
+            ],
             "search": search,
             "selected_status": status,
         })
