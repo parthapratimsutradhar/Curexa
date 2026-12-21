@@ -34,6 +34,7 @@
                     <li class="nav-item"><a class="nav-link {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}active{% endif %}" href="{% url 'appointment_book' %}" {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}aria-current="page"{% endif %}>Book Appointment</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'labtests_catalog' or route == 'labtests_history' or route == 'labtests_booking_modal' %}active{% endif %}" href="{% url 'labtests_catalog' %}">Lab Tests</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'emergency_care' %}active{% endif %}" href="{% url 'emergency_care' %}">Emergency</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'chat_page' %}active{% endif %}" href="{% url 'chat_page' %}" {% if route == 'chat_page' %}aria-current="page"{% endif %}>Chat Assistant</a></li>
                     <li class="nav-item"><a class="nav-link {% if route == 'about' %}active{% endif %}" href="{% url 'about' %}">About</a></li>
                     {% endwith %}
                 </ul>
@@ -44,7 +45,7 @@
                             <i class="fas fa-user-circle"></i> Account
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{% url 'patient_profile' %}">Profile</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}active{% endif %}" href="{% url 'patient_profile' %}" {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}aria-current="page"{% endif %}>Profile</a></li>
                             {% with route=request.resolver_match.url_name %}
                             <li><a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>My Orders</a></li>
                             {% endwith %}

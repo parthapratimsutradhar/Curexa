@@ -9,6 +9,24 @@ body.enduser-body {
   font-family: var(--cx-font-sans);
 }
 
+.enduser-body .cx-btn,
+.enduser-body .cx-btn-sm,
+.enduser-navbar .navbar-toggler {
+  min-height: 48px;
+}
+.enduser-navbar .navbar-toggler { min-width: 48px; }
+.enduser-navbar .nav-link {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+}
+.enduser-body .cx-input { min-height: 48px; }
+.enduser-body .cx-btn-icon {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+}
 .enduser-body a { text-decoration: none; }
 .enduser-navbar {
   background: var(--cx-surface);
@@ -208,6 +226,30 @@ body.enduser-body {
 .cx-section-heading { margin-bottom: var(--cx-space-4); }
 .cx-section-heading h2 { margin: 0; color: var(--cx-text); font-size: var(--cx-text-xl); }
 .cx-section-heading p { margin: var(--cx-space-2) 0 0; color: var(--cx-text-secondary); }
+.cx-definition-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--cx-space-3); margin: 0; }
+.cx-definition-list > div { min-width: 0; }
+.cx-definition-list dt { color: var(--cx-text-secondary); font-size: var(--cx-text-sm); font-weight: 600; }
+.cx-definition-list dd { margin: var(--cx-space-1) 0 0; overflow-wrap: anywhere; }
+.cx-chat-layout { display: grid; gap: var(--cx-space-4); max-width: 62rem; margin-inline: auto; }
+.cx-chat-transcript { display: grid; gap: var(--cx-space-3); max-height: min(65vh, 36rem); overflow-y: auto; padding: var(--cx-space-2); }
+.cx-chat-message { min-width: 0; max-width: 100%; padding: var(--cx-space-3); border: 1px solid var(--cx-border); border-radius: var(--cx-radius-lg); overflow-wrap: anywhere; }
+.cx-chat-message h2, .cx-chat-message h3, .cx-chat-message h4 { margin-bottom: var(--cx-space-2); }
+.cx-chat-message p { margin-bottom: var(--cx-space-2); }
+.cx-chat-message-assistant { margin-right: 10%; background: var(--cx-surface-subtle); }
+.cx-chat-message-user { margin-left: 10%; background: var(--cx-primary-soft); }
+.cx-chat-severity { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cx-space-2); }
+.cx-chat-followups { padding-left: 1.25rem; }
+.cx-chat-doctors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--cx-space-3); }
+.cx-chat-doctor-card { min-width: 0; padding: var(--cx-space-3); border: 1px solid var(--cx-border); border-radius: var(--cx-radius-md); background: var(--cx-surface); }
+.cx-chat-prompts, .cx-chat-footer-actions { display: flex; flex-wrap: wrap; gap: var(--cx-space-2); margin-top: var(--cx-space-3); }
+.cx-chat-input-row { display: flex; align-items: end; gap: var(--cx-space-2); }
+.cx-chat-input-row .cx-input { min-width: 0; flex: 1; }
+@media (max-width: 575.98px) {
+    .cx-chat-message-assistant { margin-right: 4%; }
+    .cx-chat-message-user { margin-left: 4%; }
+    .cx-chat-input-row { align-items: stretch; flex-direction: column; }
+    .cx-chat-input-row .cx-btn { width: 100%; }
+}
 .cx-emergency-actions { display: flex; flex-wrap: wrap; gap: var(--cx-space-3); }
 .cx-emergency-number {
   padding: var(--cx-space-5);

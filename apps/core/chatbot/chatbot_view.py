@@ -11,21 +11,27 @@ def chat_page(request):
 
 
 def chat_api(request):
+    if request.method != "POST":
+        return JsonResponse(
+            {"detail": "Use POST to request symptom guidance."},
+            status=405,
+        )
 
-    if request.method == "POST":
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Request body must be valid JSON."}, status=400)
 
-        try:
-            data = json.loads(request.body)
-        except Exception:
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({"detail": "Request body must be a JSON object."}, status=400)
 
-        message = (data.get("message") or "").strip()
-        if not message:
-            return JsonResponse({"error": "Missing message"}, status=400)
+    message = data.get("message")
+    if not isinstance(message, str) or not message.strip():
+        return JsonResponse({"detail": "Enter a symptom or question."}, status=400)
+    if len(message) > 500:
+        return JsonResponse(
+            {"detail": "Messages must be 500 characters or fewer."},
+            status=400,
+        )
 
-        response = diagnose_structured(message)
-        
-
-        return JsonResponse({"reply": response})
-
-    return JsonResponse({"reply": "Method not allowed"}, status=405)
+    return JsonResponse({"reply": diagnose_structured(message.strip())})

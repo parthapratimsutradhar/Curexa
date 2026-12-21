@@ -4,8 +4,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.test import override_settings
 
-from apps.accounts.models import User
+from apps.accounts.models import PatientProfile, User
 from apps.core.constants.default_values import Role
+from rest_framework_simplejwt.tokens import AccessToken
 
 
 class GoogleLoginRoleTests(TestCase):
@@ -111,10 +112,129 @@ class PersonalPageGuardTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login/?next=/profile/", response.headers["Location"])
 
+    def test_edit_profile_requires_login_with_next(self):
+        response = self.client.get(reverse("profile_edit"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/?next=/profile/edit/", response.headers["Location"])
+
     def test_appointments_require_login_with_next(self):
         response = self.client.get(reverse("appointments"))
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login/?next=/appointments/", response.headers["Location"])
+
+
+class PatientProfilePageTests(TestCase):
+    def setUp(self):
+        self.patient_user = User.objects.create_user(
+            email="profile-page@example.test",
+            first_name="Asha",
+            middle_name="Devi",
+            last_name="Rao",
+            password="Strong-test-password-2026",
+        )
+        self.patient = PatientProfile.objects.create(
+            patient=self.patient_user,
+            blood_group="O+",
+            allergies="Pollen",
+            chronic_conditions="Asthma",
+            medications="Inhaler as prescribed",
+            emergency_contacts="Mira Rao: 9876543210",
+            phone_number="9876543210",
+            street="Lake Road",
+            city="Pune",
+            state="Maharashtra",
+            pin_code="411001",
+            country="India",
+        )
+        self.client.cookies["access_token"] = str(AccessToken.for_user(self.patient_user))
+
+    def test_profile_shows_the_authenticated_patient_data_not_demo_details(self):
+        response = self.client.get(reverse("patient_profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Asha Devi Rao")
+        self.assertContains(response, "profile-page@example.test")
+        self.assertContains(response, "Pollen")
+        self.assertContains(response, "Mira Rao: 9876543210")
+        self.assertNotContains(response, "John Smith")
+        self.assertNotContains(response, "Lisinopril")
+
+    def test_profile_displays_only_the_patient_identified_by_the_token(self):
+        other_user = User.objects.create_user(
+            email="other-profile@example.test",
+            first_name="Nila",
+            last_name="Shah",
+            password="Strong-test-password-2026",
+        )
+        PatientProfile.objects.create(
+            patient=other_user,
+            blood_group="A+",
+            allergies="No known allergies",
+        )
+        self.client.cookies["access_token"] = str(AccessToken.for_user(other_user))
+
+        response = self.client.get(reverse("patient_profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Nila Shah")
+        self.assertContains(response, "No known allergies")
+        self.assertNotContains(response, "Asha Devi Rao")
+        self.assertNotContains(response, "Pollen")
+
+    def test_edit_profile_persists_validated_patient_and_medical_fields(self):
+        response = self.client.post(
+            reverse("profile_edit"),
+            {
+                "first_name": "Asha",
+                "middle_name": "Devi",
+                "last_name": "Rao",
+                "dob": "1992-06-02",
+                "gender": "2",
+                "blood_group": "A+",
+                "phone_number": "9876543210",
+                "allergies": "Pollen, dust",
+                "chronic_conditions": "Asthma",
+                "medications": "Inhaler as prescribed",
+                "emergency_contacts": "Mira Rao: 9876543210",
+                "height_cm": "160",
+                "weight_kg": "58",
+                "street": "New Lake Road",
+                "city": "Pune",
+                "state": "Maharashtra",
+                "pin_code": "411001",
+                "country": "India",
+            },
+        )
+
+        self.assertRedirects(response, reverse("patient_profile"))
+        self.patient.refresh_from_db()
+        self.patient_user.refresh_from_db()
+        self.assertEqual(self.patient_user.get_full_name(), "Asha Devi Rao")
+        self.assertEqual(self.patient.blood_group, "A+")
+        self.assertEqual(self.patient.allergies, "Pollen, dust")
+        self.assertEqual(self.patient.height_cm, 160)
+        self.assertEqual(self.patient.weight_kg, 58)
+        self.assertEqual(self.patient.street, "New Lake Road")
+
+    def test_invalid_future_dob_does_not_partially_update_profile(self):
+        response = self.client.post(
+            reverse("profile_edit"),
+            {
+                "first_name": "Changed",
+                "middle_name": "",
+                "last_name": "Name",
+                "dob": "2099-01-01",
+                "gender": "",
+                "blood_group": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Date of birth cannot be in the future.", status_code=400)
+        self.patient_user.refresh_from_db()
+        self.patient.refresh_from_db()
+        self.assertEqual(self.patient_user.first_name, "Asha")
+        self.assertEqual(self.patient.blood_group, "O+")
 
 
 class PatientResolveCookieTests(TestCase):

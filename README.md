@@ -41,6 +41,11 @@ Curexa is a full-stack web application that provides an online platform for purc
 - Invoice generation
 - Delivery status updates
 
+### 🧑‍⚕️ Patient Experience
+- Patient-owned profile for contact, address, and health details, with a read-only emergency medical card
+- Symptom guidance through the deterministic Health Assistant; it is not a diagnosis or a substitute for clinical care
+- Shared responsive UI for patient profile, emergency help, chat, and not-found pages
+
 ## Technology Stack
 
 ### Backend

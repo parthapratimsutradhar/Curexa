@@ -34,6 +34,46 @@
     </div>
 </section>
 
+{% if medical_card %}
+<section class="cx-card p-4 mt-4" aria-labelledby="emergency-medical-card-title">
+    <div class="cx-section-heading">
+        <h2 id="emergency-medical-card-title">Your emergency medical card</h2>
+        <p>This is the information saved in your profile. Keep it current and tell emergency responders directly.</p>
+    </div>
+    <dl class="cx-definition-list">
+        <div>
+            <dt>Name</dt>
+            <dd>{{ medical_card.patient.get_full_name }}</dd>
+        </div>
+        <div>
+            <dt>Blood group</dt>
+            <dd>{{ medical_card.blood_group|default:"Not provided" }}</dd>
+        </div>
+        <div>
+            <dt>Allergies</dt>
+            <dd>{{ medical_card.allergies|default:"Not provided"|linebreaksbr }}</dd>
+        </div>
+        <div>
+            <dt>Chronic conditions</dt>
+            <dd>{{ medical_card.chronic_conditions|default:"Not provided"|linebreaksbr }}</dd>
+        </div>
+        <div>
+            <dt>Current medications</dt>
+            <dd>{{ medical_card.medications|default:"Not provided"|linebreaksbr }}</dd>
+        </div>
+        <div>
+            <dt>Emergency contact(s)</dt>
+            <dd>{{ medical_card.emergency_contacts|default:"Not provided"|linebreaksbr }}</dd>
+        </div>
+        <div>
+            <dt>Contact phone</dt>
+            <dd>{{ medical_card.phone_number|default:"Not provided" }}</dd>
+        </div>
+    </dl>
+    <a class="cx-btn cx-btn-secondary mt-3" href="{% url 'profile_edit' %}">Update medical card</a>
+</section>
+{% endif %}
+
 <section class="cx-section" aria-labelledby="urgent-care-options">
     <div class="cx-section-heading">
         <h2 id="urgent-care-options">Find nearby care</h2>

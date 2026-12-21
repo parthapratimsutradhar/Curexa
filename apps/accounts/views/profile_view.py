@@ -1,8 +1,10 @@
 from django.views import View
 from django.shortcuts import redirect, render
+from django.contrib import messages
 from apps.accounts.services import patient_services, user_services
 from apps.accounts.models.patientprofile_model import PatientProfile
 from apps.accounts.models.users_model import User
+from apps.accounts.forms import PatientProfileForm
 from apps.core.constants.default_values import Role
 # Api Configuration
 from rest_framework.views import APIView
@@ -189,37 +191,24 @@ class ProfileView(JWTRequiredMixin, View):
 class EditProfileView(JWTRequiredMixin, View):
     def get(self, request):
         patient = patient_services.get_patient(request.user.id)
-        return render(request, "enduser/accounts/edit_profile.html", {"patient": patient})
+        return render(
+            request,
+            "enduser/accounts/edit_profile.html",
+            {"patient": patient, "form": PatientProfileForm(instance=patient)},
+        )
+
     def post(self, request):
         patient = patient_services.get_patient(request.user.id)
-        user = patient.patient
-        user.first_name = request.POST.get("first_name", user.first_name).strip()
-        user.middle_name = request.POST.get("middle_name", user.middle_name or "").strip()
-        user.last_name = request.POST.get("last_name", user.last_name).strip()
-        user.save(update_fields=["first_name", "middle_name", "last_name"])
-
-        patient.phone_number = request.POST.get("phone_number", patient.phone_number or "").strip()
-        patient.blood_group = request.POST.get("blood_group") or patient.blood_group
-        patient.allergies = request.POST.get("allergies", patient.allergies or "").strip()
-        patient.chronic_conditions = request.POST.get("chronic_conditions", patient.chronic_conditions or "").strip()
-        patient.medications = request.POST.get("medications", patient.medications or "").strip()
-        patient.emergency_contacts = request.POST.get("emergency_contacts", patient.emergency_contacts or "").strip()
-        patient.house_number = request.POST.get("house_number", patient.house_number or "").strip()
-        patient.street = request.POST.get("street", patient.street or "").strip()
-        patient.city = request.POST.get("city", patient.city or "").strip()
-        patient.state = request.POST.get("state", patient.state or "").strip()
-        patient.pin_code = request.POST.get("pin_code", patient.pin_code or "").strip()
-        patient.country = request.POST.get("country", patient.country or "").strip()
-        dob = request.POST.get("dob")
-        if dob:
-            from datetime import date
-            try:
-                patient.dob = date.fromisoformat(dob)
-            except ValueError:
-                return render(request, "enduser/accounts/edit_profile.html", {"patient": patient, "profile_error": "Enter a valid date of birth."}, status=400)
-        if request.FILES.get("profile_picture"):
-            patient.profile_picture = request.FILES["profile_picture"]
-        patient.save()
+        form = PatientProfileForm(request.POST, request.FILES, instance=patient)
+        if not form.is_valid():
+            return render(
+                request,
+                "enduser/accounts/edit_profile.html",
+                {"patient": patient, "form": form},
+                status=400,
+            )
+        form.save()
+        messages.success(request, "Your profile was updated.")
         return redirect("patient_profile")
     
     

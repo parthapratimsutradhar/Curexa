@@ -1,0 +1,22 @@
+{% extends "enduser/base.html" %}
+{% block title %}Page not found | Curexa{% endblock %}
+{% block page_header %}
+<header class="cx-page-header">
+    <div>
+        <p class="cx-eyebrow">Error 404</p>
+        <h1>Page not found</h1>
+        <p>The page may have moved or the address may be incorrect.</p>
+    </div>
+</header>
+{% endblock %}
+{% block content %}
+<section class="cx-card p-4 p-md-5 text-center" aria-labelledby="notFoundTitle">
+    <h2 id="notFoundTitle" class="h4">Let's get you back to care</h2>
+    <p class="text-secondary">Choose a destination to continue using Curexa.</p>
+    <nav class="d-flex flex-wrap justify-content-center gap-2 mt-4" aria-label="Helpful destinations">
+        <a class="cx-btn cx-btn-primary" href="{% url 'home' %}">Go to home</a>
+        <a class="cx-btn cx-btn-secondary" href="{% url 'medicines_list' %}">Browse medicines</a>
+        <a class="cx-btn cx-btn-outline-primary" href="{% url 'emergency_care' %}">Emergency help</a>
+    </nav>
+</section>
+{% endblock %}

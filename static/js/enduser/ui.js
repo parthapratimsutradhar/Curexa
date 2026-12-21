@@ -95,7 +95,11 @@
         '<div class="cx-modal-body"></div><div class="cx-modal-footer"></div></div>';
       document.body.appendChild(modal);
     }
-    modal.querySelector(".cx-modal-header h2").textContent = options.title || "";
+    const dialog = modal.querySelector(".cx-modal-dialog");
+    const heading = modal.querySelector(".cx-modal-header h2");
+    heading.id = modal.id + "-title";
+    heading.textContent = options.title || "";
+    dialog.setAttribute("aria-labelledby", heading.id);
     const body = modal.querySelector(".cx-modal-body");
     if (options.content instanceof Node) {
       body.replaceChildren(options.content);
@@ -122,7 +126,7 @@
     modal.querySelector(".cx-modal-close").addEventListener("click", () => closeModal(modal), { once: true });
     modal.queryOn = modal;
     modal.addEventListener("click", event => { if (event.target === modal) closeModal(modal); });
-    modal.querySelector(".cx-modal-dialog").focus();
+    dialog.focus();
   }
 
   function confirm(options) {
@@ -248,9 +252,35 @@
   };
 
   document.addEventListener("keydown", event => {
+    const open = document.querySelector(".cx-modal-overlay.is-open");
+    if (!open) return;
     if (event.key === "Escape") {
-      const open = document.querySelector(".cx-modal-overlay.is-open");
-      if (open) closeModal(open);
+      closeModal(open);
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const dialog = open.querySelector(".cx-modal-dialog");
+    const focusable = Array.from(
+      open.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter(element => element.getClientRects().length > 0);
+    if (!focusable.length) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!open.contains(document.activeElement) || document.activeElement === dialog) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   });
 })();

@@ -160,15 +160,12 @@ def get_doctors_by_department(department_name: str):
 
     for doc in doctors:
         doctor_list.append({
-            "id": doc.id,
+            "id": str(doc.id),
             "name": doc.doctor.get_full_name(),
             "specialization": doc.specialization.name if doc.specialization else None,
             "department": doc.specialization.department.name if doc.specialization and doc.specialization.department else None,
             "experience_years": doc.experience_years,
-            "consultation_fee": float(doc.consultation_fee),
-            "clinic_address": doc.clinic_address,
-            "contact_number": doc.contact_number,
-            "profile_picture": doc.profile_picture,
+            "consultation_fee": str(doc.consultation_fee),
             "is_available_today": is_doctor_available_today(doc.id, localdate()),
         })
 
