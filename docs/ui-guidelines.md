@@ -36,7 +36,13 @@
 Bare `python manage.py test` discovers zero tests in this repository. Run the app modules explicitly; the following includes the passing tests while excluding four documented baseline failures in `DoctorListStatusFilterTests`:
 
 ```powershell
-python manage.py test apps.accounts.tests apps.admin_panel.tests apps.core.tests apps.docbook.tests apps.labtests.tests apps.medistore.tests apps.orders.tests apps.doctors.tests.DoctorPortalAccessTests apps.doctors.tests.DoctorPortalAPITests apps.doctors.tests.DoctorListStatusFilterTests.test_doctor_list_limit_is_clamped_to_200 apps.doctors.tests.DoctorListStatusFilterTests.test_today_status_counts_use_availability_and_leave_records --keepdb
+python manage.py test apps.accounts.tests apps.admin_panel.tests apps.core.tests apps.docbook.tests apps.labtests.tests apps.medistore.tests apps.orders.tests apps.orders.tests_finance apps.doctors.tests.DoctorPortalAccessTests apps.doctors.tests.DoctorPortalAPITests apps.doctors.tests.DoctorListStatusFilterTests.test_doctor_list_limit_is_clamped_to_200 apps.doctors.tests.DoctorListStatusFilterTests.test_today_status_counts_use_availability_and_leave_records --keepdb
 ```
 
-The `apps.orders.tests` module entry includes Slice B payment completion, webhook, order list/detail, reorder/cancel, and private invoice PDF tests.
+The `apps.orders.tests` and `apps.orders.tests_finance` entries include Slice B payment completion, webhook, order list/detail, reorder/cancel, private invoice PDF, and finance attention-filter tests.
+
+## Razorpay webhook configuration
+
+Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in the deployment environment; `.env.example` contains placeholders only. Existing `RAZORPAY_TEST_KEY_ID` and `RAZORPAY_TEST_KEY_SECRET` names remain supported as fallbacks.
+
+Configure the Razorpay webhook URL as `https://<your-domain>/webhooks/razorpay/` and subscribe to the `payment.captured` event. The webhook endpoint verifies the signature against the raw request body.
