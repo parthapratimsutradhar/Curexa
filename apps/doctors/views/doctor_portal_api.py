@@ -503,9 +503,15 @@ class PrescriptionItemInputSerializer(serializers.Serializer):
 
 class DoctorPrescriptionCreateSerializer(serializers.Serializer):
     appointment_id = serializers.UUIDField()
+    valid_until = serializers.DateField()
     diagnosis = serializers.CharField(required=False, allow_blank=True)
     advice = serializers.CharField(required=False, allow_blank=True)
     items = PrescriptionItemInputSerializer(many=True)
+
+    def validate_valid_until(self, value):
+        if value < timezone.localdate():
+            raise serializers.ValidationError("Validity date cannot be in the past.")
+        return value
 
     def validate(self, attrs):
         if not attrs["items"] and not (
@@ -570,6 +576,7 @@ class DoctorPrescriptionCreateAPIView(DoctorPortalAPIView):
                 doctor=doctor,
                 patient=appointment.patient,
                 notes=notes,
+                valid_until=data["valid_until"],
             )
             PrescriptionItem.objects.bulk_create(
                 [

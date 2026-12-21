@@ -16,6 +16,8 @@
     data-cart-api-url="{% url 'api-cart' %}"
     data-cart-items-url="{% url 'api-cart-items' %}"
     data-prescriptions-url="{% url 'api-prescriptions' %}"
+    data-doctor-prescriptions-url="{% url 'api-patient-prescriptions' %}"
+    data-today="{% now 'Y-m-d' %}"
     data-checkout-url="{% url 'order_checkout' %}"
     data-verify-url="{% url 'verify_razorpay' %}"
     data-address-id="{{ patient.id }}"

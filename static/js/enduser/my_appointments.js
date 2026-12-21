@@ -5,7 +5,11 @@
   if (!page) return;
 
   const ui = window.CurexaUI;
-  const state = { tab: "upcoming", page: 1, pages: 1, requestId: 0 };
+  const requestedStatus = new URLSearchParams(window.location.search).get("status");
+  const initialTab = ["upcoming", "completed", "cancelled"].includes(requestedStatus)
+    ? requestedStatus
+    : "upcoming";
+  const state = { tab: initialTab, page: 1, pages: 1, requestId: 0 };
   const loading = document.getElementById("appointmentLoading");
   const error = document.getElementById("appointmentError");
   const empty = document.getElementById("appointmentEmpty");
@@ -45,6 +49,8 @@
 
   function renderAppointment(appointment) {
     const card = element("article", "cx-card p-4");
+    card.id = "appointment-" + appointment.id;
+    card.tabIndex = -1;
     const header = element("div", "d-flex flex-wrap justify-content-between align-items-start gap-2");
     const doctorDetails = element("div");
     const doctorName = element("h2", "h5 mb-1", appointment.doctor.name);
@@ -101,6 +107,12 @@
       rebook.href = page.dataset.bookingUrl + "?doctor=" + encodeURIComponent(appointment.doctor.id);
       actions.appendChild(rebook);
     }
+    if (appointment.prescription_id) {
+      const prescription = element("a", "cx-btn cx-btn-secondary", "View prescription");
+      prescription.href = page.dataset.prescriptionUrl + "?prescription=" +
+        encodeURIComponent(appointment.prescription_id);
+      actions.appendChild(prescription);
+    }
     if (actions.childElementCount) card.appendChild(actions);
     return card;
   }
@@ -120,10 +132,18 @@
     pagination.hidden = true;
     results.replaceChildren();
     const query = new URLSearchParams({ status: state.tab, page: String(state.page) });
+    const appointmentId = new URLSearchParams(window.location.search).get("appointment_id");
+    if (appointmentId) query.set("appointment_id", appointmentId);
     try {
       const data = await ui.api(page.dataset.listUrl + "?" + query.toString());
       if (!data || requestId !== state.requestId) return;
       renderAppointments(data.results || []);
+      if (window.location.hash) {
+        window.requestAnimationFrame(() => {
+          const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+          if (target) target.scrollIntoView({ block: "start" });
+        });
+      }
       state.pages = data.count ? Math.max(1, Math.ceil(data.count / 10)) : 1;
       pagination.hidden = state.pages <= 1;
       document.getElementById("appointmentPageLabel").textContent =
@@ -270,6 +290,10 @@
   }
 
   tabs.forEach(button => {
+    const active = button.dataset.tab === state.tab;
+    button.classList.toggle("cx-btn-primary", active);
+    button.classList.toggle("cx-btn-secondary", !active);
+    button.setAttribute("aria-pressed", String(active));
     button.addEventListener("click", () => {
       state.tab = button.dataset.tab;
       tabs.forEach(tab => {

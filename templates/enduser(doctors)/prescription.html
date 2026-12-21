@@ -53,6 +53,7 @@
     <section class="portal-card">
       <h2>Diagnosis and advice</h2>
       <div class="prescription-form">
+        <label>Valid until<input id="validUntil" type="date" min="{% now 'Y-m-d' %}" required></label>
         <label>Diagnosis<textarea id="diagnosis" placeholder="Enter diagnosis"></textarea></label>
         <label>Advice<textarea id="advice" placeholder="Enter advice for the patient"></textarea></label>
       </div>
@@ -228,6 +229,7 @@
       }));
       const payload = {
         appointment_id: appointment.id,
+        valid_until: document.getElementById("validUntil").value,
         diagnosis: document.getElementById("diagnosis").value.trim(),
         advice: document.getElementById("advice").value.trim(),
         items,

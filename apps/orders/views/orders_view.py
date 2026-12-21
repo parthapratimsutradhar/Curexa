@@ -13,6 +13,8 @@ from apps.orders.services import orders_services
 from apps.core.utilities.jwt_authentication import JWTRequiredMixin
 from apps.orders.models import Order
 from apps.medistore.models import PrescriptionUpload
+from apps.docbook.models import Prescription
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +108,12 @@ class CheckoutOrderAPIView(APIView):
         ]
         delivery_address_snapshot = "\n".join(line for line in address_lines if line)
         raw_prescription_id = request.data.get("prescription_id")
+        raw_doctor_prescription_id = request.data.get("doctor_prescription_id")
+        if raw_prescription_id and raw_doctor_prescription_id:
+            return Response(
+                {"success": False, "error": "Select one prescription."},
+                status=400,
+            )
 
         prescription = None
         if raw_prescription_id:
@@ -123,7 +131,33 @@ class CheckoutOrderAPIView(APIView):
                 is_active=True,
             )
 
-        if any(item.medicine.is_prescription_required for item in cart_items.select_related("medicine")) and not prescription:
+        doctor_prescription = None
+        if raw_doctor_prescription_id:
+            try:
+                doctor_prescription_id = UUID(str(raw_doctor_prescription_id))
+            except (TypeError, ValueError):
+                return Response(
+                    {"success": False, "error": "Doctor prescription ID must be a UUID."},
+                    status=400,
+                )
+            doctor_prescription = get_object_or_404(
+                Prescription,
+                pk=doctor_prescription_id,
+                patient=patient,
+                is_active=True,
+            )
+            if (
+                not doctor_prescription.valid_until
+                or doctor_prescription.valid_until < timezone.localdate()
+            ):
+                return Response(
+                    {"success": False, "error": "This doctor-issued prescription is expired or has no validity date."},
+                    status=400,
+                )
+
+        if any(item.medicine.is_prescription_required for item in cart_items.select_related("medicine")) and not (
+            prescription or doctor_prescription
+        ):
             return Response(
                 {"success": False, "error": "Attach a prescription before checking out."},
                 status=400,
@@ -134,6 +168,7 @@ class CheckoutOrderAPIView(APIView):
                 patient,
                 cart_items,
                 prescription=prescription,
+                doctor_prescription=doctor_prescription,
                 delivery_address_snapshot=delivery_address_snapshot,
                 delivery_phone_snapshot=phone,
             )

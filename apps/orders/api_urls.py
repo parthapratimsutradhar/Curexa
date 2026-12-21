@@ -111,6 +111,7 @@ class PatientOrderDetailAPIView(APIView):
         order = Order.objects.filter(pk=pk, patient=patient).select_related(
             "fk_order_invoices_order_id",
             "prescription",
+            "doctor_prescription__doctor__doctor",
         ).prefetch_related(
             Prefetch(
                 "fk_order_items_order_order_id",
@@ -154,6 +155,27 @@ class PatientOrderDetailAPIView(APIView):
                 "uploaded_at": prescription.uploaded_at,
                 "file_url": reverse("api-prescription-file", kwargs={"upload_id": prescription.id}),
             }
+        doctor_prescription = order.doctor_prescription
+        doctor_prescription_data = None
+        if (
+            doctor_prescription
+            and doctor_prescription.patient_id == patient.id
+            and doctor_prescription.is_active
+        ):
+            doctor_prescription_data = {
+                "id": str(doctor_prescription.id),
+                "doctor": doctor_prescription.doctor.doctor.get_full_name(),
+                "issue_date": doctor_prescription.created_at,
+                "valid_until": doctor_prescription.valid_until,
+                "detail_url": (
+                    reverse("check_prescription")
+                    + f"?prescription={doctor_prescription.id}"
+                ),
+                "pdf_url": reverse(
+                    "patient-prescription-pdf",
+                    kwargs={"pk": doctor_prescription.id},
+                ),
+            }
 
         can_cancel = order.order_status == OrderStatus.PROCESSING.value
         can_reorder = order.order_status in {
@@ -194,6 +216,7 @@ class PatientOrderDetailAPIView(APIView):
                 "url": reverse("order_invoice", kwargs={"pk": order.id}),
             } if invoice else None,
             "prescription": prescription_data,
+            "doctor_prescription": doctor_prescription_data,
             "timeline": [{
                 "status": history.status,
                 "status_name": (

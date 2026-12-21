@@ -7,6 +7,8 @@ from apps.docbook import views
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.db.models import Exists, OuterRef, Q, Subquery
+from django.db import transaction
+from django.urls import reverse
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -17,6 +19,8 @@ from apps.docbook.models.appointment_model import Appointment
 from apps.docbook.models.availability_model import Availability
 from apps.core.constants.default_values import AppointmentStatus, AppointmentType
 from apps.docbook.models.prescriptions_model import Prescription
+from apps.medistore.models import Cart, CartItem, Inventory
+from apps.medistore.services import cart_services
 from apps.docbook.services.patient_appointment_services import (
     appointment_start_datetime,
     cancel_patient_appointment,
@@ -38,6 +42,12 @@ class PatientDoctorPagination(PageNumberPagination):
     page_size = 8
     page_size_query_param = "page_size"
     max_page_size = 40
+
+
+class PatientPrescriptionPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = "page_size"
+    max_page_size = 50
 
 
 class PatientDoctorCatalogAPIView(APIView):
@@ -231,6 +241,16 @@ class MineAppointmentsAPIView(APIView):
                 )
             ),
         )
+        requested_appointment_id = request.query_params.get("appointment_id")
+        if requested_appointment_id:
+            try:
+                requested_appointment_id = UUID(requested_appointment_id)
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Appointment ID must be a UUID."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            queryset = queryset.filter(pk=requested_appointment_id)
         if tab == "completed":
             queryset = queryset.filter(appointment_status=AppointmentStatus.COMPLETED.value)
         elif tab == "cancelled":
@@ -420,25 +440,57 @@ class PatientPrescriptionsAPIView(APIView):
 
     def get(self, request):
         patient = get_patient(request.user.id)
-        prescriptions = Prescription.objects.filter(patient=patient).select_related("doctor", "appointment").prefetch_related("fk_prescription_prescriptionitems_prescription_id")
-        data = []
-        for prescription in prescriptions:
-            items = prescription.fk_prescription_prescriptionitems_prescription_id.select_related("medicine")
-            data.append({
-                "id": prescription.id,
-                "doctor": prescription.doctor.get_full_name(),
-                "date": prescription.appointment.availability.date,
-                "notes": prescription.notes,
-                "items": [{
-                    "id": item.id,
-                    "medicine_id": item.medicine_id,
-                    "name": item.medicine.name,
-                    "quantity": item.quantity,
-                    "dosage": item.dosage,
-                    "duration": item.duration,
-                } for item in items],
-            })
-        return Response({"results": data})
+        prescriptions = Prescription.objects.filter(
+            patient=patient,
+            is_active=True,
+        ).select_related(
+            "doctor__doctor",
+            "appointment__availability",
+        ).prefetch_related(
+            "fk_prescription_prescriptionitems_prescription_id__medicine",
+        ).order_by("-created_at", "-id")
+        query = request.query_params.get("search", "").strip()
+        if query:
+            prescriptions = prescriptions.filter(
+                Q(doctor__doctor__first_name__icontains=query)
+                | Q(doctor__doctor__last_name__icontains=query)
+                | Q(fk_prescription_prescriptionitems_prescription_id__medicine__name__icontains=query)
+            ).distinct()
+        for parameter, lookup in (("date_from", "created_at__date__gte"), ("date_to", "created_at__date__lte")):
+            value = request.query_params.get(parameter)
+            if value:
+                parsed = parse_date(value)
+                if not parsed:
+                    return Response(
+                        {"detail": f"{parameter} must be an ISO date."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                prescriptions = prescriptions.filter(**{lookup: parsed})
+
+        paginator = PatientPrescriptionPagination()
+        page = paginator.paginate_queryset(prescriptions, request, view=self)
+        return paginator.get_paginated_response([
+            self._summary(prescription) for prescription in page
+        ])
+
+    @staticmethod
+    def _summary(prescription):
+        appointment = prescription.appointment
+        return {
+            "id": str(prescription.id),
+            "doctor": prescription.doctor.doctor.get_full_name(),
+            "date": appointment.availability.date.isoformat(),
+            "issue_date": timezone.localtime(prescription.created_at).date().isoformat(),
+            "valid_until": prescription.valid_until.isoformat() if prescription.valid_until else None,
+            "notes": prescription.notes or "",
+            "appointment_id": str(appointment.id),
+            "appointment_url": (
+                f"{reverse('appointments')}?status=completed"
+                f"&appointment_id={appointment.id}"
+                f"#appointment-{appointment.id}"
+            ),
+            "item_count": len(prescription.fk_prescription_prescriptionitems_prescription_id.all()),
+        }
 
 
 class PatientPrescriptionDetailAPIView(APIView):
@@ -446,23 +498,104 @@ class PatientPrescriptionDetailAPIView(APIView):
 
     def get(self, request, pk):
         patient = get_patient(request.user.id)
-        prescription = Prescription.objects.filter(pk=pk, patient=patient).select_related("doctor", "appointment").prefetch_related("fk_prescription_prescriptionitems_prescription_id").first()
+        prescription = Prescription.objects.filter(
+            pk=pk,
+            patient=patient,
+            is_active=True,
+        ).select_related(
+            "doctor__doctor",
+            "appointment__availability",
+        ).prefetch_related(
+            "fk_prescription_prescriptionitems_prescription_id__medicine",
+        ).first()
         if not prescription:
             return Response({"detail": "Prescription not found."}, status=status.HTTP_404_NOT_FOUND)
-        items = prescription.fk_prescription_prescriptionitems_prescription_id.select_related("medicine")
+        return Response(self._detail(prescription))
+
+    @staticmethod
+    def _detail(prescription):
+        items = prescription.fk_prescription_prescriptionitems_prescription_id.select_related(
+            "medicine",
+        ).order_by("created_at", "id")
+        return {
+            **PatientPrescriptionsAPIView._summary(prescription),
+            "notes": prescription.notes or "",
+            "items": [{
+                "id": str(item.id),
+                "medicine_id": str(item.medicine_id),
+                "name": item.medicine.name,
+                "quantity": item.quantity,
+                "dosage": item.dosage or "",
+                "frequency": "",
+                "duration": item.duration or "",
+                "instructions": item.notes or "",
+            } for item in items],
+        }
+
+
+class PatientPrescriptionOrderMedicinesAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        patient = get_patient(request.user.id)
+        prescription = Prescription.objects.filter(
+            pk=pk,
+            patient=patient,
+            is_active=True,
+        ).first()
+        if not prescription:
+            return Response({"detail": "Prescription not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        cart = cart_services.get_or_create_cart(patient)
+        cart = Cart.objects.select_for_update().get(pk=cart.pk)
+        added = []
+        out_of_stock = []
+        unavailable = []
+        items = prescription.fk_prescription_prescriptionitems_prescription_id.select_related(
+            "medicine",
+            "medicine__inventory",
+        ).order_by("created_at", "id")
+        for prescribed_item in items:
+            medicine = prescribed_item.medicine
+            result = {"medicine_id": str(medicine.id), "name": medicine.name}
+            if not medicine.is_active:
+                unavailable.append(result)
+                continue
+            inventory = Inventory.objects.select_for_update().filter(
+                medicine=medicine,
+            ).first()
+            cart_item = CartItem.objects.select_for_update().filter(
+                cart=cart,
+                medicine=medicine,
+                is_active=True,
+            ).first()
+            cart_quantity = cart_item.quantity if cart_item else 0
+            available_quantity = inventory.quantity if inventory else 0
+            if available_quantity <= cart_quantity:
+                out_of_stock.append({
+                    **result,
+                    "available_quantity": available_quantity,
+                })
+                continue
+            cart_services.add_item(patient, medicine, 1)
+            added.append({**result, "quantity_added": 1})
+
         return Response({
-            "id": prescription.id,
-            "doctor": prescription.doctor.get_full_name(),
-            "date": prescription.appointment.availability.date,
-            "notes": prescription.notes,
-            "items": [{"medicine_id": item.medicine_id, "name": item.medicine.name, "quantity": item.quantity, "dosage": item.dosage, "duration": item.duration} for item in items],
+            "added": added,
+            "out_of_stock": out_of_stock,
+            "unavailable": unavailable,
+            "needs_confirmation": [],
+            "unmatched": [],
+            "cart": cart_services.get_cart_details(patient),
         })
 
 urlpatterns = [
     path("patient/doctors/", PatientDoctorCatalogAPIView.as_view(), name="api-patient-doctors"),
     path("availability/slots/", PatientAvailabilitySlotsAPIView.as_view(), name="api-patient-availability-slots"),
     path("prescriptions/", PatientPrescriptionsAPIView.as_view(), name="api-patient-prescriptions"),
-    path("prescriptions/<int:pk>/", PatientPrescriptionDetailAPIView.as_view(), name="api-patient-prescription-detail"),
+    path("prescriptions/<uuid:pk>/", PatientPrescriptionDetailAPIView.as_view(), name="api-patient-prescription-detail"),
+    path("prescriptions/<uuid:pk>/order-medicines/", PatientPrescriptionOrderMedicinesAPIView.as_view(), name="api-patient-prescription-order-medicines"),
     path("appointments/mine/", MineAppointmentsAPIView.as_view(), name="api-appointments-mine"),
     path("appointments/<uuid:pk>/cancel/", CancelAppointmentAPIView.as_view(), name="api-appointment-cancel"),
     path("appointments/<uuid:pk>/reschedule/", RescheduleAppointmentAPIView.as_view(), name="api-appointment-reschedule"),

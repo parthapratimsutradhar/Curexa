@@ -444,6 +444,8 @@
 .cx-admin-main .form-control,
 .cx-admin-main .form-select,
 .cx-input {
+  width: 100%;
+  min-width: 0;
   min-height: var(--cx-control-h);
   padding: 0.5rem 0.85rem;
   background-color: var(--cx-surface);

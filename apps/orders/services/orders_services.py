@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from apps.core.constants.default_values import OrderStatus
 from apps.medistore.models import CartItem, Inventory
@@ -20,6 +21,7 @@ def checkout_cart(
     cart_items,
     *,
     prescription=None,
+    doctor_prescription=None,
     delivery_address_snapshot,
     delivery_phone_snapshot,
 ):
@@ -29,12 +31,25 @@ def checkout_cart(
     if not items:
         raise ValueError("Cart is empty.")
     if any(item.medicine.is_prescription_required for item in items):
-        if not prescription or prescription.patient_id != patient.id or not prescription.is_active:
+        upload_is_valid = bool(
+            prescription
+            and prescription.patient_id == patient.id
+            and prescription.is_active
+        )
+        doctor_prescription_is_valid = bool(
+            doctor_prescription
+            and doctor_prescription.patient_id == patient.id
+            and doctor_prescription.is_active
+            and doctor_prescription.valid_until
+            and doctor_prescription.valid_until >= timezone.localdate()
+        )
+        if not upload_is_valid and not doctor_prescription_is_valid:
             raise ValueError("Attach a prescription before checking out.")
 
     order = Order.objects.create(
         patient=patient,
         prescription=prescription,
+        doctor_prescription=doctor_prescription,
         order_status=OrderStatus.PENDING_PAYMENT.value,
         delivery_address_snapshot=delivery_address_snapshot,
         delivery_phone_snapshot=delivery_phone_snapshot,

@@ -109,15 +109,27 @@
     if (data.prescription && data.prescription.file_url) {
       prescriptionLink.href = data.prescription.file_url;
       setVisible(prescriptionLink, true);
+    } else if (data.doctor_prescription && data.doctor_prescription.detail_url) {
+      prescriptionLink.href = data.doctor_prescription.detail_url;
+      setVisible(prescriptionLink, true);
     } else {
       setVisible(prescriptionLink, false);
     }
     const prescriptionSummary = document.getElementById("prescriptionSummary");
-    prescriptionSummary.textContent = data.prescription
-      ? "Prescription status: " + data.prescription.status.toLowerCase().replace(/_/g, " ") +
-        " · uploaded " + ui.formatDate(data.prescription.uploaded_at)
-      : "";
-    setVisible(prescriptionSummary, Boolean(data.prescription));
+    if (data.prescription) {
+      prescriptionSummary.textContent = "Prescription status: " +
+        data.prescription.status.toLowerCase().replace(/_/g, " ") +
+        " · uploaded " + ui.formatDate(data.prescription.uploaded_at);
+    } else if (data.doctor_prescription) {
+      prescriptionSummary.textContent = "Doctor-issued by " +
+        data.doctor_prescription.doctor + " · valid until " +
+        (data.doctor_prescription.valid_until
+          ? ui.formatDate(data.doctor_prescription.valid_until)
+          : "not specified");
+    } else {
+      prescriptionSummary.textContent = "";
+    }
+    setVisible(prescriptionSummary, Boolean(data.prescription || data.doctor_prescription));
 
     const reorderButton = document.getElementById("reorderButton");
     reorderButton.dataset.reorderUrl = data.reorder_url || "";
@@ -207,7 +219,7 @@
 
   document.getElementById("cancelOrderButton").addEventListener("click", async event => {
     const button = event.currentTarget;
-    const confirmed = await ui.confirm({
+    const confirmed = await ui["confirm"]({
       title: "Cancel this order?",
       message: "If payment was received, a refund will be handled by support.",
       confirmText: "Cancel order",

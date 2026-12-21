@@ -18,6 +18,7 @@ class Prescription(BaseModel):
         related_name='fk_patient_prescriptions_patient_id'
     )
     notes = models.TextField(blank=True, null=True)
+    valid_until = models.DateField(blank=True, null=True)
 
     class Meta:
         db_table = 'prescriptions'

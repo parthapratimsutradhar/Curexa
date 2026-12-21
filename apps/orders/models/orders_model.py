@@ -16,6 +16,13 @@ class Order(BaseModel):
         blank=True,
         related_name="orders",
     )
+    doctor_prescription = models.ForeignKey(
+        "docbook.Prescription",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders",
+    )
     inventory_deducted = models.BooleanField(default=False)
     delivery_address_snapshot = models.TextField(blank=True)
     delivery_phone_snapshot = models.CharField(max_length=15, blank=True)

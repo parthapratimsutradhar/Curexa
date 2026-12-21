@@ -19,6 +19,7 @@
   const state = {
     cart: null,
     prescriptions: [],
+    doctorPrescriptions: [],
     needsPrescription: false,
     stockIssue: false,
     checkoutPending: false,
@@ -186,19 +187,27 @@
 
   function renderPrescriptionOptions(selectedId) {
     const selected = selectedId || prescriptionSelection.value;
+    const choices = [
+      ...state.prescriptions.map(prescription => ({
+        value: "upload:" + prescription.id,
+        label: "Uploaded · " + window.CurexaUI.formatDate(prescription.uploaded_at) +
+          " · " + String(prescription.status || "available").toLowerCase()
+      })),
+      ...state.doctorPrescriptions.map(prescription => ({
+        value: "doctor:" + prescription.id,
+        label: "Dr. " + prescription.doctor + " · valid until " +
+          window.CurexaUI.formatDate(prescription.valid_until)
+      }))
+    ];
     prescriptionSelection.replaceChildren();
-    prescriptionSelection.appendChild(element("option", "", state.prescriptions.length ? "Select a prescription" : "No prescriptions uploaded"));
+    prescriptionSelection.appendChild(element("option", "", choices.length ? "Select a prescription" : "No valid prescriptions available"));
     prescriptionSelection.options[0].value = "";
-    state.prescriptions.forEach(prescription => {
-      const option = element(
-        "option",
-        "",
-        window.CurexaUI.formatDate(prescription.uploaded_at) + " · " + prescription.status.toLowerCase()
-      );
-      option.value = prescription.id;
+    choices.forEach(choice => {
+      const option = element("option", "", choice.label);
+      option.value = choice.value;
       prescriptionSelection.appendChild(option);
     });
-    if (selected && state.prescriptions.some(prescription => prescription.id === selected)) {
+    if (selected && choices.some(choice => choice.value === selected)) {
       prescriptionSelection.value = selected;
     }
     updateCheckoutAvailability();
@@ -283,16 +292,23 @@
   }
 
   async function loadPrescriptions() {
-    const response = await window.CurexaUI.api(page.dataset.prescriptionsUrl);
-    if (!response) return;
-    state.prescriptions = response;
+    const responses = await Promise.all([
+      window.CurexaUI.api(page.dataset.prescriptionsUrl),
+      window.CurexaUI.api(page.dataset.doctorPrescriptionsUrl + "?page_size=50")
+    ]);
+    if (!responses[0] || !responses[1]) return;
+    state.prescriptions = responses[0];
+    const today = page.dataset.today;
+    state.doctorPrescriptions = (responses[1].results || []).filter(prescription =>
+      prescription.valid_until && prescription.valid_until >= today
+    );
     state.prescriptionsLoaded = true;
     renderPrescriptionOptions();
     renderPrescriptionList(
       document.getElementById("prescriptionList"),
       document.getElementById("prescriptionListError")
     );
-    return response;
+    return responses[0];
   }
 
   function openPrescriptionManager() {
@@ -374,7 +390,12 @@
       const response = await window.CurexaUI.api(page.dataset.checkoutUrl, {
         method: "POST",
         body: {
-          prescription_id: prescriptionSelection.value || null,
+          prescription_id: prescriptionSelection.value.startsWith("upload:")
+            ? prescriptionSelection.value.slice("upload:".length)
+            : null,
+          doctor_prescription_id: prescriptionSelection.value.startsWith("doctor:")
+            ? prescriptionSelection.value.slice("doctor:".length)
+            : null,
           address_id: page.dataset.addressId,
           delivery_address: {
             house_number: state.deliveryDetails.house_number,
