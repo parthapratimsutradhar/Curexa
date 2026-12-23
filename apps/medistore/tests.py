@@ -33,6 +33,16 @@ class MedicineCatalogAndCartApiTests(APITestCase):
         )
         Inventory.objects.create(medicine=self.medicine, quantity=6, stock_alert_level=1)
 
+    def test_public_catalog_loads_custom_select_and_catalog_styles(self):
+        response = self.client.get(reverse("medicines_list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, "css/custom_select.css")
+        self.assertContains(response, "js/custom_select.js")
+        self.assertContains(response, "css/enduser/medicine_catalog.css")
+        self.assertContains(response, 'id="medicineCategory"')
+        self.assertContains(response, 'id="medicinePrescription"')
+
     def test_catalog_supports_search_category_and_ordering(self):
         response = self.client.get(
             reverse("medicine-list"),

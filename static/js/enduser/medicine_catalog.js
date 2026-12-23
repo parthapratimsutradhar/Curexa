@@ -39,24 +39,19 @@
 
   function productCard(medicine) {
     const card = document.createElement("article");
-    card.className = "cx-card cx-product-card";
+    card.className = "cx-card cx-product-card cx-medicine-card";
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "cx-medicine-image-wrap";
     const image = document.createElement("img");
     image.className = "cx-product-image";
     image.src = imageUrl(medicine.medicine_images);
     image.alt = medicine.name;
     image.dataset.fallback = config.fallbackImage;
     window.CurexaUI.setImageFallback(image);
-
-    const title = document.createElement("h2");
-    title.className = "cx-product-title mt-3";
-    title.textContent = medicine.name;
-
-    const description = document.createElement("p");
-    description.className = "cx-product-description";
-    description.textContent = medicine.description || medicine.salt_composition || "Product details are available on the medicine page.";
+    imageWrap.appendChild(image);
 
     const badges = document.createElement("div");
-    badges.className = "cx-product-meta mb-2";
+    badges.className = "cx-product-meta cx-medicine-badges";
     if (medicine.is_prescription_required) {
       badges.appendChild(makeBadge("Prescription required", "cx-badge-warning"));
     } else {
@@ -71,26 +66,46 @@
     const stockBadge = stockLabels[stockState] || stockLabels.OUT_OF_STOCK;
     badges.appendChild(makeBadge(stockBadge[0], stockBadge[1]));
 
-    const price = document.createElement("p");
-    price.className = "fw-bold mb-2";
-    price.textContent = window.CurexaUI.formatINR(medicine.retail_price);
+    const title = document.createElement("h2");
+    title.className = "cx-product-title cx-medicine-title";
+    title.textContent = medicine.name;
+
+    const description = document.createElement("p");
+    description.className = "cx-product-description cx-medicine-description";
+    description.textContent = medicine.description || medicine.salt_composition || "Product details are available on the medicine page.";
+
+    const price = document.createElement("div");
+    price.className = "cx-medicine-price";
+    const priceLabel = document.createElement("span");
+    priceLabel.className = "cx-medicine-price-label";
+    priceLabel.textContent = "Price";
+    const priceValue = document.createElement("strong");
+    priceValue.className = "cx-medicine-price-value";
+    priceValue.textContent = window.CurexaUI.formatINR(medicine.retail_price);
+    price.append(priceLabel, priceValue);
 
     const actions = document.createElement("div");
-    actions.className = "cx-product-actions";
+    actions.className = "cx-product-actions cx-medicine-actions";
     const details = document.createElement("a");
-    details.className = "cx-btn cx-btn-secondary cx-btn-sm";
+    details.className = "cx-btn cx-btn-secondary cx-medicine-details-btn";
     details.href = config.detailsUrl + "?id=" + encodeURIComponent(medicine.id);
-    details.textContent = "Details";
+    const detailsIcon = document.createElement("i");
+    detailsIcon.className = "fa-regular fa-eye";
+    detailsIcon.setAttribute("aria-hidden", "true");
+    details.append(detailsIcon, document.createTextNode(" Details"));
 
     const add = document.createElement("button");
     add.type = "button";
-    add.className = "cx-btn cx-btn-primary cx-btn-sm";
+    add.className = "cx-btn cx-btn-primary cx-medicine-add-btn";
     add.dataset.action = "add";
     add.dataset.medicineId = medicine.id;
-    add.textContent = "Add to cart";
+    const addIcon = document.createElement("i");
+    addIcon.className = "fa-solid fa-cart-plus";
+    addIcon.setAttribute("aria-hidden", "true");
+    add.append(addIcon, document.createTextNode(" Add to cart"));
     add.disabled = !medicine.in_stock;
     actions.append(details, add);
-    card.append(image, badges, title, description, price, actions);
+    card.append(imageWrap, badges, title, description, price, actions);
     return card;
   }
 

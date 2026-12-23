@@ -2,97 +2,135 @@
 {% load static %}
 {% block title %}Medicine catalog | Curexa{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <p class="cx-eyebrow">Medicine store</p>
-        <h1>Browse medicines</h1>
-        <p>Search the current catalog and add available items to your server-side cart.</p>
+<header class="cx-page-header cx-medicine-page-header">
+    <div class="cx-medicine-page-heading">
+        <span class="cx-medicine-heading-icon" aria-hidden="true"><i class="fa-solid fa-capsules"></i></span>
+        <div>
+            <span class="cx-medicine-kicker">Medicine store</span>
+            <h1>Find the right medicine</h1>
+            <p>Search the catalog, compare availability, and add items to your cart.</p>
+        </div>
     </div>
-    <a class="cx-btn cx-btn-outline-primary" href="{% url 'check_prescription' %}">
-        <i class="fa-solid fa-file-prescription" aria-hidden="true"></i> View or upload a prescription
+    <a class="cx-btn cx-btn-secondary cx-medicine-prescription-link" href="{% url 'check_prescription' %}">
+        <i class="fa-solid fa-file-prescription" aria-hidden="true"></i>
+        View prescriptions
     </a>
 </header>
 {% endblock %}
 {% block content %}
-<form class="cx-filter-bar" id="medicineFilters" role="search">
+<form class="cx-card cx-medicine-filter-card" id="medicineFilters" role="search" aria-label="Filter medicines">
     {% csrf_token %}
-    <div>
-        <label class="cx-field-label" for="medicineSearch">Search medicines</label>
-        <input class="cx-input" id="medicineSearch" type="search" placeholder="Name, ingredient, or manufacturer">
+    <div class="cx-medicine-filter-heading">
+        <span class="cx-medicine-filter-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+        <div>
+            <h2>Search and filter</h2>
+            <p>Refine the catalog by product name, category, or availability.</p>
+        </div>
     </div>
-    <div>
-        <label class="cx-field-label" for="medicineCategory">Category</label>
-        <select class="cx-input" id="medicineCategory">
-            <option value="">All categories</option>
-            {% for category in categories %}
-            <option value="{{ category.id }}">{{ category.name }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div>
-        <label class="cx-field-label" for="medicineSort">Sort by</label>
-        <select class="cx-input" id="medicineSort">
-            <option value="">Recently added</option>
-            <option value="name">Name</option>
-            <option value="price-low">Price: low to high</option>
-            <option value="price-high">Price: high to low</option>
-        </select>
-    </div>
-    <div>
-        <label class="cx-field-label" for="medicineStock">Availability</label>
-        <select class="cx-input" id="medicineStock">
-            <option value="">Any stock status</option>
-            <option value="IN_STOCK">In stock</option>
-            <option value="LOW_STOCK">Low stock</option>
-            <option value="OUT_OF_STOCK">Out of stock</option>
-        </select>
-    </div>
-    <div>
-        <label class="cx-field-label" for="medicinePrescription">Prescription</label>
-        <select class="cx-input" id="medicinePrescription">
-            <option value="">Any prescription status</option>
-            <option value="true">Prescription required</option>
-            <option value="false">No prescription required</option>
-        </select>
+
+    <div class="cx-medicine-filter-grid">
+        <div class="cx-medicine-field cx-medicine-search-field">
+            <label class="cx-medicine-field-label" for="medicineSearch">Search medicines</label>
+            <div class="cx-medicine-search-wrap">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input class="cx-input" id="medicineSearch" type="search" maxlength="100" placeholder="Name, ingredient, or manufacturer">
+            </div>
+        </div>
+        <div class="cx-medicine-field">
+            <label class="cx-medicine-field-label" for="medicineCategory">Category</label>
+            <select class="cx-input" id="medicineCategory">
+                <option value="">All categories</option>
+                {% for category in categories %}
+                <option value="{{ category.id }}">{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="cx-medicine-field">
+            <label class="cx-medicine-field-label" for="medicineSort">Sort by</label>
+            <select class="cx-input" id="medicineSort">
+                <option value="">Recently added</option>
+                <option value="name">Name</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+            </select>
+        </div>
+        <div class="cx-medicine-field">
+            <label class="cx-medicine-field-label" for="medicineStock">Availability</label>
+            <select class="cx-input" id="medicineStock">
+                <option value="">Any stock status</option>
+                <option value="IN_STOCK">In stock</option>
+                <option value="LOW_STOCK">Low stock</option>
+                <option value="OUT_OF_STOCK">Out of stock</option>
+            </select>
+        </div>
+        <div class="cx-medicine-field">
+            <label class="cx-medicine-field-label" for="medicinePrescription">Prescription</label>
+            <select class="cx-input" id="medicinePrescription">
+                <option value="">Any prescription status</option>
+                <option value="true">Prescription required</option>
+                <option value="false">No prescription required</option>
+            </select>
+        </div>
     </div>
 </form>
 
-<p id="medicineResultCount" class="text-secondary" role="status" aria-live="polite"></p>
-<div id="medicineCatalog" data-api-url="{% url 'medicine-list' %}" data-details-url="{% url 'medicine_details' %}" data-fallback-image="{% static 'images/default_pic.jpg' %}">
-<div id="medicineLoading" class="cx-product-grid" aria-label="Loading medicines" aria-busy="true">
-    <div class="cx-card cx-skeleton-product p-4" aria-hidden="true">
-        <div class="cx-skeleton cx-skeleton-product-image"></div>
-        <div class="cx-skeleton cx-skeleton-line-lg"></div>
-        <div class="cx-skeleton cx-skeleton-line"></div>
+<div class="cx-medicine-results-header">
+    <div>
+        <span class="cx-medicine-kicker">Catalog</span>
+        <h2>Available medicines</h2>
     </div>
-    <div class="cx-card cx-skeleton-product p-4" aria-hidden="true">
-        <div class="cx-skeleton cx-skeleton-product-image"></div>
-        <div class="cx-skeleton cx-skeleton-line-lg"></div>
-        <div class="cx-skeleton cx-skeleton-line"></div>
+    <p id="medicineResultCount" class="cx-medicine-result-count" role="status" aria-live="polite"></p>
+</div>
+
+<div class="cx-medicine-catalog" id="medicineCatalog" data-api-url="{% url 'medicine-list' %}" data-details-url="{% url 'medicine_details' %}" data-fallback-image="{% static 'images/default_pic.jpg' %}">
+    <div id="medicineLoading" class="cx-product-grid cx-medicine-grid" aria-label="Loading medicines" aria-busy="true">
+        {% for _ in "123" %}
+        <div class="cx-card cx-skeleton-product cx-medicine-card" aria-hidden="true">
+            <div class="cx-skeleton cx-skeleton-product-image"></div>
+            <div class="cx-skeleton cx-skeleton-line-lg"></div>
+            <div class="cx-skeleton cx-skeleton-line"></div>
+        </div>
+        {% endfor %}
     </div>
-    <div class="cx-card cx-skeleton-product p-4" aria-hidden="true">
-        <div class="cx-skeleton cx-skeleton-product-image"></div>
-        <div class="cx-skeleton cx-skeleton-line-lg"></div>
-        <div class="cx-skeleton cx-skeleton-line"></div>
+    <div id="medicineError" class="cx-alert cx-alert-danger cx-medicine-error" role="alert" hidden>
+        <div>
+            <h2>Catalog unavailable</h2>
+            <p class="mb-0">We couldn't load the medicine catalog. Please try again.</p>
+        </div>
+        <button class="cx-btn cx-btn-secondary" type="button" id="retryMedicines">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+            Retry
+        </button>
     </div>
-</div>
-<div id="medicineError" class="cx-alert is-danger" role="alert" hidden>
-    <p class="mb-2">The catalog could not be loaded.</p>
-    <button class="cx-btn cx-btn-danger cx-btn-sm" type="button" id="retryMedicines">Retry</button>
-</div>
-<div id="medicineEmpty" class="cx-card cx-empty-state" hidden>
-    <h2 class="h5">No medicines found</h2>
-    <p>Try changing your search or filters.</p>
-    <button class="cx-btn cx-btn-outline-primary" type="button" id="clearMedicineFilters">Clear filters</button>
-</div>
-<div id="medicineGrid" class="cx-product-grid" aria-live="polite"></div>
-<nav id="medicinePagination" class="cx-page-controls" aria-label="Medicine catalog pages" hidden>
-    <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="previousPage">Previous</button>
-    <span id="medicinePageLabel" class="text-secondary"></span>
-    <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="nextPage">Next</button>
-</nav>
+    <div id="medicineEmpty" class="cx-card cx-medicine-empty" hidden>
+        <span class="cx-medicine-empty-icon" aria-hidden="true"><i class="fa-solid fa-prescription-bottle-medical"></i></span>
+        <span class="cx-medicine-kicker">No matches this time</span>
+        <h2>No medicines found</h2>
+        <p>Try adjusting your search or choosing different filters.</p>
+        <button class="cx-btn cx-btn-secondary" type="button" id="clearMedicineFilters">
+            <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i>
+            Clear filters
+        </button>
+    </div>
+    <div id="medicineGrid" class="cx-product-grid cx-medicine-grid" aria-live="polite"></div>
+    <nav id="medicinePagination" class="cx-page-controls cx-medicine-pagination" aria-label="Medicine catalog pages" hidden>
+        <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="previousPage">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            Previous
+        </button>
+        <span id="medicinePageLabel" class="cx-medicine-page-label"></span>
+        <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="nextPage">
+            Next
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+    </nav>
 </div>
 {% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+<link rel="stylesheet" href="{% static 'css/enduser/medicine_catalog.css' %}">
+{% endblock %}
 {% block extra_js %}
+<script src="{% static 'js/custom_select.js' %}" defer></script>
 <script src="{% static 'js/enduser/medicine_catalog.js' %}" defer></script>
 {% endblock %}
