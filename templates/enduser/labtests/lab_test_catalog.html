@@ -1,13 +1,24 @@
 {% extends "enduser/base.html" %}
 {% load static %}
 {% block title %}Lab Tests | Curexa{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <h1>Lab tests</h1>
-        <p>Choose tests and a collection slot that works for you.</p>
+<header class="cx-lab-page-header" aria-labelledby="labPageTitle">
+    <div class="cx-lab-header-copy">
+        <p class="cx-lab-eyebrow"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> Care, with clarity</p>
+        <h1 id="labPageTitle">Find a lab test for your next step</h1>
+        <p>Explore available tests, review pricing, and choose a collection time that works for you.</p>
+        <ul class="cx-lab-highlights" aria-label="Lab booking information">
+            <li><i class="fa-solid fa-list-check" aria-hidden="true"></i> Browse current listings</li>
+            <li><i class="fa-solid fa-house-medical" aria-hidden="true"></i> Home or center collection</li>
+            <li><i class="fa-solid fa-lock" aria-hidden="true"></i> Checkout through Razorpay</li>
+        </ul>
     </div>
-    <a class="cx-btn cx-btn-secondary" href="{% url 'labtests_history' %}">My lab bookings</a>
+    <a class="cx-btn cx-btn-outline-primary cx-lab-bookings-link" href="{% url 'labtests_history' %}">
+        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> My lab bookings
+    </a>
 </header>
 {% endblock %}
 {% block content %}
@@ -17,40 +28,61 @@
     data-booking-url="{% url 'api-lab-book' %}"
     data-verify-url="{% url 'verify_razorpay' %}"
     data-history-url="{% url 'labtests_history' %}">
-    <form id="labFilters" class="cx-filter-bar" role="search">
-        <div>
-            <label class="cx-field-label" for="labSearch">Search tests</label>
-            <input id="labSearch" class="cx-input" type="search" placeholder="Test or category name">
+    <form id="labFilters" class="cx-lab-filters" role="search">
+        <div class="cx-lab-filter-heading">
+            <div>
+                <p class="cx-lab-eyebrow">Find what you need</p>
+                <h2>Explore available tests</h2>
+            </div>
+            <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="labReset">
+                <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Reset filters
+            </button>
         </div>
-        <div>
-            <label class="cx-field-label" for="labCategory">Category</label>
-            <select id="labCategory" class="cx-input">
-                <option value="all">All categories</option>
-            </select>
-        </div>
-        <div>
-            <label class="cx-field-label" for="labSort">Sort by</label>
-            <select id="labSort" class="cx-input">
-                <option value="name">Name</option>
-                <option value="price_low">Price: low to high</option>
-                <option value="price_high">Price: high to low</option>
-            </select>
-        </div>
-        <div class="cx-lab-filter-action">
-            <button class="cx-btn cx-btn-secondary" type="button" id="labReset">Reset filters</button>
+        <div class="cx-lab-filter-grid">
+            <label class="cx-lab-filter-field cx-lab-search-field" for="labSearch">
+                <span>Search tests</span>
+                <span class="cx-lab-input-wrap">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="labSearch" class="cx-input" type="search" placeholder="Test or category name">
+                </span>
+            </label>
+            <label class="cx-lab-filter-field" for="labCategory">
+                <span>Category</span>
+                <select id="labCategory" class="cx-input cx-lab-select">
+                    <option value="all">All categories</option>
+                </select>
+            </label>
+            <label class="cx-lab-filter-field" for="labSort">
+                <span>Sort by</span>
+                <select id="labSort" class="cx-input cx-lab-select">
+                    <option value="name">Name</option>
+                    <option value="price_low">Price: low to high</option>
+                    <option value="price_high">Price: high to low</option>
+                </select>
+            </label>
         </div>
     </form>
 
     <div class="cx-lab-layout">
         <div class="cx-lab-results-column">
-            <p id="labLoading" class="cx-alert is-info" role="status" aria-live="polite">Loading available tests…</p>
+            <div class="cx-lab-results-heading">
+                <div>
+                    <p class="cx-lab-eyebrow">Current catalog</p>
+                    <h2>Tests you can book</h2>
+                </div>
+                <span id="labResultCount" class="cx-lab-result-count" role="status" aria-live="polite">Loading tests…</span>
+            </div>
+            <p id="labLoading" class="cx-alert is-info cx-lab-loading" role="status" aria-live="polite">Loading available tests…</p>
             <div id="labError" class="cx-alert is-danger" role="alert" hidden>
                 <span id="labErrorMessage">Lab tests could not be loaded.</span>
-                <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="labRetry">Retry</button>
+                <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" id="labRetry">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry
+                </button>
             </div>
-            <div id="labEmpty" class="cx-card cx-empty-state" hidden>
-                <h2 class="h5">No tests found</h2>
-                <p>Try a different search or category.</p>
+            <div id="labEmpty" class="cx-card cx-lab-empty" hidden>
+                <span class="cx-lab-empty-icon" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
+                <h2>No tests found</h2>
+                <p>Try another search or category to see more of the catalog.</p>
             </div>
             <div id="labResults" class="cx-product-grid" aria-live="polite"></div>
             <nav id="labPagination" class="cx-page-controls" aria-label="Lab test pages" hidden>
@@ -61,37 +93,46 @@
         </div>
 
         <aside class="cx-card cx-lab-selection" aria-labelledby="selectedTestsTitle">
-            <h2 id="selectedTestsTitle" class="h5">Your selection</h2>
-            <p id="labSelectionEmpty" class="text-secondary">Select one or more tests to book together.</p>
+            <div class="cx-lab-selection-heading">
+                <div>
+                    <p class="cx-lab-eyebrow">Ready when you are</p>
+                    <h2 id="selectedTestsTitle">Your booking</h2>
+                </div>
+                <span id="labSelectionCount" class="cx-lab-selection-count">0 selected</span>
+            </div>
+            <div id="labSelectionEmpty" class="cx-lab-selection-empty">
+                <span aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></span>
+                <p>Select one or more tests to build your booking.</p>
+            </div>
             <ul id="labSelectedTests" class="cx-lab-selected-list"></ul>
             <div class="cx-lab-total">
                 <span>Estimated total</span>
                 <strong id="labSelectionTotal">—</strong>
             </div>
-            <button id="openLabBooking" class="cx-btn cx-btn-primary cx-btn-block" type="button" disabled>
-                Choose collection slot
+            <button id="openLabBooking" class="cx-btn cx-btn-primary cx-btn-block cx-lab-book-button" type="button" disabled>
+                Choose collection slot <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
-            <p class="small text-secondary mt-3 mb-0">Payment is required to confirm a booking. Unpaid slot holds expire after 10 minutes.</p>
+            <p class="cx-lab-payment-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Payment confirms your booking. Unpaid slot holds expire after 10 minutes.</p>
         </aside>
     </div>
 </section>
 
 <template id="labBookingFormTemplate">
     <form id="labBookingForm" class="cx-lab-booking-form">
-        <p class="text-secondary">Select a date, an available time, and where the sample should be collected.</p>
+        <p class="cx-lab-modal-intro">Choose a collection date, an available time, and where the sample should be collected.</p>
         <div class="mb-3">
             <label class="cx-field-label" for="labBookingDate">Collection date</label>
             <input id="labBookingDate" name="date" class="cx-input" type="date" required>
         </div>
         <div class="mb-3">
             <label class="cx-field-label" for="labBookingTime">Available time</label>
-            <select id="labBookingTime" name="time" class="cx-input" required>
+            <select id="labBookingTime" name="time" class="cx-input cx-lab-select" required>
                 <option value="">Choose a date first</option>
             </select>
         </div>
         <div class="mb-3">
             <label class="cx-field-label" for="labCollectionType">Collection type</label>
-            <select id="labCollectionType" name="collection_type" class="cx-input" required>
+            <select id="labCollectionType" name="collection_type" class="cx-input cx-lab-select" required>
                 <option value="CENTER">Collection center</option>
                 <option value="HOME">Home collection</option>
             </select>
@@ -103,5 +144,6 @@
 </template>
 {% endblock %}
 {% block extra_js %}
+<script src="{% static 'js/custom_select.js' %}" defer></script>
 <script src="{% static 'js/enduser/lab_catalog.js' %}" defer></script>
 {% endblock %}

@@ -33,13 +33,13 @@ def create_razorpay_order(invoice):
 
     if invoice.order:
         target_type = "order"
-        target_id = invoice.order.id
+        target_id = str(invoice.order.id)
     elif invoice.appointment:
         target_type = "appointment"
-        target_id = invoice.appointment.id
+        target_id = str(invoice.appointment.id)
     elif invoice.test_booking:
         target_type = "test_booking"
-        target_id = invoice.test_booking.id
+        target_id = str(invoice.test_booking.id)
     else:
         raise ValueError("Invoice is not linked to any payable entity")
 

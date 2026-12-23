@@ -23,6 +23,8 @@
   const pagination = document.getElementById("labPagination");
   const selectedList = document.getElementById("labSelectedTests");
   const bookingButton = document.getElementById("openLabBooking");
+  const resultCount = document.getElementById("labResultCount");
+  const selectionCount = document.getElementById("labSelectionCount");
   search.value = new URLSearchParams(window.location.search).get("search") || "";
   let searchTimer = null;
 
@@ -45,25 +47,49 @@
   function renderSelected() {
     selectedList.replaceChildren();
     document.getElementById("labSelectionEmpty").hidden = state.selected.size > 0;
+    selectionCount.textContent = state.selected.size + " selected";
     let total = 0;
     state.selected.forEach(test => {
       total += Number(test.price);
       const row = element("li", "cx-lab-selected-row");
-      row.appendChild(element("span", "", test.name));
+      row.appendChild(element("span", "cx-lab-selected-name", test.name));
       row.appendChild(element("strong", "", window.CurexaUI.formatINR(test.price)));
+      const removeButton = element("button", "cx-lab-remove-selected");
+      removeButton.type = "button";
+      removeButton.setAttribute("aria-label", "Remove " + test.name + " from booking");
+      removeButton.title = "Remove test";
+      removeButton.appendChild(element("i", "fa-solid fa-xmark"));
+      removeButton.addEventListener("click", () => {
+        state.selected.delete(test.id);
+        renderSelected();
+      });
+      row.appendChild(removeButton);
       selectedList.appendChild(row);
     });
     document.getElementById("labSelectionTotal").textContent = window.CurexaUI.formatINR(total);
     bookingButton.disabled = state.selected.size === 0;
-    bookingButton.textContent = state.selected.size
-      ? "Book " + state.selected.size + (state.selected.size === 1 ? " test" : " tests")
-      : "Choose collection slot";
+    bookingButton.replaceChildren(
+      document.createTextNode(
+        state.selected.size
+          ? "Book " + state.selected.size + (state.selected.size === 1 ? " test" : " tests")
+          : "Choose collection slot"
+      ),
+      element("i", "fa-solid fa-arrow-right")
+    );
     results.querySelectorAll("[data-test-id]").forEach(card => {
       const button = card.querySelector("[data-select-test]");
       const selected = state.selected.has(card.dataset.testId);
-      button.textContent = selected ? "Remove from selection" : "Add to booking";
+      const testName = card.querySelector("h2").textContent;
+      button.replaceChildren(
+        element("i", selected ? "fa-solid fa-check" : "fa-solid fa-plus"),
+        document.createTextNode(selected ? " Added to booking" : " Add to booking")
+      );
       button.className = selected ? "cx-btn cx-btn-secondary cx-btn-sm" : "cx-btn cx-btn-primary cx-btn-sm";
       button.setAttribute("aria-pressed", String(selected));
+      button.setAttribute(
+        "aria-label",
+        (selected ? "Remove " : "Add ") + testName + " " + (selected ? "from" : "to") + " booking"
+      );
     });
   }
 
@@ -84,13 +110,23 @@
   function renderTest(test) {
     const card = element("article", "cx-card cx-lab-test-card");
     card.dataset.testId = test.id;
-    card.appendChild(element("p", "cx-lab-test-category", test.category));
-    card.appendChild(element("h2", "h5 mb-0", test.name));
-    card.appendChild(element("p", "cx-lab-test-price", window.CurexaUI.formatINR(test.price)));
-    const button = element("button", "cx-btn cx-btn-primary cx-btn-sm", "Add to booking");
+    const cardHeader = element("div", "cx-lab-test-card-head");
+    const icon = element("span", "cx-lab-test-icon");
+    icon.setAttribute("aria-hidden", "true");
+    icon.appendChild(element("i", "fa-solid fa-flask-vial"));
+    cardHeader.append(icon, element("p", "cx-lab-test-category", test.category));
+    card.appendChild(cardHeader);
+    card.appendChild(element("h2", "", test.name));
+    const price = element("p", "cx-lab-test-price");
+    price.append(document.createTextNode(window.CurexaUI.formatINR(test.price) + " "));
+    price.appendChild(element("small", "", "per test"));
+    card.appendChild(price);
+    const button = element("button", "cx-btn cx-btn-primary cx-btn-sm");
     button.type = "button";
     button.dataset.selectTest = "";
     button.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-label", "Add " + test.name + " to booking");
+    button.append(element("i", "fa-solid fa-plus"), document.createTextNode(" Add to booking"));
     button.addEventListener("click", () => {
       if (state.selected.has(test.id)) {
         state.selected.delete(test.id);
@@ -111,6 +147,7 @@
     empty.hidden = true;
     pagination.hidden = true;
     try {
+      resultCount.textContent = "Loading tests…";
       const params = new URLSearchParams({
         page: String(state.page),
         search: search.value.trim(),
@@ -120,6 +157,7 @@
       const response = await window.CurexaUI.api(page.dataset.catalogUrl + "?" + params.toString());
       const tests = Array.isArray(response.results) ? response.results : [];
       state.count = Number(response.count || 0);
+      resultCount.textContent = state.count + (state.count === 1 ? " test available" : " tests available");
       state.next = response.next;
       state.previous = response.previous;
       renderCategories(response.categories);
@@ -133,6 +171,7 @@
       renderSelected();
     } catch (requestError) {
       errorMessage.textContent = requestError.message || "Lab tests could not be loaded.";
+      resultCount.textContent = "Could not load tests";
       error.hidden = false;
       results.replaceChildren();
     } finally {
@@ -309,6 +348,7 @@
         { text: "Close", className: "cx-btn-secondary" },
         {
           text: "Continue to payment",
+          close: false,
           handler: async () => {
             const activeForm = document.getElementById("labBookingForm");
             if (!activeForm.reportValidity()) return;

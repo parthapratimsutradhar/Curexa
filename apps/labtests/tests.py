@@ -200,6 +200,25 @@ class LabTestApiTests(APITestCase):
         self.assertEqual(response.data["payment"]["razorpay_order_id"], "lab_order_mock")
         self.assertIsNotNone(rows[0].hold_expires_at)
 
+    def test_razorpay_order_notes_are_json_serializable(self):
+        with patch(
+            "apps.orders.services.payment_service.client.order.create",
+            return_value={"id": "lab_order_serialization_mock"},
+        ) as create_order:
+            result = create_lab_booking(
+                patient=self.patient,
+                test_ids=[str(self.test_one.id)],
+                date_value=self.booking_date.isoformat(),
+                time_value="10:00",
+                collection_type="CENTER",
+            )
+
+        order_payload = create_order.call_args.args[0]
+        json.dumps(order_payload)
+        self.assertEqual(order_payload["notes"]["target_type"], "test_booking")
+        self.assertIsInstance(order_payload["notes"]["target_id"], str)
+        self.assertEqual(result["payment"]["razorpay_order_id"], "lab_order_serialization_mock")
+
     def test_home_collection_address_is_snapshotted(self):
         created = self.create_booking(collection_type="HOME")
         group_id = created.data["booking_id"]

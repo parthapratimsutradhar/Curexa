@@ -39,20 +39,64 @@
             <div class="enduser-navbar-actions d-flex align-items-center gap-2 ms-lg-3">
                 {% if authenticated_user.is_authenticated %}
                 <div class="dropdown">
-                    <button class="cx-btn cx-btn-secondary cx-btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-user-circle" aria-hidden="true"></i> {{ authenticated_user.first_name|default:"Account" }}
+                    <button id="enduserAccountMenuToggle" class="cx-btn cx-btn-secondary cx-btn-sm dropdown-toggle enduser-account-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu for {{ authenticated_user.first_name|default:'Account' }}">
+                        <span class="enduser-account-avatar" aria-hidden="true"><i class="fas fa-user"></i></span>
+                        <span class="enduser-account-name">{{ authenticated_user.first_name|default:"Account" }}</span>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}active{% endif %}" href="{% url 'patient_profile' %}" {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}aria-current="page"{% endif %}>Profile</a></li>
-                        {% with route=request.resolver_match.url_name %}
-                        <li><a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>My Orders</a></li>
-                        {% endwith %}
-                        <li><a class="dropdown-item {% if request.resolver_match.url_name == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}" {% if request.resolver_match.url_name == 'appointments' %}aria-current="page"{% endif %}>My Appointments</a></li>
-                        <li><a class="dropdown-item {% if request.resolver_match.url_name == 'labtests_history' %}active{% endif %}" href="{% url 'labtests_history' %}" {% if request.resolver_match.url_name == 'labtests_history' %}aria-current="page"{% endif %}>Lab Bookings</a></li>
-                        <li><a class="dropdown-item {% if route == 'check_prescription' %}active{% endif %}" href="{% url 'check_prescription' %}" {% if route == 'check_prescription' %}aria-current="page"{% endif %}>Prescriptions</a></li>
-                        <li><a class="dropdown-item" href="{% url 'chat_page' %}">Chat Assistant</a></li>
+                    <ul class="dropdown-menu dropdown-menu-end enduser-account-menu" aria-labelledby="enduserAccountMenuToggle">
+                        <li class="enduser-account-menu-header">
+                            <span class="enduser-account-menu-avatar" aria-hidden="true"><i class="fas fa-heart-pulse"></i></span>
+                            <span class="enduser-account-menu-welcome">
+                                <span class="enduser-account-menu-eyebrow">Your account</span>
+                                <strong>Welcome, {{ authenticated_user.first_name|default:"there" }}</strong>
+                            </span>
+                        </li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
+                        {% with route=request.resolver_match.url_name %}
+                        <li>
+                            <a class="dropdown-item {% if route == 'patient_profile' or route == 'profile_edit' %}active{% endif %}" href="{% url 'patient_profile' %}" {% if route == 'patient_profile' or route == 'profile_edit' %}aria-current="page"{% endif %}>
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-user-pen"></i></span>
+                                <span class="enduser-account-item-copy"><span>Profile</span><small>Personal details</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {% if route == 'orders' or route == 'order_details' %}active{% endif %}" href="{% url 'orders' %}" {% if route == 'orders' or route == 'order_details' %}aria-current="page"{% endif %}>
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-receipt"></i></span>
+                                <span class="enduser-account-item-copy"><span>My Orders</span><small>Track your purchases</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {% if route == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}" {% if route == 'appointments' %}aria-current="page"{% endif %}>
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
+                                <span class="enduser-account-item-copy"><span>My Appointments</span><small>Visits and consultations</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {% if route == 'labtests_history' %}active{% endif %}" href="{% url 'labtests_history' %}" {% if route == 'labtests_history' %}aria-current="page"{% endif %}>
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-flask"></i></span>
+                                <span class="enduser-account-item-copy"><span>Lab Bookings</span><small>Tests and collection details</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {% if route == 'check_prescription' %}active{% endif %}" href="{% url 'check_prescription' %}" {% if route == 'check_prescription' %}aria-current="page"{% endif %}>
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-file-prescription"></i></span>
+                                <span class="enduser-account-item-copy"><span>Prescriptions</span><small>View prescribed care</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'chat_page' %}">
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-comment-medical"></i></span>
+                                <span class="enduser-account-item-copy"><span>Chat Assistant</span><small>General health guidance</small></span>
+                            </a>
+                        </li>
+                        {% endwith %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item enduser-account-signout" href="{% url 'logout' %}">
+                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-arrow-right-from-bracket"></i></span>
+                                <span class="enduser-account-item-copy"><span>Sign out</span><small>End your session</small></span>
+                            </a>
+                        </li>
                     </ul>
                 </div>
                 {% else %}

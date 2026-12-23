@@ -1,50 +1,154 @@
 {% extends "enduser/base.html" %}
 {% block title %}About Curexa{% endblock %}
-{% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <p class="cx-eyebrow">About Curexa</p>
-        <h1>Healthcare services, made easier to navigate</h1>
-        <p>One place to explore the services currently available through Curexa.</p>
-    </div>
-</header>
-{% endblock %}
 {% block content %}
-<section class="cx-card p-4 p-md-5" aria-labelledby="about-purpose">
-    <h2 id="about-purpose" class="h4">Our purpose</h2>
-    <p class="mb-0">Curexa brings together medicine browsing, doctor appointment booking, lab-test listings, and patient account tools. Availability and service options depend on the information shown in the application.</p>
-</section>
+<div class="cx-about-page">
+    <section class="cx-about-hero" aria-labelledby="about-title">
+        <div class="cx-about-hero-copy">
+            <p class="cx-about-kicker"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> About Curexa</p>
+            <h1 id="about-title">Care starts with a clearer <span>next step.</span></h1>
+            <p class="cx-about-hero-lead">Explore medicine listings, doctor appointments, lab tests, and general health guidance in one place.</p>
+            <div class="cx-about-actions">
+                <a class="cx-btn cx-btn-primary" href="#about-services">Explore services <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+                <a class="cx-btn cx-btn-outline-primary" href="{% url 'chat_page' %}">Open health assistant <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+            </div>
+            <p class="cx-about-availability"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Listings and options depend on what is currently available in the app.</p>
+        </div>
 
-<section class="cx-section" aria-labelledby="about-services">
-    <div class="cx-section-heading">
-        <h2 id="about-services">Explore Curexa</h2>
-        <p>Choose a service to see its current listings and options.</p>
-    </div>
-    <div class="cx-feature-grid">
-        <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-pills"></i></span>
-            <h3 class="h5">Medicine catalog</h3>
-            <p class="text-secondary">Browse the medicines currently listed in the store.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'medicines_list' %}">Browse medicines</a>
-        </article>
-        <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
-            <h3 class="h5">Doctor appointments</h3>
-            <p class="text-secondary">Explore doctors and available appointment options.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'appointment_book' %}">Explore appointments</a>
-        </article>
-        <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
-            <h3 class="h5">Lab tests</h3>
-            <p class="text-secondary">See the lab tests currently listed in the catalog.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'labtests_catalog' %}">Explore lab tests</a>
-        </article>
-    </div>
-</section>
+        <aside class="cx-about-start-card" aria-labelledby="about-start-title">
+            <div class="cx-about-start-heading">
+                <span class="cx-about-start-icon" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
+                <div>
+                    <p class="cx-about-label">Find your next step</p>
+                    <h2 id="about-start-title">Where would you like to start?</h2>
+                </div>
+            </div>
+            <nav class="cx-about-shortcuts" aria-label="Curexa service shortcuts">
+                <a href="{% url 'medicines_list' %}">
+                    <span class="cx-about-shortcut-icon" aria-hidden="true"><i class="fa-solid fa-pills"></i></span>
+                    <span><strong>Browse medicines</strong><small>See products in the catalog</small></span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a href="{% url 'appointment_book' %}">
+                    <span class="cx-about-shortcut-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
+                    <span><strong>Find an appointment</strong><small>Explore doctors and options</small></span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a href="{% url 'labtests_catalog' %}">
+                    <span class="cx-about-shortcut-icon" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
+                    <span><strong>View lab tests</strong><small>Check listed tests and details</small></span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </nav>
+        </aside>
+    </section>
 
-<section class="cx-section cx-safety-note" aria-labelledby="about-emergency">
-    <h2 id="about-emergency" class="h5">Medical emergency</h2>
-    <p class="mb-3">Curexa is not an emergency response service. Contact local emergency services for urgent help.</p>
-    <a class="cx-btn cx-btn-danger" href="{% url 'emergency_care' %}">Emergency information</a>
-</section>
+    <section class="cx-about-section" id="about-services" aria-labelledby="about-services-title">
+        <div class="cx-about-section-heading">
+            <div>
+                <p class="cx-about-label">What you can do</p>
+                <h2 id="about-services-title">Healthcare essentials, thoughtfully connected</h2>
+            </div>
+            <p>Choose a service to see its current information, listings, and available options.</p>
+        </div>
+
+        <div class="cx-about-services">
+            <article class="cx-about-service-card">
+                <div class="cx-about-service-top">
+                    <span class="cx-about-service-icon" aria-hidden="true"><i class="fa-solid fa-pills"></i></span>
+                    <span class="cx-about-service-number">01</span>
+                </div>
+                <h3>Medicine catalog</h3>
+                <p>Browse the medicines listed in the store and review product details before continuing.</p>
+                <a href="{% url 'medicines_list' %}">Browse medicines <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </article>
+
+            <article class="cx-about-service-card">
+                <div class="cx-about-service-top">
+                    <span class="cx-about-service-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
+                    <span class="cx-about-service-number">02</span>
+                </div>
+                <h3>Doctor appointments</h3>
+                <p>Explore doctors and the appointment options currently shown in Curexa.</p>
+                <a href="{% url 'appointment_book' %}">Explore appointments <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </article>
+
+            <article class="cx-about-service-card">
+                <div class="cx-about-service-top">
+                    <span class="cx-about-service-icon" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
+                    <span class="cx-about-service-number">03</span>
+                </div>
+                <h3>Lab tests</h3>
+                <p>See listed tests and review the information provided before choosing an option.</p>
+                <a href="{% url 'labtests_catalog' %}">Explore lab tests <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </article>
+
+            <article class="cx-about-service-card">
+                <div class="cx-about-service-top">
+                    <span class="cx-about-service-icon" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
+                    <span class="cx-about-service-number">04</span>
+                </div>
+                <h3>Health assistant</h3>
+                <p>Share symptoms for general guidance and suggested care options, not a diagnosis.</p>
+                <a href="{% url 'chat_page' %}">Open assistant <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </article>
+        </div>
+    </section>
+
+    <section class="cx-about-section" aria-labelledby="about-steps-title">
+        <div class="cx-about-section-heading">
+            <div>
+                <p class="cx-about-label">A simple flow</p>
+                <h2 id="about-steps-title">From browsing to your next step</h2>
+            </div>
+            <p>Each service page provides the details you need to decide what to do next.</p>
+        </div>
+        <ol class="cx-about-steps">
+            <li>
+                <span class="cx-about-step-number">01</span>
+                <div><h3>Explore</h3><p>Start with the service that fits what you are looking for.</p></div>
+            </li>
+            <li>
+                <span class="cx-about-step-number">02</span>
+                <div><h3>Review</h3><p>Check the listing, details, and options shown in the app.</p></div>
+            </li>
+            <li>
+                <span class="cx-about-step-number">03</span>
+                <div><h3>Choose your next step</h3><p>Continue with an available option or seek help from a clinician.</p></div>
+            </li>
+        </ol>
+    </section>
+
+    <section class="cx-about-emergency" aria-labelledby="about-emergency-title">
+        <span class="cx-about-emergency-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <div>
+            <p class="cx-about-label">Important to know</p>
+            <h2 id="about-emergency-title">Curexa is not an emergency response service</h2>
+            <p>For urgent or life-threatening symptoms, contact your local emergency services. Our emergency information page can help you prepare what to share when calling.</p>
+        </div>
+        <a class="cx-btn cx-btn-danger" href="{% url 'emergency_care' %}">Emergency information <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </section>
+
+    <section class="cx-about-section cx-about-faq" aria-labelledby="about-faq-title">
+        <div class="cx-about-section-heading">
+            <div>
+                <p class="cx-about-label">Good to know</p>
+                <h2 id="about-faq-title">A few helpful details</h2>
+            </div>
+        </div>
+        <div class="cx-about-faq-list">
+            <details>
+                <summary>Does the health assistant diagnose conditions?<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <p>No. It provides general information based on what you share and cannot replace an assessment by a qualified clinician.</p>
+            </details>
+            <details>
+                <summary>Are all services and options always available?<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <p>Availability can vary. Check the current listings and service details displayed in the application.</p>
+            </details>
+            <details>
+                <summary>What should I do in a medical emergency?<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <p>Contact your local emergency services and follow the dispatcher's instructions. Do not wait for an online response.</p>
+            </details>
+        </div>
+    </section>
+</div>
 {% endblock %}
