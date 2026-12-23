@@ -66,11 +66,15 @@
   }
 
   function renderOrder(order) {
-    const card = makeElement("article", "cx-card p-3 p-md-4");
-    const header = makeElement("div", "d-flex flex-column flex-md-row justify-content-between gap-3 mb-3");
-    const identity = makeElement("div");
-    identity.appendChild(makeElement("h3", "h6 text-break mb-1", "Order " + order.id));
-    identity.appendChild(makeElement("p", "text-secondary small mb-0", "Placed " + ui.formatDate(order.order_date)));
+    const card = makeElement("article", "cx-card cx-order-card");
+    const header = makeElement("div", "cx-order-card-header");
+    const identity = makeElement("div", "cx-order-card-identity");
+    identity.appendChild(makeElement("h3", "cx-order-card-title text-break", "Order " + order.id));
+    const placed = makeElement("p", "cx-order-card-date");
+    const dateIcon = makeElement("i", "fa-regular fa-calendar");
+    dateIcon.setAttribute("aria-hidden", "true");
+    placed.append(dateIcon, document.createTextNode(" Placed " + ui.formatDate(order.order_date)));
+    identity.appendChild(placed);
 
     const status = ui.orderStatus(order.status);
     const badge = makeElement("span", "cx-badge " + status.badgeClass, status.label);
@@ -79,23 +83,27 @@
 
     const items = Array.isArray(order.items) ? order.items : [];
     const itemNames = items.map(item => item.name + " × " + item.quantity).join(", ");
-    card.appendChild(makeElement(
+    const itemSummary = makeElement("div", "cx-order-card-items");
+    itemSummary.appendChild(makeElement("span", "cx-order-item-label", "Items"));
+    itemSummary.appendChild(makeElement(
       "p",
-      "mb-3",
+      "cx-order-item-summary",
       itemNames || "No item details are available for this order."
     ));
+    card.appendChild(itemSummary);
 
-    const footer = makeElement("div", "d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3");
-    const summary = makeElement("div");
-    summary.appendChild(makeElement("strong", "d-block", ui.formatINR(order.total_amount)));
+    const footer = makeElement("div", "cx-order-card-footer");
+    const summary = makeElement("div", "cx-order-payment-summary");
+    summary.appendChild(makeElement("span", "cx-order-total-label", "Order total"));
+    summary.appendChild(makeElement("strong", "cx-order-total", ui.formatINR(order.total_amount)));
     summary.appendChild(makeElement(
       "span",
-      "small text-secondary",
+      "cx-order-payment-status",
       order.payment_status === "paid" ? "Payment received" : "Payment pending"
     ));
     footer.appendChild(summary);
 
-    const actions = makeElement("div", "d-flex flex-wrap gap-2");
+    const actions = makeElement("div", "cx-order-actions");
     const detailsLink = makeElement("a", "cx-btn cx-btn-outline-primary cx-btn-sm", "View details");
     detailsLink.href = order.detail_url;
     actions.appendChild(detailsLink);
@@ -173,6 +181,11 @@
 
   document.getElementById("clearOrderFilters").addEventListener("click", () => {
     filterForm.reset();
+    page.querySelectorAll("[data-cx-datepicker]").forEach(picker => {
+      if (typeof picker._cxSyncDateDisplay === "function") {
+        picker._cxSyncDateDisplay("");
+      }
+    });
     loadOrders(page.dataset.ordersUrl);
   });
 

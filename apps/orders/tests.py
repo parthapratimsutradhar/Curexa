@@ -8,7 +8,7 @@ from unittest.mock import patch
 import razorpay
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, override_settings
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from django.urls import reverse
 from rest_framework import status
@@ -477,6 +477,29 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
         self.assertEqual(Inventory.objects.get(medicine=self.medicine).quantity, 8)
+
+
+class PatientOrderListPageTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(
+            email="order-page-patient@example.com",
+            first_name="Order",
+            last_name="Patient",
+            password="test-password",
+        )
+        self.client.cookies["access_token"] = str(AccessToken.for_user(user))
+
+    def test_order_filters_use_custom_select_and_calendar_controls(self):
+        response = self.client.get(reverse("orders"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="orderStatus"')
+        self.assertContains(response, 'data-cx-datepicker')
+        self.assertContains(response, 'data-display-format="dd-mm-yyyy"')
+        self.assertContains(response, "css/custom_select.css")
+        self.assertContains(response, "js/custom_select.js")
+        self.assertContains(response, "js/admin/components.js")
+        self.assertNotContains(response, 'type="date"')
 
 
 class PatientOrderListApiTests(APITestCase):

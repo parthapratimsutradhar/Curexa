@@ -4,65 +4,117 @@
 {% block title %}My Orders | Curexa{% endblock title %}
 
 {% block page_header %}
-<header class="container py-4">
-    <h1 class="h2 mb-2">My Orders</h1>
-    <p class="text-secondary mb-0">Review your orders and track their current status.</p>
+<header class="cx-page-header cx-orders-page-header">
+    <div class="cx-orders-page-heading">
+        <span class="cx-orders-heading-icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+        <div>
+            <span class="cx-orders-kicker">Your account</span>
+            <h1>My orders</h1>
+            <p>Review purchases, follow delivery progress, and find past orders.</p>
+        </div>
+    </div>
+    <a class="cx-btn cx-btn-secondary" href="{% url 'medicines_list' %}">
+        <i class="fa-solid fa-capsules" aria-hidden="true"></i>
+        Browse medicines
+    </a>
 </header>
 {% endblock page_header %}
 
 {% block content %}
-<section class="container pb-5" id="ordersPage" data-orders-url="{% url 'api-patient-orders' %}" aria-labelledby="ordersHeading">
+<section class="cx-orders-page" id="ordersPage" data-orders-url="{% url 'api-patient-orders' %}" aria-labelledby="ordersHeading">
     <h2 id="ordersHeading" class="visually-hidden">Your orders</h2>
 
-    <form id="orderFilters" class="cx-card p-3 p-md-4 mb-4" aria-label="Filter orders">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="orderSearch">Search by order ID or medicine</label>
-                <input class="cx-input" id="orderSearch" name="search" type="search" maxlength="100" placeholder="Enter an order ID or medicine name">
+    <form id="orderFilters" class="cx-card cx-orders-filter-card" aria-label="Filter orders">
+        <div class="cx-orders-filter-heading">
+            <span class="cx-orders-filter-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+            <div>
+                <h2>Find an order</h2>
+                <p>Search your history or narrow it by status and date.</p>
             </div>
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="orderStatus">Status</label>
+            <span class="cx-orders-filter-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> Only you can see your orders</span>
+        </div>
+
+        <div class="cx-orders-filter-grid">
+            <div class="cx-orders-field">
+                <label class="cx-orders-field-label" for="orderSearch">Order or medicine</label>
+                <div class="cx-orders-search-wrap">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input class="cx-input" id="orderSearch" name="search" type="search" maxlength="100" placeholder="Search by order ID or medicine">
+                </div>
+            </div>
+
+            <div class="cx-orders-field">
+                <label class="cx-orders-field-label" for="orderStatus">Status</label>
                 <select class="cx-input" id="orderStatus" name="status">
                     <option value="">All statuses</option>
                 </select>
             </div>
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="orderDateFrom">From date</label>
-                <input class="cx-input" id="orderDateFrom" name="date_from" type="date">
+
+            <div class="cx-orders-field">
+                <label class="cx-orders-field-label" for="orderDateFromTrigger">From date</label>
+                <div class="cx-picker-wrap cx-orders-date-picker" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                    <input type="hidden" id="orderDateFrom" name="date_from" data-cx-date-value aria-label="Orders from date">
+                    <button type="button" class="cx-picker-trigger cx-orders-date-trigger" id="orderDateFromTrigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="Choose start date">
+                        <span class="cx-picker-placeholder" data-cx-date-display>dd-mm-yyyy</span>
+                        <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="orderDateTo">To date</label>
-                <input class="cx-input" id="orderDateTo" name="date_to" type="date">
+
+            <div class="cx-orders-field">
+                <label class="cx-orders-field-label" for="orderDateToTrigger">To date</label>
+                <div class="cx-picker-wrap cx-orders-date-picker" data-cx-datepicker data-display-format="dd-mm-yyyy" data-placeholder="dd-mm-yyyy">
+                    <input type="hidden" id="orderDateTo" name="date_to" data-cx-date-value aria-label="Orders to date">
+                    <button type="button" class="cx-picker-trigger cx-orders-date-trigger" id="orderDateToTrigger" data-cx-date-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="Choose end date">
+                        <span class="cx-picker-placeholder" data-cx-date-display>dd-mm-yyyy</span>
+                        <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
-            <div class="col-12 col-md-4 d-flex gap-2">
-                <button class="cx-btn cx-btn-primary" type="submit">Apply filters</button>
-                <button class="cx-btn cx-btn-secondary" id="clearOrderFilters" type="button">Clear</button>
+        </div>
+
+        <div class="cx-orders-filter-actions">
+            <p><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Filter dates by when your order was placed.</p>
+            <div class="cx-orders-filter-buttons">
+                <button class="cx-btn cx-btn-primary" type="submit">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    Apply filters
+                </button>
+                <button class="cx-btn cx-btn-secondary" id="clearOrderFilters" type="button">Clear filters</button>
             </div>
         </div>
     </form>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 mb-0">Order history</h2>
-        <p class="mb-0 text-secondary" id="orderCount" aria-live="polite">Loading orders</p>
+    <div class="cx-orders-history-header">
+        <div>
+            <span class="cx-orders-kicker">Purchase history</span>
+            <h2>Order history</h2>
+        </div>
+        <p class="cx-orders-count" id="orderCount" aria-live="polite">Loading orders</p>
     </div>
 
-    <div class="cx-card p-4 mb-3" id="ordersLoading" role="status" aria-live="polite">
+    <div class="cx-card cx-orders-state cx-orders-loading" id="ordersLoading" role="status" aria-live="polite">
         <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
         Loading your orders…
     </div>
 
-    <div class="cx-alert is-danger mb-3" id="ordersError" role="alert" hidden>
+    <div class="cx-alert cx-alert-danger cx-orders-error" id="ordersError" role="alert" hidden>
         <p class="mb-2" id="ordersErrorMessage">We couldn't load your orders.</p>
         <button class="cx-btn cx-btn-secondary cx-btn-sm" id="retryOrders" type="button">Try again</button>
     </div>
 
-    <div class="cx-card p-4 text-center mb-3" id="ordersEmpty" hidden>
-        <h3 class="h5">No orders found</h3>
-        <p class="text-secondary">Your orders will appear here after you complete a purchase.</p>
-        <a class="cx-btn cx-btn-primary" href="{% url 'medicines_list' %}">Browse medicines</a>
+    <div class="cx-card cx-orders-empty" id="ordersEmpty" hidden>
+        <span class="cx-orders-empty-icon" aria-hidden="true"><i class="fa-solid fa-box-open"></i></span>
+        <span class="cx-orders-kicker">Nothing to show yet</span>
+        <h3>No orders found</h3>
+        <p>Your purchases will appear here once you place an order. You can browse the catalogue to get started.</p>
+        <a class="cx-btn cx-btn-primary" href="{% url 'medicines_list' %}">
+            <i class="fa-solid fa-capsules" aria-hidden="true"></i>
+            Browse medicines
+        </a>
     </div>
 
-    <div class="d-grid gap-3 d-none" id="ordersList" aria-live="polite"></div>
+    <div class="cx-orders-list d-grid gap-3 d-none" id="ordersList" aria-live="polite"></div>
 
     <nav class="cx-pagination-bar mt-4" id="ordersPagination" aria-label="Order pages" hidden>
         <p class="cx-pagination-summary mb-0" id="paginationSummary"></p>
@@ -74,6 +126,12 @@
 </section>
 {% endblock content %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+<link rel="stylesheet" href="{% static 'css/enduser/orders.css' %}">
+{% endblock extra_css %}
+
 {% block extra_js %}
+<script src="{% static 'js/custom_select.js' %}" defer></script>
 <script src="{% static 'js/enduser/order_list.js' %}" defer></script>
 {% endblock extra_js %}
