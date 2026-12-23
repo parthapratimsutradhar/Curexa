@@ -27,7 +27,8 @@ class PatientProfile(AddressModel):
     profile_picture = models.ImageField(
         upload_to='static/images/profile_pictures/',
         blank=True,
-        null=True
+        null=True,
+        max_length=500,
     )
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     height_cm = models.PositiveIntegerField(blank=True, null=True)
@@ -35,6 +36,15 @@ class PatientProfile(AddressModel):
 
     class Meta:
         db_table = 'patients'
+
+    @property
+    def profile_picture_url(self):
+        if not self.profile_picture:
+            return ""
+        image_name = self.profile_picture.name
+        if image_name.startswith(("http://", "https://")):
+            return image_name
+        return self.profile_picture.url
 
     def __str__(self):
         return f"Profile of {self.patient.get_full_name()} | Email: {self.patient.email} | Active: {self.patient.is_active}"

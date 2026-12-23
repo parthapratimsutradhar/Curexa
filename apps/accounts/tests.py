@@ -1,9 +1,12 @@
+from io import BytesIO
 from unittest.mock import patch
 from google.auth.exceptions import TransportError
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.test import override_settings
+from PIL import Image
 
 from apps.accounts.models import PatientProfile, User
 from apps.core.constants.default_values import Role
@@ -298,6 +301,29 @@ class PatientProfilePageTests(TestCase):
         self.assertNotContains(response, "John Smith")
         self.assertNotContains(response, "Lisinopril")
 
+    def test_profile_and_edit_page_use_default_photo_when_none_is_saved(self):
+        for url_name in ("patient_profile", "profile_edit"):
+            with self.subTest(page=url_name):
+                response = self.client.get(reverse(url_name))
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "/static/images/default_pic.jpg")
+                self.assertContains(response, 'alt="Default profile photo"')
+
+    def test_profile_displays_existing_cloudinary_picture_url(self):
+        picture_url = (
+            "https://res.cloudinary.com/curexa/image/upload/"
+            "v1/patients/profile-picture.jpg"
+        )
+        self.patient.profile_picture = picture_url
+        self.patient.save(update_fields=["profile_picture"])
+
+        response = self.client.get(reverse("patient_profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, picture_url)
+        self.assertContains(response, 'class="cx-profile-avatar"')
+
     def test_profile_displays_only_the_patient_identified_by_the_token(self):
         other_user = User.objects.create_user(
             email="other-profile@example.test",
@@ -354,6 +380,72 @@ class PatientProfilePageTests(TestCase):
         self.assertEqual(self.patient.height_cm, 160)
         self.assertEqual(self.patient.weight_kg, 58)
         self.assertEqual(self.patient.street, "New Lake Road")
+
+    @patch("apps.accounts.forms.cloudinary_upload_files")
+    def test_profile_photo_upload_is_saved_with_cloudinary_url(self, upload_photo):
+        image_buffer = BytesIO()
+        Image.new("RGB", (1, 1), color=(15, 98, 117)).save(image_buffer, format="PNG")
+        image = SimpleUploadedFile(
+            "profile-photo.png",
+            image_buffer.getvalue(),
+            content_type="image/png",
+        )
+        picture_url = (
+            "https://res.cloudinary.com/curexa/image/upload/"
+            "v1/patients/profile_pictures/"
+            f"profile-photo-{'x' * 100}.png"
+        )
+        self.assertGreater(len(picture_url), 100)
+        upload_photo.return_value = [picture_url]
+
+        response = self.client.post(
+            reverse("profile_edit"),
+            {
+                "first_name": "Asha",
+                "middle_name": "Devi",
+                "last_name": "Rao",
+                "profile_picture": image,
+            },
+        )
+
+        self.assertRedirects(response, reverse("patient_profile"))
+        upload_photo.assert_called_once()
+        self.assertEqual(
+            upload_photo.call_args.kwargs["folder_name"],
+            "patients/profile_pictures",
+        )
+        self.assertEqual(upload_photo.call_args.args[0][0].name, "profile-photo.png")
+        self.patient.refresh_from_db()
+        self.assertEqual(self.patient.profile_picture.name, picture_url)
+
+    def test_profile_photo_can_be_removed(self):
+        picture_url = (
+            "https://res.cloudinary.com/curexa/image/upload/"
+            "v1/patients/profile_pictures/profile-to-remove.jpg"
+        )
+        self.patient.profile_picture = picture_url
+        self.patient.save(update_fields=["profile_picture"])
+
+        edit_response = self.client.get(reverse("profile_edit"))
+        self.assertContains(edit_response, 'id="removeProfilePhoto"')
+
+        response = self.client.post(
+            reverse("profile_edit"),
+            {
+                "first_name": "Asha",
+                "middle_name": "Devi",
+                "last_name": "Rao",
+                "remove_profile_picture": "true",
+            },
+        )
+
+        self.assertRedirects(response, reverse("patient_profile"))
+        self.patient.refresh_from_db()
+        self.assertFalse(self.patient.profile_picture)
+        self.assertEqual(self.patient.profile_picture_url, "")
+
+        profile_response = self.client.get(reverse("patient_profile"))
+        self.assertContains(profile_response, "/static/images/default_pic.jpg")
 
     def test_invalid_future_dob_does_not_partially_update_profile(self):
         response = self.client.post(

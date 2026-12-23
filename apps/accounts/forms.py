@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core.constants.default_values import BLOOD_GROUP_CHOICES, Gender
+from apps.core.utilities.cloudinary_utils import cloudinary_upload_files
 
 
 def validate_profile_picture_size(image):
@@ -60,6 +61,11 @@ class PatientProfileForm(forms.Form):
         required=False,
         validators=[validate_profile_picture_size],
         help_text="Optional image, up to 5 MB.",
+    )
+    remove_profile_picture = forms.BooleanField(
+        label="Remove profile photo",
+        required=False,
+        widget=forms.HiddenInput(),
     )
 
     def __init__(self, *args, instance, **kwargs):
@@ -126,6 +132,16 @@ class PatientProfileForm(forms.Form):
             raise ValueError("Cannot save an invalid patient profile form.")
 
         data = self.cleaned_data
+        profile_picture_url = None
+        if data["profile_picture"]:
+            uploaded_urls = cloudinary_upload_files(
+                [data["profile_picture"]],
+                folder_name="patients/profile_pictures",
+            )
+            if not uploaded_urls or not uploaded_urls[0]:
+                raise ValidationError("The profile photo could not be uploaded.")
+            profile_picture_url = uploaded_urls[0]
+
         user = self.instance.patient
         with transaction.atomic():
             user.first_name = data["first_name"]
@@ -152,7 +168,9 @@ class PatientProfileForm(forms.Form):
                 "country",
             ):
                 setattr(self.instance, field, data[field])
-            if data["profile_picture"]:
-                self.instance.profile_picture = data["profile_picture"]
+            if profile_picture_url:
+                self.instance.profile_picture = profile_picture_url
+            elif data["remove_profile_picture"]:
+                self.instance.profile_picture = None
             self.instance.save()
         return self.instance

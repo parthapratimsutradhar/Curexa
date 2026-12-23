@@ -2,37 +2,86 @@
 {% load static %}
 {% block title %}Edit Profile | Curexa{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
+<header class="cx-page-header cx-profile-page-header">
     <div>
+        <span class="cx-profile-kicker"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Account settings</span>
         <h1>Edit your profile</h1>
-        <p>Update the health, contact, and address details you choose to share.</p>
+        <p>Update the contact, health, and address details you choose to share.</p>
     </div>
-    <a class="cx-btn cx-btn-secondary" href="{% url 'patient_profile' %}">Cancel</a>
+    <a class="cx-btn cx-btn-secondary" href="{% url 'patient_profile' %}">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Back to profile
+    </a>
 </header>
 {% endblock %}
 {% block content %}
-<section class="cx-card p-4 p-md-5" aria-labelledby="profile-edit-heading">
-    <h2 id="profile-edit-heading" class="h4">Profile details</h2>
-    <p class="text-secondary">Your emergency contact details are shown only on your own profile and emergency page.</p>
+<section class="cx-card cx-profile-edit-card" aria-labelledby="profile-edit-heading">
+    <div class="cx-profile-edit-intro">
+        <span class="cx-profile-section-icon" aria-hidden="true"><i class="fa-solid fa-user-pen"></i></span>
+        <div>
+            <h2 id="profile-edit-heading">Personal and care details</h2>
+            <p>Keep your information current so your care team can support you.</p>
+        </div>
+    </div>
+    {% if form.non_field_errors %}
+    <div class="cx-alert cx-alert-danger" role="alert">
+        {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
     <form id="patientProfileForm" method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        {% if form.non_field_errors %}
-        <div class="cx-alert is-danger" role="alert">
-            {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+        <div class="cx-profile-photo-card">
+            <div class="cx-profile-photo-preview">
+                <img
+                    id="profilePhotoPreview"
+                    class="cx-profile-avatar"
+                    {% if patient.profile_picture_url %}
+                    src="{{ patient.profile_picture_url }}"
+                    data-original-src="{{ patient.profile_picture_url }}"
+                    alt="Current profile photo"
+                    {% else %}
+                    src=""
+                    data-original-src=""
+                    alt=""
+                    hidden
+                    {% endif %}
+                >
+                <img id="profilePhotoPlaceholder" class="cx-profile-avatar cx-profile-avatar-placeholder" src="{% static 'images/default_pic.jpg' %}" alt="Default profile photo" {% if patient.profile_picture_url %}hidden{% endif %}>
+            </div>
+            <div class="cx-profile-photo-fields">
+                <div>
+                    <label class="cx-field-label" for="{{ form.profile_picture.id_for_label }}">Profile photo</label>
+                    <p id="profilePhotoHelp" class="cx-profile-photo-help">Choose an image up to 5 MB. Square photos fit best.</p>
+                </div>
+                {{ form.profile_picture }}
+                {% for error in form.profile_picture.errors %}<p class="cx-auth-status mb-0" role="alert">{{ error }}</p>{% endfor %}
+                <div class="cx-profile-photo-actions">
+                    {{ form.remove_profile_picture }}
+                    <button id="removeProfilePhoto" class="cx-profile-remove-photo-btn" type="button" {% if not patient.profile_picture_url %}hidden{% endif %}>
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        Remove photo
+                    </button>
+                    <p id="profilePhotoStatus" class="cx-profile-photo-status" role="status" aria-live="polite">{% if patient.profile_picture_url %}Current photo{% else %}No photo selected{% endif %}</p>
+                </div>
+            </div>
         </div>
-        {% endif %}
-        <div class="row g-3">
+        <div class="cx-profile-fields-grid">
             {% for field in form %}
-            <div class="{% if field.name == 'allergies' or field.name == 'chronic_conditions' or field.name == 'medications' or field.name == 'emergency_contacts' %}col-12{% else %}col-md-6{% endif %}">
+            {% if field.name != 'profile_picture' and field.name != 'remove_profile_picture' %}
+            <div class="cx-profile-field{% if field.name == 'allergies' or field.name == 'chronic_conditions' or field.name == 'medications' or field.name == 'emergency_contacts' %} cx-profile-field-wide{% endif %}">
                 <label class="cx-field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                 {{ field }}
                 {% if field.help_text %}<p class="form-text">{{ field.help_text }}</p>{% endif %}
                 {% for error in field.errors %}<p class="cx-auth-status mb-0" role="alert">{{ error }}</p>{% endfor %}
             </div>
+            {% endif %}
             {% endfor %}
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-            <button id="saveProfile" class="cx-btn cx-btn-primary" type="submit">Save changes</button>
+        <div class="cx-profile-form-actions">
+            <button id="saveProfile" class="cx-btn cx-btn-primary" type="submit">
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                Save changes
+            </button>
             <span id="profileSaveStatus" class="text-secondary" role="status" hidden>Saving your profile…</span>
         </div>
     </form>

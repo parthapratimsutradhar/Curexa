@@ -1,48 +1,66 @@
 {% extends "enduser/base.html" %}
+{% load static %}
 {% block title %}My Profile | Curexa{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
+<header class="cx-page-header cx-profile-page-header">
     <div>
+        <span class="cx-profile-kicker"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Patient profile</span>
         <h1>Your profile</h1>
-        <p>Review your contact, address, and health information.</p>
+        <p>Keep your contact and care details up to date.</p>
     </div>
-    <a class="cx-btn cx-btn-primary" href="{% url 'profile_edit' %}">Edit profile</a>
+    <a class="cx-btn cx-btn-primary" href="{% url 'profile_edit' %}">
+        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+        Edit profile
+    </a>
 </header>
 {% endblock %}
 {% block content %}
-<div class="row g-4">
-    <div class="col-lg-4">
-        <section class="cx-card p-4 h-100" aria-labelledby="profile-identity-title">
-            <h2 id="profile-identity-title" class="h4">{{ patient.patient.get_full_name }}</h2>
-            <p class="text-secondary">Patient ID: {{ patient.patient.short_public_id }}</p>
-            <dl class="cx-definition-list">
-                <div>
-                    <dt>Email</dt>
-                    <dd>{{ patient.patient.email }}</dd>
-                </div>
-                <div>
-                    <dt>Phone</dt>
-                    <dd>{{ patient.phone_number|default:"Not provided" }}</dd>
-                </div>
-                <div>
-                    <dt>Date of birth</dt>
-                    <dd>{% if patient.dob %}{{ patient.dob|date:"j M Y" }}{% else %}Not provided{% endif %}</dd>
-                </div>
-                <div>
-                    <dt>Gender</dt>
-                    <dd>{% if patient.gender %}{{ patient.get_gender_display|title }}{% else %}Not provided{% endif %}</dd>
-                </div>
-            </dl>
-        </section>
-    </div>
-
-    <div class="col-lg-8">
-        <section class="cx-card p-4 mb-4" aria-labelledby="health-information-title">
-            <div class="cx-section-heading">
-                <h2 id="health-information-title">Health information</h2>
-                <p>Only information saved in your profile is shown here.</p>
+<div class="cx-profile-grid">
+    <section class="cx-card cx-profile-identity-card" aria-labelledby="profile-identity-title">
+        <div class="cx-profile-cover" aria-hidden="true">
+            <span class="cx-profile-cover-mark"><i class="fa-solid fa-heart-pulse"></i></span>
+        </div>
+        <div class="cx-profile-identity-body">
+            <div class="cx-profile-avatar-wrap">
+                {% if patient.profile_picture_url %}
+                <img class="cx-profile-avatar" src="{{ patient.profile_picture_url }}" alt="Profile photo of {{ patient.patient.get_full_name|default:'patient' }}">
+                {% else %}
+                <img class="cx-profile-avatar cx-profile-avatar-placeholder" src="{% static 'images/default_pic.jpg' %}" alt="Default profile photo">
+                {% endif %}
             </div>
-            <dl class="cx-definition-list">
+            <span class="cx-profile-role-pill"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Patient account</span>
+            <h2 id="profile-identity-title">{{ patient.patient.get_full_name|default:"Curexa patient" }}</h2>
+            <p class="cx-profile-patient-id">Patient ID <strong>{{ patient.patient.short_public_id }}</strong></p>
+
+            <div class="cx-profile-contact-list">
+                <div class="cx-profile-contact-item">
+                    <span class="cx-profile-contact-icon" aria-hidden="true"><i class="fa-solid fa-envelope"></i></span>
+                    <div>
+                        <span>Email address</span>
+                        <strong>{{ patient.patient.email }}</strong>
+                    </div>
+                </div>
+                <div class="cx-profile-contact-item">
+                    <span class="cx-profile-contact-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span>
+                    <div>
+                        <span>Phone number</span>
+                        <strong>{{ patient.phone_number|default:"Not provided" }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="cx-profile-content">
+        <section class="cx-card cx-profile-section" aria-labelledby="health-information-title">
+            <div class="cx-profile-section-heading">
+                <span class="cx-profile-section-icon" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+                <div>
+                    <h2 id="health-information-title">Health information</h2>
+                    <p>Only details saved in your profile are shown here.</p>
+                </div>
+            </div>
+            <dl class="cx-definition-list cx-profile-detail-grid">
                 <div>
                     <dt>Blood group</dt>
                     <dd>{{ patient.blood_group|default:"Not provided" }}</dd>
@@ -67,15 +85,26 @@
                     <dt>Weight</dt>
                     <dd>{% if patient.weight_kg %}{{ patient.weight_kg }} kg{% else %}Not provided{% endif %}</dd>
                 </div>
+                <div>
+                    <dt>Date of birth</dt>
+                    <dd>{% if patient.dob %}{{ patient.dob|date:"j M Y" }}{% else %}Not provided{% endif %}</dd>
+                </div>
+                <div>
+                    <dt>Gender</dt>
+                    <dd>{% if patient.gender %}{{ patient.get_gender_display|title }}{% else %}Not provided{% endif %}</dd>
+                </div>
             </dl>
         </section>
 
-        <section class="cx-card p-4" aria-labelledby="address-information-title">
-            <div class="cx-section-heading">
-                <h2 id="address-information-title">Address and emergency contact</h2>
-                <p>Keep these details current for care and delivery coordination.</p>
+        <section class="cx-card cx-profile-section" aria-labelledby="address-information-title">
+            <div class="cx-profile-section-heading">
+                <span class="cx-profile-section-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
+                <div>
+                    <h2 id="address-information-title">Address and emergency contact</h2>
+                    <p>Keep these details current for care and delivery coordination.</p>
+                </div>
             </div>
-            <dl class="cx-definition-list">
+            <dl class="cx-definition-list cx-profile-detail-grid cx-profile-address-grid">
                 <div>
                     <dt>Address</dt>
                     <dd>
@@ -91,7 +120,10 @@
                     <dd>{{ patient.emergency_contacts|default:"Not provided"|linebreaksbr }}</dd>
                 </div>
             </dl>
-            <a class="cx-btn cx-btn-secondary mt-3" href="{% url 'check_prescription' %}">View prescriptions</a>
+            <a class="cx-btn cx-btn-secondary cx-profile-prescriptions-link" href="{% url 'check_prescription' %}">
+                <i class="fa-solid fa-file-prescription" aria-hidden="true"></i>
+                View prescriptions
+            </a>
         </section>
     </div>
 </div>
