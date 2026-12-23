@@ -2,11 +2,16 @@
 {% load static %}
 {% block title %}Health Assistant | Curexa{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <h1>Health assistant</h1>
-        <p>Share a symptom to receive general guidance from Curexa's symptom rules.</p>
+<header class="cx-chat-page-header" aria-labelledby="chatPageTitle">
+    <div class="cx-chat-page-title">
+        <span class="cx-chat-page-icon" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
+        <div>
+            <p class="cx-chat-page-kicker">Care guidance</p>
+            <h1 id="chatPageTitle">Health assistant</h1>
+            <p>Describe what's bothering you for general guidance and care options.</p>
+        </div>
     </div>
+    <span class="cx-chat-page-status"><span aria-hidden="true"></span> General guidance</span>
 </header>
 {% endblock %}
 {% block content %}
@@ -14,43 +19,80 @@
     data-api-url="{% url 'chat_api' %}"
     data-booking-url="{% url 'appointment_book' %}"
     data-emergency-url="{% url 'emergency_care' %}"
-    class="cx-chat-layout">
-    <div class="cx-card p-3 p-md-4">
-        <p class="cx-alert is-warning" role="note">
-            This assistant cannot diagnose illness or replace a clinician. For a life-threatening emergency, call
-            <a href="tel:112">112</a>.
-        </p>
+    class="cx-chat-layout" aria-label="Health assistant chat">
+    <div class="cx-chat-panel">
+        <div class="cx-chat-panel-header">
+            <span class="cx-chat-avatar" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+            <div>
+                <h2>Curexa assistant</h2>
+                <p>General symptom guidance</p>
+            </div>
+            <span class="cx-chat-ready"><span aria-hidden="true"></span> Ready</span>
+        </div>
         <div id="chatMessages" class="cx-chat-transcript" role="log" aria-live="polite" aria-relevant="additions">
             <article class="cx-chat-message cx-chat-message-assistant">
-                <h2 class="h6">Curexa assistant</h2>
-                <p>Tell me your main symptoms and how long they have been present. I can offer general guidance and suggest a care option.</p>
+                <h2 class="h6">Hi, I'm here to help.</h2>
+                <p>Tell me your main symptoms and how long they've been present. I can offer general guidance and suggest a care option.</p>
             </article>
         </div>
-        <p id="chatLoading" class="cx-alert is-info" role="status" hidden>Reviewing your message…</p>
-        <div id="chatError" class="cx-alert is-danger" role="alert" hidden>
+        <p id="chatLoading" class="cx-alert is-info cx-chat-loading" role="status" hidden>
+            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Reviewing your message…
+        </p>
+        <div id="chatError" class="cx-alert is-danger cx-chat-error" role="alert" hidden>
             <span id="chatErrorMessage">The assistant could not respond.</span>
             <button id="chatRetry" class="cx-btn cx-btn-secondary cx-btn-sm" type="button" disabled>Retry</button>
         </div>
-        <div class="cx-chat-prompts" aria-label="Example symptoms">
-            <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" data-chat-prompt="I have a fever">Fever</button>
-            <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" data-chat-prompt="I have a headache">Headache</button>
-            <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" data-chat-prompt="I have a cough">Cough</button>
-            <button class="cx-btn cx-btn-secondary cx-btn-sm" type="button" data-chat-prompt="My stomach hurts">Stomach ache</button>
+        <div class="cx-chat-example-section">
+            <p class="cx-chat-example-heading">Try a starting point</p>
+            <div class="cx-chat-prompts" aria-label="Example symptoms">
+                <button class="cx-btn cx-btn-outline-primary cx-btn-sm" type="button" data-chat-prompt="I have a fever">Fever</button>
+                <button class="cx-btn cx-btn-outline-primary cx-btn-sm" type="button" data-chat-prompt="I have a headache">Headache</button>
+                <button class="cx-btn cx-btn-outline-primary cx-btn-sm" type="button" data-chat-prompt="I have a cough">Cough</button>
+                <button class="cx-btn cx-btn-outline-primary cx-btn-sm" type="button" data-chat-prompt="My stomach hurts">Stomach ache</button>
+            </div>
         </div>
         <form id="chatForm" class="cx-chat-form">
             {% csrf_token %}
-            <label class="cx-field-label" for="chatInput">Describe your symptoms</label>
+            <label class="visually-hidden" for="chatInput">Describe your symptoms</label>
             <div class="cx-chat-input-row">
-                <input id="chatInput" class="cx-input" type="text" maxlength="500" required
-                    placeholder="For example: fever and cough for two days">
-                <button id="chatSend" class="cx-btn cx-btn-primary" type="submit">Send</button>
+                <textarea id="chatInput" class="cx-input cx-chat-composer-input" rows="2" maxlength="500" required
+                    placeholder="Describe your symptoms and when they started"></textarea>
+                <button id="chatSend" class="cx-btn cx-btn-primary cx-chat-send" type="submit">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Send</span>
+                </button>
             </div>
+            <p class="cx-chat-composer-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> Avoid including names or contact details.</p>
         </form>
     </div>
-    <div class="cx-chat-footer-actions">
-        <a class="cx-btn cx-btn-secondary" href="{% url 'appointment_book' %}">Book an appointment</a>
-        <a class="cx-btn cx-btn-danger" href="{% url 'emergency_care' %}">Emergency help</a>
-    </div>
+    <aside class="cx-chat-sidebar" aria-label="Assistant information and care options">
+        <section class="cx-chat-sidebar-card">
+            <div class="cx-chat-sidebar-heading">
+                <span class="cx-chat-sidebar-icon" aria-hidden="true"><i class="fa-solid fa-list-check"></i></span>
+                <h2>Get useful guidance</h2>
+            </div>
+            <p>A little context can help make the response more useful.</p>
+            <ul class="cx-chat-detail-list">
+                <li><span>1</span><span>What symptoms you notice</span></li>
+                <li><span>2</span><span>How long they've been present</span></li>
+                <li><span>3</span><span>Anything that makes them change</span></li>
+            </ul>
+        </section>
+        <section class="cx-chat-sidebar-card cx-chat-safety-card" role="note">
+            <div class="cx-chat-sidebar-heading">
+                <span class="cx-chat-sidebar-icon" aria-hidden="true"><i class="fa-solid fa-shield-heart"></i></span>
+                <h2>When it's urgent</h2>
+            </div>
+            <p>This assistant can't diagnose or replace a clinician. For a life-threatening emergency, call 112.</p>
+            <a class="cx-btn cx-btn-danger cx-chat-call-emergency" href="tel:112"><i class="fa-solid fa-phone" aria-hidden="true"></i> Call 112</a>
+        </section>
+        <section class="cx-chat-sidebar-card cx-chat-care-card">
+            <h2>Need more support?</h2>
+            <div class="cx-chat-footer-actions">
+                <a class="cx-btn cx-btn-secondary" href="{% url 'appointment_book' %}">Book an appointment</a>
+                <a class="cx-btn cx-btn-outline-primary" href="{% url 'emergency_care' %}">Emergency information</a>
+            </div>
+        </section>
+    </aside>
 </section>
 {% endblock %}
 {% block extra_js %}

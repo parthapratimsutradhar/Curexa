@@ -1,112 +1,122 @@
 {% extends "enduser/base.html" %}
-{% load static %}
-{% block title %}Emergency Information | Curexa{% endblock %}
+{% block title %}Emergency Help | Curexa{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <p class="cx-eyebrow">Emergency information</p>
-        <h1>Get urgent help</h1>
-        <p>Curexa is not an emergency response service. Contact emergency services directly for urgent help.</p>
+<section class="cx-emergency-hero" aria-labelledby="emergency-title">
+    <div class="cx-emergency-hero-copy">
+        <p class="cx-emergency-eyebrow"><i class="fa-solid fa-truck-medical" aria-hidden="true"></i> Emergency support</p>
+        <h1 id="emergency-title">Get help now.</h1>
+        <p>If someone's life is at risk, call 112 and follow the dispatcher's instructions.</p>
+        <div class="cx-emergency-call-actions" role="group" aria-label="Emergency phone numbers">
+            <a class="cx-btn cx-emergency-call cx-emergency-call-primary" href="tel:112">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                <span><small>National emergency</small><strong>Call 112</strong></span>
+            </a>
+            <a class="cx-btn cx-emergency-call cx-emergency-call-secondary" href="tel:108">
+                <i class="fa-solid fa-truck-medical" aria-hidden="true"></i>
+                <span><small>Ambulance</small><strong>Call 108</strong></span>
+            </a>
+        </div>
     </div>
-</header>
+    <div class="cx-emergency-hero-art" aria-hidden="true">
+        <div class="cx-emergency-orbit"></div>
+        <div class="cx-emergency-hero-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+    </div>
+</section>
 {% endblock %}
 {% block content %}
-<section class="cx-card p-4 p-md-5" aria-labelledby="emergency-numbers">
-    <div class="cx-section-heading">
-        <h2 id="emergency-numbers">Emergency numbers in India</h2>
-        <p>Call the appropriate service. If unsure, call 112.</p>
-    </div>
-    <div class="row g-3">
-        <div class="col-sm-6">
-            <div class="cx-emergency-number h-100">
-                <span>National emergency response</span>
-                <strong>112</strong>
-                <a class="cx-btn cx-btn-danger mt-3" href="tel:112"><i class="fa-solid fa-phone" aria-hidden="true"></i> Call 112</a>
+<div class="cx-emergency-page">
+    <section class="cx-emergency-prep" aria-labelledby="emergency-prep-heading">
+        <div class="cx-emergency-section-heading">
+            <div>
+                <p class="cx-emergency-section-kicker">Before responders arrive</p>
+                <h2 id="emergency-prep-heading">What to share when you call</h2>
+                <p>Share what you know. Do not delay the call to look up details.</p>
             </div>
         </div>
-        <div class="col-sm-6">
-            <div class="cx-emergency-number h-100">
-                <span>Ambulance</span>
-                <strong>108</strong>
-                <a class="cx-btn cx-btn-danger mt-3" href="tel:108"><i class="fa-solid fa-phone" aria-hidden="true"></i> Call 108</a>
+        <div class="cx-emergency-prep-grid">
+            <article class="cx-emergency-prep-card">
+                <span class="cx-emergency-prep-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
+                <div>
+                    <h3>Your location</h3>
+                    <p>Give the exact address, a nearby landmark, and the best way to reach you.</p>
+                </div>
+            </article>
+            <article class="cx-emergency-prep-card">
+                <span class="cx-emergency-prep-icon" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>
+                <div>
+                    <h3>What is happening</h3>
+                    <p>Describe what happened, who needs help, and when it started.</p>
+                </div>
+            </article>
+            <article class="cx-emergency-prep-card">
+                <span class="cx-emergency-prep-icon" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+                <div>
+                    <h3>Known health details</h3>
+                    <p>Share any known conditions, allergies, and medicines.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    {% if medical_card %}
+    <section class="cx-card cx-emergency-medical-card" aria-labelledby="emergency-medical-card-title">
+        <div class="cx-emergency-section-heading">
+            <div>
+                <p class="cx-emergency-section-kicker">For responders</p>
+                <h2 id="emergency-medical-card-title">Your emergency medical card</h2>
+                <p>Share these details with emergency responders.</p>
+            </div>
+            <a class="cx-btn cx-btn-secondary" href="{% url 'profile_edit' %}">Update details</a>
+        </div>
+        <dl class="cx-definition-list">
+            <div>
+                <dt>Name</dt>
+                <dd>{{ medical_card.patient.get_full_name }}</dd>
+            </div>
+            <div>
+                <dt>Blood group</dt>
+                <dd>{{ medical_card.blood_group|default:"Not provided" }}</dd>
+            </div>
+            <div>
+                <dt>Allergies</dt>
+                <dd>{{ medical_card.allergies|default:"Not provided"|linebreaksbr }}</dd>
+            </div>
+            <div>
+                <dt>Chronic conditions</dt>
+                <dd>{{ medical_card.chronic_conditions|default:"Not provided"|linebreaksbr }}</dd>
+            </div>
+            <div>
+                <dt>Current medications</dt>
+                <dd>{{ medical_card.medications|default:"Not provided"|linebreaksbr }}</dd>
+            </div>
+            <div>
+                <dt>Emergency contact(s)</dt>
+                <dd>{{ medical_card.emergency_contacts|default:"Not provided"|linebreaksbr }}</dd>
+            </div>
+            <div>
+                <dt>Contact phone</dt>
+                <dd>{{ medical_card.phone_number|default:"Not provided" }}</dd>
+            </div>
+        </dl>
+    </section>
+    {% endif %}
+
+    <section class="cx-emergency-care" aria-labelledby="urgent-care-options">
+        <div class="cx-emergency-section-heading">
+            <div>
+                <p class="cx-emergency-section-kicker">More care options</p>
+                <h2 id="urgent-care-options">Find nearby care</h2>
+                <p>Check availability with the facility before travelling.</p>
             </div>
         </div>
-    </div>
-</section>
-
-{% if medical_card %}
-<section class="cx-card p-4 mt-4" aria-labelledby="emergency-medical-card-title">
-    <div class="cx-section-heading">
-        <h2 id="emergency-medical-card-title">Your emergency medical card</h2>
-        <p>This is the information saved in your profile. Keep it current and tell emergency responders directly.</p>
-    </div>
-    <dl class="cx-definition-list">
-        <div>
-            <dt>Name</dt>
-            <dd>{{ medical_card.patient.get_full_name }}</dd>
+        <div class="cx-emergency-care-actions">
+            <a class="cx-btn cx-btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=urgent%20care%20near%20me" target="_blank" rel="noopener noreferrer">
+                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Search urgent care
+            </a>
+            <a class="cx-btn cx-btn-outline-primary" href="{% url 'appointment_book' %}">Book a doctor appointment</a>
+            <a class="cx-btn cx-btn-secondary" href="{% url 'patient_profile' %}">View your health profile</a>
         </div>
-        <div>
-            <dt>Blood group</dt>
-            <dd>{{ medical_card.blood_group|default:"Not provided" }}</dd>
-        </div>
-        <div>
-            <dt>Allergies</dt>
-            <dd>{{ medical_card.allergies|default:"Not provided"|linebreaksbr }}</dd>
-        </div>
-        <div>
-            <dt>Chronic conditions</dt>
-            <dd>{{ medical_card.chronic_conditions|default:"Not provided"|linebreaksbr }}</dd>
-        </div>
-        <div>
-            <dt>Current medications</dt>
-            <dd>{{ medical_card.medications|default:"Not provided"|linebreaksbr }}</dd>
-        </div>
-        <div>
-            <dt>Emergency contact(s)</dt>
-            <dd>{{ medical_card.emergency_contacts|default:"Not provided"|linebreaksbr }}</dd>
-        </div>
-        <div>
-            <dt>Contact phone</dt>
-            <dd>{{ medical_card.phone_number|default:"Not provided" }}</dd>
-        </div>
-    </dl>
-    <a class="cx-btn cx-btn-secondary mt-3" href="{% url 'profile_edit' %}">Update medical card</a>
-</section>
-{% endif %}
-
-<section class="cx-section" aria-labelledby="urgent-care-options">
-    <div class="cx-section-heading">
-        <h2 id="urgent-care-options">Find nearby care</h2>
-        <p>Maps uses your location settings; verify facility availability by contacting them.</p>
-    </div>
-    <div class="cx-emergency-actions">
-        <a class="cx-btn cx-btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=urgent%20care%20near%20me" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Search urgent care
-        </a>
-        <a class="cx-btn cx-btn-outline-primary" href="{% url 'appointment_book' %}">Book a doctor appointment</a>
-        <a class="cx-btn cx-btn-secondary" href="{% url 'patient_profile' %}">View your health profile</a>
-    </div>
-</section>
-
-<section class="cx-section" aria-labelledby="first-aid-heading">
-    <div class="cx-safety-note mb-4">
-        <strong>Call 112 first for a life-threatening emergency.</strong>
-        <span>Follow the emergency operator's instructions. These brief prompts do not replace professional medical care.</span>
-    </div>
-    <div class="cx-section-heading">
-        <h2 id="first-aid-heading">Emergency guidance</h2>
-        <p>Open a topic for a reminder to contact emergency services and follow dispatcher instructions.</p>
-    </div>
-    <div class="cx-guide-grid">
-        <button type="button" class="cx-btn cx-btn-outline-primary" data-first-aid="cpr">CPR / unresponsive person</button>
-        <button type="button" class="cx-btn cx-btn-outline-primary" data-first-aid="bleeding">Severe bleeding</button>
-        <button type="button" class="cx-btn cx-btn-outline-primary" data-first-aid="burns">Serious burns</button>
-        <button type="button" class="cx-btn cx-btn-outline-primary" data-first-aid="choking">Choking</button>
-        <button type="button" class="cx-btn cx-btn-outline-primary" data-first-aid="fracture">Possible fracture</button>
-        <button type="button" class="cx-btn cx-btn-outline-primary" data-first-aid="stroke">Possible stroke</button>
-    </div>
-</section>
+    </section>
+</div>
 {% endblock %}
-{% block extra_js %}
-<script src="{% static 'js/enduser/emergency.js' %}" defer></script>
-{% endblock %}
+{% block emergency_button %}{% endblock %}
