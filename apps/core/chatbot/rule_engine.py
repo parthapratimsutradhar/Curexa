@@ -7,7 +7,51 @@ _NEGATION_WORDS = {"no", "not", "without", "deny", "denies", "denied"}
 
 def _normalize_text(text: str) -> str:
     text = (text or "").lower()
-    text = re.sub(r"[\r\n\t]+", " ", text)
+    text = re.sub(r"[\r\n\t]+", " messageboundary ", text)
+    text = re.sub(r"[.!?,;]+", " messageboundary ", text)
+    text = re.sub(
+        r"\b(?:my\s+)?head\s+(?:is\s+)?(?:hurts?|aches?|aching|pain)\b",
+        " headache ",
+        text,
+    )
+    text = re.sub(r"\bpain\s+in\s+(?:my\s+)?head\b", " headache ", text)
+    text = re.sub(
+        r"\b(?:pain|ache|aching)\s+(?:when|while|to)\s+(?:i\s+)?open(?:ing)?\s+(?:my\s+)?eyes?\b",
+        " eye pain ",
+        text,
+    )
+    text = re.sub(r"\b(?:my\s+)?eyes?\s+(?:hurt|hurts|ache|aches|aching|pain)\b", " eye pain ", text)
+    text = re.sub(r"\b(?:pain|ache|aching)\s+in\s+(?:my\s+)?eyes?\b", " eye pain ", text)
+    text = re.sub(r"\b(?:my\s+)?face\s+(?:is\s+)?drooping\b", " face drooping ", text)
+    text = re.sub(r"\b(?:my\s+)?speech\s+(?:is\s+)?slurred\b", " slurred speech ", text)
+    text = re.sub(
+        r"\b(?:redness|red|bloodshot)\s+(?:in|of)\s+(?:(?:my|the)\s+)?(?:(?:right|left)\s+)?eyes?\b",
+        " eye redness ",
+        text,
+    )
+    text = re.sub(
+        r"\b(?:(?:my|the)\s+)?(?:(?:right|left)\s+)?eyes?\s+(?:(?:is|are)\s+)?(?:red|bloodshot)\b",
+        " eye redness ",
+        text,
+    )
+    text = re.sub(
+        r"\bvision\s+(?:is\s+)?(?:(?:somewhat|a bit)\s+)?(?:blur|blurry|blurred)\b",
+        " blurred vision ",
+        text,
+    )
+    text = re.sub(r"\b(?:blur|blurry|blurred)\s+(?:vision|sight)\b", " blurred vision ", text)
+    text = re.sub(r"\b(?:blur|blurry|blurred)\b(?!\s+vision\b)", " blurred vision ", text)
+    text = re.sub(
+        r"\b(?:it\s+)?burns?\s+(?:when|while)\s+(?:i\s+)?(?:urinating|urinate|peeing|pee|pass(?:ing)?\s+urine)\b",
+        " burning when urinating ",
+        text,
+    )
+    text = re.sub(
+        r"\bburning\s+(?:when|while)\s+(?:i\s+)?(?:urinating|urinate|peeing|pee)\b",
+        " burning when urinating ",
+        text,
+    )
+    text = re.sub(r"\bdiscarge\b", "discharge", text)
     text = re.sub(r"[^a-z0-9\s]+", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
@@ -29,6 +73,8 @@ def _tokenize(text: str) -> List[str]:
 
 def _is_negated(tokens: List[str], start_index: int) -> bool:
     window = tokens[max(0, start_index - 2) : start_index]
+    if "messageboundary" in window:
+        window = window[window.index("messageboundary") + 1 :]
     return any(t in _NEGATION_WORDS for t in window)
 
 
@@ -44,17 +90,18 @@ def _phrase_present(text: str, phrase: str) -> bool:
 
     if len(phrase_tokens) == 1:
         target = phrase_tokens[0]
+        latest_match: Optional[bool] = None
         for i, tok in enumerate(text_tokens):
-            if tok == target and not _is_negated(text_tokens, i):
-                return True
-        return False
+            if tok == target:
+                latest_match = not _is_negated(text_tokens, i)
+        return latest_match is True
 
-    # Contiguous multi-token phrase match
+    latest_match: Optional[bool] = None
     n = len(phrase_tokens)
     for i in range(0, len(text_tokens) - n + 1):
-        if text_tokens[i : i + n] == phrase_tokens and not _is_negated(text_tokens, i):
-            return True
-    return False
+        if text_tokens[i : i + n] == phrase_tokens:
+            latest_match = not _is_negated(text_tokens, i)
+    return latest_match is True
 
 
 def _get_match_lists(rule: Dict[str, Any]) -> Tuple[List[str], List[str], List[str]]:

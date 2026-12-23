@@ -10,7 +10,8 @@
           "face drooping",
           "facial droop",
           "arm weakness",
-          "leg weakness",
+          "one-sided leg weakness",
+          "weakness on one side",
           "slurred speech",
           "difficulty speaking",
           "sudden confusion"
@@ -128,6 +129,44 @@
       "priority": 100
     },
     {
+      "id": "routine_headache_eye_discomfort",
+      "match": {
+        "all": [
+          "headache",
+          "eye pain"
+        ]
+      },
+      "severity": "routine",
+      "condition": "Recurring headache with eye discomfort (needs assessment)",
+      "advice": "I can't determine the cause by chat. Because the headaches recur with eye pain, arrange an in-person assessment with a clinician. Seek urgent care for a sudden severe headache, new vision loss or blurring, a red painful eye, fever with a stiff neck, weakness, confusion, or fainting.",
+      "doctor": "Ophthalmologist",
+      "followup_questions": [
+        "Any blurred or double vision, reduced sight, or a red or swollen eye?",
+        "Does bright light worsen the pain, or do you have nausea or vomiting?",
+        "How long does each episode last?",
+        "Is this headache pattern new or getting worse?"
+      ],
+      "priority": 25
+    },
+    {
+      "id": "routine_headache_unspecified",
+      "match": {
+        "all": [
+          "headache"
+        ]
+      },
+      "severity": "routine",
+      "condition": "Headache (cause unclear from chat)",
+      "advice": "I can't determine the cause from chat. Arrange a clinician visit if the headache is recurring, new, or affecting daily activities. Seek urgent care for a sudden severe headache, vision loss, weakness, confusion, fainting, or fever with a stiff neck.",
+      "doctor": "General Physician",
+      "followup_questions": [
+        "Did it start suddenly, or is it the worst headache you've had?",
+        "Any vision changes, weakness, confusion, fainting, fever, or a stiff neck?",
+        "How often does it happen, and how long does each episode last?"
+      ],
+      "priority": 0
+    },
+    {
       "id": "urgent_high_fever_dehydration",
       "match": {
         "all": [
@@ -222,7 +261,7 @@
         "Any wheezing or shortness of breath?",
         "Any fever or thick, foul-smelling nasal discharge?"
       ],
-      "priority": 0
+      "priority": 15
     },
     {
       "id": "urgent_asthma_wheeze",
@@ -413,6 +452,49 @@
       "priority": 50
     },
     {
+      "id": "emergency_red_eye_vision_loss",
+      "match": {
+        "all": [
+          "eye redness"
+        ],
+        "any": [
+          "vision loss",
+          "sudden vision loss",
+          "cannot see",
+          "can't see",
+          "loss of sight"
+        ]
+      },
+      "severity": "emergency",
+      "condition": "Red eye with vision loss",
+      "advice": "A red eye with vision loss needs emergency assessment now. Do not drive yourself; call emergency services or have someone take you to emergency care.",
+      "doctor": "Emergency Medicine",
+      "followup_questions": [],
+      "priority": 100
+    },
+    {
+      "id": "urgent_red_eye_warning_signs",
+      "match": {
+        "all": [
+          "eye redness"
+        ],
+        "any": [
+          "blurred vision",
+          "vision changes",
+          "light sensitivity",
+          "photophobia",
+          "severe eye pain",
+          "contact lenses"
+        ]
+      },
+      "severity": "urgent",
+      "condition": "Red eye with a vision or pain warning sign",
+      "advice": "A red eye with blurred vision, light sensitivity, severe pain, or contact-lens use needs same-day eye-care assessment. Seek emergency care now for sudden vision loss, rapidly worsening symptoms, or a severe eye injury.",
+      "doctor": "Ophthalmologist",
+      "followup_questions": [],
+      "priority": 70
+    },
+    {
       "id": "routine_conjunctivitis_like",
       "match": {
         "any": [
@@ -423,13 +505,14 @@
         ]
       },
       "severity": "routine",
-      "condition": "Eye irritation or conjunctivitis pattern (needs confirmation)",
-      "advice": "Avoid touching/rubbing eyes and monitor symptoms. Seek urgent eye care if you have severe eye pain, light sensitivity, sudden vision changes, or if you wear contact lenses with redness/pain.",
+      "condition": "Eye irritation or redness (cause unclear)",
+      "advice": "I can't determine the cause from chat. Avoid rubbing the eye. Seek same-day eye care if vision becomes blurred, you develop light sensitivity or significant pain, or you wear contact lenses with a red painful eye.",
       "doctor": "Ophthalmologist",
       "followup_questions": [
-        "Any severe pain, light sensitivity, or vision changes?",
+        "Any blurred vision or light sensitivity?",
+        "Any significant eye pain?",
         "Do you wear contact lenses?",
-        "Is there thick discharge or both eyes affected?"
+        "Any discharge, swelling, or does it affect one or both eyes?"
       ],
       "priority": 10
     },

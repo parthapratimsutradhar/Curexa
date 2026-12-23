@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -33,6 +34,14 @@ class EmergencyMedicalCardTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Call 112")
+        self.assertContains(response, "follow the dispatcher's instructions.")
+        self.assertContains(response, "What to share when you call")
+        self.assertContains(response, "Your location")
+        self.assertContains(response, "Known health details")
+        self.assertNotContains(response, "Quick guidance")
+        self.assertNotContains(response, "data-first-aid")
+        self.assertEqual(response.content.decode().count("dispatcher"), 1)
+        self.assertNotContains(response, 'class="cx-emergency-fab"')
         self.assertNotContains(response, "Tara Patel")
         self.assertNotContains(response, "Latex")
 
@@ -121,7 +130,9 @@ class ChatbotEndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "enduser/chatbot/chatbot.html")
         self.assertIn("csrftoken", response.cookies)
-        self.assertContains(response, "This assistant cannot diagnose illness")
+        self.assertContains(response, "This assistant can't diagnose or replace a clinician.")
+        self.assertContains(response, "Try a starting point")
+        self.assertContains(response, 'id="chatInput"')
         self.assertContains(response, "js/enduser/chatbot.js")
 
     @patch(
@@ -140,7 +151,195 @@ class ChatbotEndpointTests(TestCase):
             response.json(),
             {"reply": {"severity": "routine", "condition": "Example"}},
         )
-        diagnose.assert_called_once_with("headache for one day")
+        diagnose.assert_called_once_with("headache for one day", history=[])
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_chat_api_uses_history_and_specific_headache_details(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=(
+                '{"message":"my head hurt in middle part of it, it happens sometimes a month. '
+                'moderate, eye pain to open", "history":["I have a headache"]}'
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "routine_headache_eye_discomfort")
+        self.assertEqual(reply["severity"], "routine")
+        self.assertIn("feels moderate", reply["advice"])
+        self.assertIn("about monthly", reply["advice"])
+        self.assertIn("opening your eyes causes pain", reply["advice"])
+        self.assertTrue(any("vision" in question.lower() for question in reply["followup_questions"]))
+        self.assertFalse(any("how severe" in question.lower() for question in reply["followup_questions"]))
+        self.assertFalse(any("how often" in question.lower() for question in reply["followup_questions"]))
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_chat_api_does_not_repeat_headache_questions_the_user_answered(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {
+                    "message": "same as last time",
+                    "history": [
+                        "I have a headache",
+                        "My head hurt in the middle, about once a month, moderate, and eye pain to open",
+                        "No vision changes or red eye. Bright light does not worsen it. It lasts two hours and is not getting worse.",
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "routine_headache_eye_discomfort")
+        self.assertEqual(reply["followup_questions"], [])
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_chat_api_recognizes_colloquial_head_and_eye_pain(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps({"message": "My head hurts and my eyes hurt to open"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["reply"]["rule_id"],
+            "routine_headache_eye_discomfort",
+        )
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_headache_red_flags_override_routine_eye_guidance(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {
+                    "message": "I have a sudden severe headache with vision loss and eye pain",
+                    "history": ["I have a headache"],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "emergency_severe_headache_neuro")
+        self.assertEqual(reply["severity"], "emergency")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_red_eye_language_gets_specific_routine_guidance(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps({"message": "I have redness in my eye"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "routine_conjunctivitis_like")
+        self.assertEqual(reply["severity"], "routine")
+        self.assertEqual(reply["condition"], "Eye irritation or redness (cause unclear)")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_red_eye_followups_advance_when_duration_and_pain_are_reported(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {
+                    "message": "It has been 3 days, mild, no significant pain",
+                    "history": ["I have redness in my eye"],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "routine_conjunctivitis_like")
+        self.assertIn("3 days", reply["advice"])
+        self.assertIn("mild", reply["advice"])
+        self.assertFalse(
+            any("significant eye pain" in question.lower() for question in reply["followup_questions"])
+        )
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_red_eye_with_blurred_vision_escalates_and_acknowledges_reported_details(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {
+                    "message": "yes light vision is somewhat blur now no no discarge only right eye",
+                    "history": [
+                        "i have redness in my eye",
+                        "redness in the eye and eye strain, 3 day's mild no",
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "urgent_red_eye_warning_signs")
+        self.assertEqual(reply["severity"], "urgent")
+        self.assertIn("right eye", reply["advice"])
+        self.assertIn("3 days", reply["advice"])
+        self.assertIn("blurred vision", reply["advice"])
+        self.assertIn("no discharge", reply["advice"])
+        self.assertIn("same-day assessment", reply["advice"])
+        self.assertEqual(reply["followup_questions"], [])
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_red_eye_with_vision_loss_is_emergency(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {
+                    "message": "My eye is red and I suddenly can't see",
+                    "history": ["redness in the eye and eye strain, 3 day's mild no"],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "emergency_red_eye_vision_loss")
+        self.assertEqual(reply["severity"], "emergency")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_negated_eye_warning_signs_remain_routine(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {
+                    "message": "No blurred vision, no light sensitivity, only mild redness",
+                    "history": ["I have redness in my eye"],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["reply"]["severity"], "routine")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_single_headache_uses_specific_questions_instead_of_generic_fallback(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data='{"message":"I have a headache"}',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "routine_headache_unspecified")
+        self.assertEqual(reply["severity"], "routine")
+        self.assertNotEqual(reply["condition"], "Symptoms need more details")
+        self.assertTrue(any("worst headache" in question.lower() for question in reply["followup_questions"]))
 
     def test_chat_api_rejects_bad_json_and_invalid_message_shapes(self):
         for body in ("{", "[]", "{}", '{"message":"   "}', '{"message":42}'):
@@ -151,6 +350,72 @@ class ChatbotEndpointTests(TestCase):
                     content_type="application/json",
                 )
                 self.assertEqual(response.status_code, 400)
+
+    def test_chat_api_rejects_invalid_history(self):
+        invalid_histories = ("previous message", [42], ["x"] * 7)
+
+        for history in invalid_histories:
+            with self.subTest(history=history):
+                response = self.client.post(
+                    reverse("chat_api"),
+                    data=json.dumps({"message": "headache", "history": history}),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_chat_api_recognizes_plain_language_urinary_symptom(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps({"message": "It burns when I urinate"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "urgent_uti_like")
+        self.assertEqual(reply["severity"], "urgent")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_allergy_match_outweighs_itchy_eye_only_match(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps({"message": "I keep sneezing with itchy eyes and a runny nose"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "routine_allergic_rhinitis")
+        self.assertEqual(reply["severity"], "self_care")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_back_neurologic_red_flags_are_not_mislabeled_as_stroke(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps(
+                {"message": "I have back pain with numbness in the groin and leg weakness"}
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "urgent_back_red_flags")
+        self.assertEqual(reply["severity"], "urgent")
+
+    @patch("apps.core.chatbot.chatbot_service.get_doctors_by_department", return_value=[])
+    def test_classic_stroke_signs_still_escalate_as_emergency(self, _doctors):
+        response = self.client.post(
+            reverse("chat_api"),
+            data=json.dumps({"message": "My face is drooping and my speech is slurred"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reply = response.json()["reply"]
+        self.assertEqual(reply["rule_id"], "emergency_stroke_possible")
+        self.assertEqual(reply["severity"], "emergency")
 
     def test_chat_api_rejects_oversized_messages_and_non_post_methods(self):
         too_long = self.client.post(

@@ -34,4 +34,19 @@ def chat_api(request):
             status=400,
         )
 
-    return JsonResponse({"reply": diagnose_structured(message.strip())})
+    history = data.get("history", [])
+    if not isinstance(history, list) or len(history) > 6:
+        return JsonResponse(
+            {"detail": "History must contain at most 6 previous messages."},
+            status=400,
+        )
+    if any(not isinstance(item, str) or len(item) > 500 for item in history):
+        return JsonResponse(
+            {"detail": "Each history message must be a string of 500 characters or fewer."},
+            status=400,
+        )
+
+    history = [item.strip() for item in history if item.strip()]
+    return JsonResponse(
+        {"reply": diagnose_structured(message.strip(), history=history)}
+    )

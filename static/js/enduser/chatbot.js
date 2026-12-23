@@ -13,6 +13,7 @@
   const errorMessage = document.getElementById("chatErrorMessage");
   const retry = document.getElementById("chatRetry");
   const prompts = Array.from(document.querySelectorAll("[data-chat-prompt]"));
+  const userHistory = [];
   let busy = false;
   let lastFailedMessage = "";
 
@@ -125,7 +126,11 @@
     if (busy) return;
     const question = String(text || "").trim();
     if (!question) return;
-    if (!isRetry) appendTextMessage("cx-chat-message-user", "You", question);
+    if (!isRetry) {
+      appendTextMessage("cx-chat-message-user", "You", question);
+      userHistory.push(question);
+      if (userHistory.length > 6) userHistory.shift();
+    }
 
     busy = true;
     lastFailedMessage = question;
@@ -139,7 +144,7 @@
     try {
       const result = await window.CurexaUI.api(page.dataset.apiUrl, {
         method: "POST",
-        body: { message: question }
+        body: { message: question, history: userHistory.slice(0, -1) }
       });
       appendReply(result && result.reply);
       lastFailedMessage = "";
@@ -167,6 +172,13 @@
     }
     input.value = "";
     sendMessage(question, false);
+  });
+
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
   });
 
   prompts.forEach(button => {
