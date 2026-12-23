@@ -1,51 +1,81 @@
 {% extends "enduser/base.html" %}
 {% load static %}
 {% block title %}Sign in | Curexa{% endblock %}
-{% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <p class="cx-eyebrow">Patient account</p>
-        <h1>Sign in to Curexa</h1>
-        <p>Use your email and the one-time code we send you.</p>
-    </div>
-</header>
-{% endblock %}
+{% block page_header %}{% endblock %}
 {% block content %}
-<section class="cx-auth-layout" id="loginRoot" data-google-client-id="{{ GOOGLE_CLIENT_ID }}">
-    <div class="cx-card cx-auth-card">
-        <div id="loginStatus" class="cx-auth-status" role="status" aria-live="polite"></div>
-        <form id="emailForm" novalidate>
-            {% csrf_token %}
-            <label class="cx-field-label" for="email">Email address</label>
-            <input class="cx-form-control" id="email" name="email" type="email" autocomplete="email" required maxlength="254">
-            <button class="cx-btn cx-btn-primary mt-3" id="sendOtpButton" type="submit">Continue with email</button>
-        </form>
-
-        <form id="otpForm" class="mt-4" hidden>
-            {% csrf_token %}
-            <p>A verification code was sent to <strong id="userEmail"></strong>.</p>
-            <label class="cx-field-label" for="otpCode">One-time code</label>
-            <input class="cx-form-control" id="otpCode" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-            <div class="d-flex flex-wrap gap-2 mt-3">
-                <button class="cx-btn cx-btn-primary" id="verifyOtpButton" type="submit">Verify and sign in</button>
-                <button class="cx-btn cx-btn-secondary" id="resendOtpButton" type="button" disabled>Resend code <span id="resendCountdown">30</span>s</button>
-                <button class="cx-btn cx-btn-outline-primary" id="changeEmailButton" type="button">Use another email</button>
-            </div>
-        </form>
-
-        <div class="cx-section" id="googleSignInSection">
-            <div class="cx-section-heading">
-                <h2 class="h6">Or sign in with Google</h2>
-            </div>
-            <div id="googleBtnContainer"></div>
+<section class="cx-login-page" id="loginRoot" data-google-client-id="{% if not authenticated_user.is_authenticated %}{{ GOOGLE_CLIENT_ID }}{% endif %}" data-google-one-tap="true" aria-labelledby="loginTitle">
+    <div class="cx-login-intro">
+        <a class="cx-login-brand" href="{% url 'home' %}">
+            <img src="{% static 'images/curexa_icon.png' %}" alt="">
+            <span>Curexa</span>
+        </a>
+        <div class="cx-login-intro-copy">
+            <p class="cx-login-eyebrow">Patient account</p>
+            <h1 id="loginTitle">Your care, all in one place.</h1>
+            <p>Sign in to explore and manage the services available through Curexa.</p>
+            <ul class="cx-login-benefits">
+                <li><i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Appointments and lab bookings</span></li>
+                <li><i class="fa-solid fa-file-prescription" aria-hidden="true"></i><span>Prescriptions and uploaded documents</span></li>
+                <li><i class="fa-solid fa-pills" aria-hidden="true"></i><span>Medicines, cart, and orders</span></li>
+            </ul>
         </div>
-        <p class="text-secondary small mt-4 mb-0">Never share a one-time code with anyone.</p>
+        <div class="cx-login-art" aria-hidden="true">
+            <div class="cx-login-art-orbit"></div>
+            <span class="cx-login-art-symbol"><i class="fa-solid fa-heart-pulse"></i></span>
+            <span class="cx-login-art-float cx-login-art-float-one"><i class="fa-solid fa-pills"></i></span>
+            <span class="cx-login-art-float cx-login-art-float-two"><i class="fa-solid fa-calendar-check"></i></span>
+        </div>
+    </div>
+
+    <div class="cx-login-form-area">
+        <div class="cx-login-card">
+            <div class="cx-login-card-heading">
+                <p class="cx-login-card-kicker">Welcome to Curexa</p>
+                <h2>Sign in or create an account</h2>
+                <p>Continue with your email address or Google account.</p>
+            </div>
+
+            <div id="loginStatus" class="cx-auth-status" role="status" aria-live="polite"></div>
+            <form id="emailForm" class="cx-login-form" novalidate>
+                {% csrf_token %}
+                <label class="cx-field-label" for="email">Email address</label>
+                <input class="cx-form-control" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254">
+                <button class="cx-btn cx-btn-primary cx-login-submit" id="sendOtpButton" type="submit">
+                    Continue with email <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <form id="otpForm" class="cx-login-form cx-login-otp-form" hidden>
+                {% csrf_token %}
+                <div>
+                    <h3>Check your inbox</h3>
+                    <p>A one-time code was sent to <strong id="userEmail"></strong>.</p>
+                </div>
+                <label class="cx-field-label" for="otpCode">6-digit verification code</label>
+                <input class="cx-form-control cx-login-otp-input" id="otpCode" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                <div class="cx-login-otp-actions">
+                    <button class="cx-btn cx-btn-primary" id="verifyOtpButton" type="submit">Verify and sign in</button>
+                    <button class="cx-btn cx-btn-secondary" id="resendOtpButton" type="button" disabled>Resend code <span id="resendCountdown">30</span>s</button>
+                    <button class="cx-btn cx-btn-outline-primary" id="changeEmailButton" type="button">Use another email</button>
+                </div>
+            </form>
+
+            {% if GOOGLE_CLIENT_ID and not authenticated_user.is_authenticated %}
+            <div class="cx-login-google" id="googleSignInSection">
+                <div class="cx-login-divider"><span>or</span></div>
+                <div id="googleBtnContainer"></div>
+            </div>
+            {% endif %}
+            <p class="cx-login-privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i> Never share your one-time code with anyone.</p>
+        </div>
     </div>
 </section>
 {% endblock %}
+{% block emergency_button %}{% endblock %}
 {% block extra_js %}
-{% if GOOGLE_CLIENT_ID %}
+{% if GOOGLE_CLIENT_ID and not authenticated_user.is_authenticated %}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="{% static 'js/enduser/google_signin.js' %}" defer></script>
 {% endif %}
 <script src="{% static 'js/enduser/login.js' %}" defer></script>
 {% endblock %}

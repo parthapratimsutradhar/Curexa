@@ -1,3 +1,5 @@
+import logging
+
 from django.views import View
 from django.shortcuts import redirect, render
 from django.contrib import messages
@@ -14,6 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from apps.accounts.serializers.patient_serializer import PatientResolveSerializer
 from apps.core.services.util_services import full_name
+from google.auth.exceptions import GoogleAuthError, TransportError
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from django.conf import settings
@@ -21,49 +24,71 @@ from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from apps.core.utilities.authentication import CookieJWTAuthentication
 
+logger = logging.getLogger(__name__)
 
 
 class GoogleLoginAPIView(APIView):
     authentication_classes = []
-    permission_classes = []
+    permission_classes = [AllowAny]
 
     def post(self, request):
         credential = request.data.get("credential")
 
-        if not credential:
+        if not isinstance(credential, str) or not credential.strip():
             return Response(
                 {"detail": "Missing credential"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Verify token with Google
+        if not settings.GOOGLE_CLIENT_ID:
+            return Response(
+                {"detail": "Google sign-in is not configured."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
         try:
             info = id_token.verify_oauth2_token(
-                credential,
+                credential.strip(),
                 google_requests.Request(),
                 settings.GOOGLE_CLIENT_ID,
                 clock_skew_in_seconds=10,
             )
-        except Exception:
-            import traceback
-            traceback.print_exc()
+        except TransportError as error:
+            logger.warning(
+                "Google ID-token verification is unavailable: %s",
+                type(error).__name__,
+            )
+            return Response(
+                {"detail": "Google sign-in is temporarily unavailable. Please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except (GoogleAuthError, ValueError):
             return Response(
                 {"detail": "Invalid Google token"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if not info.get("email_verified"):
+        email = info.get("email")
+        if info.get("email_verified") is not True:
             return Response(
                 {"detail": "Google email not verified"},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        if not isinstance(email, str) or not email.strip():
+            return Response(
+                {"detail": "Google token did not include an email address."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        email = info["email"]
-        full_name = info.get("name", "")
+        email = email.strip()
+        display_name = info.get("name", "")
+        if not isinstance(display_name, str):
+            display_name = ""
         avatar = info.get("picture")
 
-        first_name = full_name.split(" ")[0]
-        last_name = " ".join(full_name.split(" ")[1:]) if " " in full_name else ""
+        name_parts = display_name.split()
+        first_name = name_parts[0] if name_parts else ""
+        last_name = " ".join(name_parts[1:])
 
         user, created = User.objects.get_or_create(
             email=email,
@@ -115,11 +140,12 @@ class GoogleLoginAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
+        secure_cookie = request.is_secure() or not settings.DEBUG
         response.set_cookie(
             "access_token",
             str(refresh.access_token),
             httponly=True,
-            secure=False,  # True in prod
+            secure=secure_cookie,
             samesite="Lax",
             max_age=30 * 60,
         )
@@ -128,7 +154,7 @@ class GoogleLoginAPIView(APIView):
             "refresh_token",
             str(refresh),
             httponly=True,
-            secure=False,
+            secure=secure_cookie,
             samesite="Lax",
             max_age=7 * 24 * 60 * 60,
         )

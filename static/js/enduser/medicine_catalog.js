@@ -21,6 +21,7 @@
   let page = 1;
   let lastData = null;
   let debounceTimer;
+  search.value = new URLSearchParams(window.location.search).get("search") || "";
 
   function imageUrl(images) {
     if (!Array.isArray(images) || !images.length) return config.fallbackImage;

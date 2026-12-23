@@ -101,6 +101,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.core.context_processors.authenticated_user_context',
             ],
         },
     },
@@ -247,7 +248,7 @@ SITE_URL = env("SITE_URL", default="http://localhost:8000")
 DEFAULT_FROM_EMAIL = "Curexa <" + env("EMAIL_ID") + ">"
 
 
-GOOGLE_CLIENT_ID=env("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 
 # Cloudinary credentials
 CLOUD_NAME=env("CLOUD_NAME")

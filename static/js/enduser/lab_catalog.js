@@ -23,6 +23,7 @@
   const pagination = document.getElementById("labPagination");
   const selectedList = document.getElementById("labSelectedTests");
   const bookingButton = document.getElementById("openLabBooking");
+  search.value = new URLSearchParams(window.location.search).get("search") || "";
   let searchTimer = null;
 
   function element(tag, className, text) {

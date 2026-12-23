@@ -1,55 +1,118 @@
 {% extends "enduser/base.html" %}
+{% load static %}
 {% block title %}Curexa | Care and pharmacy services{% endblock %}
 {% block page_header %}
-<section class="cx-hero" aria-labelledby="home-title">
-    <div>
-        <p class="cx-eyebrow">Healthcare, in one place</p>
-        <h1 id="home-title">Care that fits your day.</h1>
-        <p>Find medicines, arrange a doctor appointment, and explore lab tests using Curexa's patient services.</p>
-        <div class="d-flex flex-wrap gap-3 mt-4">
-            <a class="cx-btn cx-btn-primary cx-btn-lg" href="{% url 'medicines_list' %}">Browse medicines</a>
-            <a class="cx-btn cx-btn-outline-primary cx-btn-lg" href="{% url 'appointment_book' %}">Book an appointment</a>
+<section class="cx-home-hero" aria-labelledby="home-title" data-google-client-id="{% if not authenticated_user.is_authenticated %}{{ GOOGLE_CLIENT_ID }}{% endif %}" data-google-one-tap="true">
+    <div class="cx-home-copy">
+        <p class="cx-home-kicker"><i class="fa-solid fa-plus" aria-hidden="true"></i> Healthcare, in one place</p>
+        <h1 id="home-title">Your health, <span>made simpler.</span></h1>
+        <p class="cx-home-intro">From everyday medicines to your next doctor visit, find the care you need in one place.</p>
+        <div class="cx-home-actions">
+            <a class="cx-btn cx-btn-primary cx-btn-lg" href="{% url 'appointment_book' %}">Book an appointment <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="cx-btn cx-btn-outline-primary cx-btn-lg" href="{% url 'medicines_list' %}">Browse medicines</a>
+        </div>
+        {% if GOOGLE_CLIENT_ID and not authenticated_user.is_authenticated %}
+        <div class="cx-home-google-signin">
+            <span>Already have an account?</span>
+            <div id="googleBtnContainer"></div>
+            <p class="cx-auth-status" id="googleLoginStatus" role="status" aria-live="polite" hidden></p>
+        </div>
+        {% endif %}
+    </div>
+    <div class="cx-home-visual" aria-hidden="true">
+        <div class="cx-home-orbit cx-home-orbit-outer"></div>
+        <div class="cx-home-heart"><i class="fa-solid fa-heart-pulse"></i></div>
+        <div class="cx-home-float cx-home-float-top">
+            <span class="cx-home-float-icon"><i class="fa-solid fa-user-doctor"></i></span>
+            <span><strong>Doctor visits</strong><small>Find an appointment</small></span>
+        </div>
+        <div class="cx-home-float cx-home-float-bottom">
+            <span class="cx-home-float-icon"><i class="fa-solid fa-flask"></i></span>
+            <span><strong>Lab tests</strong><small>Explore the catalog</small></span>
         </div>
     </div>
-    <div class="cx-hero-art" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></div>
 </section>
+<ul class="cx-home-trust-strip" aria-label="Available Curexa services">
+    <li><i class="fa-solid fa-pills" aria-hidden="true"></i><span>Medicine catalog</span></li>
+    <li><i class="fa-solid fa-file-prescription" aria-hidden="true"></i><span>Prescription uploads</span></li>
+    <li><i class="fa-solid fa-flask" aria-hidden="true"></i><span>Lab test booking</span></li>
+    <li><i class="fa-solid fa-phone" aria-hidden="true"></i><span>Emergency numbers: 112 / 108</span></li>
+</ul>
 {% endblock %}
 {% block content %}
+<section class="cx-home-quick-search" aria-labelledby="quick-search-title">
+    <div class="cx-home-quick-heading">
+        <span class="cx-home-search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+        <div>
+            <h2 id="quick-search-title">Looking for something specific?</h2>
+            <p>Search the medicine or lab-test catalog.</p>
+        </div>
+    </div>
+    <div class="cx-home-search-forms">
+        <form role="search" method="get" action="{% url 'medicines_list' %}">
+            <label class="cx-field-label" for="homeMedicineSearch">Search medicines</label>
+            <div class="cx-home-search-control">
+                <input class="cx-input" id="homeMedicineSearch" type="search" name="search" placeholder="Medicine, ingredient, or brand">
+                <button class="cx-btn cx-btn-primary" type="submit">Search</button>
+            </div>
+        </form>
+        <form role="search" method="get" action="{% url 'labtests_catalog' %}">
+            <label class="cx-field-label" for="homeLabSearch">Search lab tests</label>
+            <div class="cx-home-search-control">
+                <input class="cx-input" id="homeLabSearch" type="search" name="search" placeholder="Test or category">
+                <button class="cx-btn cx-btn-outline-primary" type="submit">Search</button>
+            </div>
+        </form>
+    </div>
+</section>
 <section class="cx-section" aria-labelledby="services-title">
-    <div class="cx-section-heading">
-        <h2 id="services-title">Explore services</h2>
-        <p>Go directly to the service you need.</p>
+    <div class="cx-home-section-heading">
+        <div>
+            <p class="cx-home-section-kicker">Here for your health</p>
+            <h2 id="services-title">What can we help with?</h2>
+        </div>
+        <p>Choose a service to get started.</p>
     </div>
-    <div class="cx-feature-grid">
+    <div class="cx-home-services">
         <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-pills"></i></span>
-            <h3 class="h5">Medicine store</h3>
-            <p class="text-secondary">Browse the available medicine catalog and manage your cart.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'medicines_list' %}">Browse medicines</a>
+            <span class="cx-home-service-icon" aria-hidden="true"><i class="fa-solid fa-pills"></i></span>
+            <h3>Medicine store</h3>
+            <p>Browse medicines currently listed in the catalog.</p>
+            <a class="cx-home-service-link" href="{% url 'medicines_list' %}">Browse medicines <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </article>
         <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
-            <h3 class="h5">Doctor appointments</h3>
-            <p class="text-secondary">View available doctors and appointment slots.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'appointment_book' %}">Find a doctor</a>
+            <span class="cx-home-service-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
+            <h3>Doctor appointments</h3>
+            <p>Find doctors and view available appointment slots.</p>
+            <a class="cx-home-service-link" href="{% url 'appointment_book' %}">Find a doctor <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </article>
         <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
-            <h3 class="h5">Lab tests</h3>
-            <p class="text-secondary">Explore the lab-test catalog.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'labtests_catalog' %}">View lab tests</a>
+            <span class="cx-home-service-icon" aria-hidden="true"><i class="fa-solid fa-flask"></i></span>
+            <h3>Lab tests</h3>
+            <p>Explore tests and choose a collection slot.</p>
+            <a class="cx-home-service-link" href="{% url 'labtests_catalog' %}">View lab tests <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </article>
         <article class="cx-card cx-feature-card">
-            <span class="cx-feature-icon" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
-            <h3 class="h5">Health assistant</h3>
-            <p class="text-secondary">Ask the Curexa assistant a health-related question.</p>
-            <a class="cx-btn cx-btn-outline-primary" href="{% url 'chat_page' %}">Open assistant</a>
+            <span class="cx-home-service-icon" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
+            <h3>Health assistant</h3>
+            <p>Ask the assistant a health-related question.</p>
+            <a class="cx-home-service-link" href="{% url 'chat_page' %}">Open assistant <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </article>
     </div>
 </section>
-<section class="cx-section cx-safety-note" aria-label="Emergency information">
-    <strong>Need emergency help?</strong>
-    <span>Call your local emergency services. In India, call 112.</span>
-    <a class="cx-btn cx-btn-danger cx-btn-sm ms-md-3 mt-2 mt-md-0" href="tel:112">Call 112</a>
+<section class="cx-home-emergency" aria-label="Emergency information">
+    <span class="cx-home-emergency-icon" aria-hidden="true"><i class="fa-solid fa-truck-medical"></i></span>
+    <div>
+        <h2>Need emergency help?</h2>
+        <p>Call your local emergency services. In India, call 112.</p>
+    </div>
+    <a class="cx-btn cx-btn-danger" href="tel:112">Call 112 <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
 </section>
+{% endblock %}
+{% block emergency_button %}{% endblock %}
+{% block extra_js %}
+{% if GOOGLE_CLIENT_ID and not authenticated_user.is_authenticated %}
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="{% static 'js/enduser/google_signin.js' %}" defer></script>
+{% endif %}
 {% endblock %}

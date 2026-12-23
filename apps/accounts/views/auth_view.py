@@ -13,7 +13,7 @@ from apps.core.constants.default_values import Role
 
 class LoginView(View):
     def get(self, request):
-        google_client_id = "" if settings.DEBUG else settings.GOOGLE_CLIENT_ID
+        google_client_id = settings.GOOGLE_CLIENT_ID
         return render(request, "auth/login.html", {"GOOGLE_CLIENT_ID": google_client_id})
 
 

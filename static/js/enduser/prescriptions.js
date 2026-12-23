@@ -7,6 +7,7 @@
   const ui = window.CurexaUI;
   const doctorTab = document.getElementById("doctorTab");
   const uploadTab = document.getElementById("uploadTab");
+  const doctorPanel = document.getElementById("doctorPanel");
   const filters = document.getElementById("prescriptionFilters");
   const search = document.getElementById("prescriptionSearch");
   const dateFrom = document.getElementById("prescriptionDateFrom");
@@ -44,9 +45,18 @@
     uploadTab.className = "cx-btn " + (!doctorsSelected ? "cx-btn-primary" : "cx-btn-secondary");
     doctorTab.setAttribute("aria-selected", String(doctorsSelected));
     uploadTab.setAttribute("aria-selected", String(!doctorsSelected));
-    filters.hidden = !doctorsSelected;
+    doctorTab.tabIndex = doctorsSelected ? 0 : -1;
+    uploadTab.tabIndex = doctorsSelected ? -1 : 0;
+    doctorPanel.hidden = !doctorsSelected;
     uploadControls.hidden = doctorsSelected;
     pagination.hidden = doctorsSelected ? state.pages <= 1 : true;
+  }
+
+  function activateTab(tab) {
+    state.tab = tab;
+    state.page = 1;
+    updateTabs();
+    loadPrescriptions();
   }
 
   function renderEmpty() {
@@ -321,17 +331,20 @@
     }
   });
 
-  doctorTab.addEventListener("click", () => {
-    state.tab = "doctors";
-    state.page = 1;
-    updateTabs();
-    loadPrescriptions();
-  });
-  uploadTab.addEventListener("click", () => {
-    state.tab = "uploads";
-    state.page = 1;
-    updateTabs();
-    loadPrescriptions();
+  doctorTab.addEventListener("click", () => activateTab("doctors"));
+  uploadTab.addEventListener("click", () => activateTab("uploads"));
+  [doctorTab, uploadTab].forEach((tab, index, tabs) => {
+    tab.addEventListener("keydown", event => {
+      let nextIndex;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+      if (event.key === "ArrowLeft") nextIndex = (index + tabs.length - 1) % tabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = tabs.length - 1;
+      if (nextIndex === undefined) return;
+      event.preventDefault();
+      tabs[nextIndex].focus();
+      tabs[nextIndex].click();
+    });
   });
   filters.addEventListener("submit", event => {
     event.preventDefault();

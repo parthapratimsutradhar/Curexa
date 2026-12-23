@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from google.auth.exceptions import TransportError
 
 from django.test import TestCase
 from django.urls import reverse
@@ -9,6 +10,7 @@ from apps.core.constants.default_values import Role
 from rest_framework_simplejwt.tokens import AccessToken
 
 
+@override_settings(DEBUG=True, GOOGLE_CLIENT_ID="test-google-client-id")
 class GoogleLoginRoleTests(TestCase):
     def setUp(self):
         self.doctor = User.objects.create_user(
@@ -41,6 +43,143 @@ class GoogleLoginRoleTests(TestCase):
             "This Google account is not registered as a patient. "
             "Please use the sign-in page for your account type.",
         )
+
+    @patch("apps.accounts.views.profile_view.id_token.verify_oauth2_token")
+    def test_google_login_creates_patient_and_sets_secure_cookies(
+        self, verify_google_token
+    ):
+        verify_google_token.return_value = {
+            "email": "new-patient@example.test",
+            "email_verified": True,
+            "name": "New Patient",
+            "picture": "https://example.test/avatar.png",
+        }
+
+        for is_secure in (False, True):
+            with self.subTest(is_secure=is_secure):
+                response = self.client.post(
+                    reverse("auth-google"),
+                    {"credential": " verified-google-credential "},
+                    content_type="application/json",
+                    secure=is_secure,
+                )
+
+                self.assertEqual(response.status_code, 200)
+                user = User.objects.get(email="new-patient@example.test")
+                self.assertEqual(user.role, Role.PATIENT.value)
+                self.assertFalse(user.has_usable_password())
+                self.assertTrue(
+                    PatientProfile.objects.filter(patient=user).exists()
+                )
+                for name in ("access_token", "refresh_token"):
+                    cookie = response.cookies[name]
+                    self.assertEqual(bool(cookie["secure"]), is_secure)
+                    self.assertTrue(cookie["httponly"])
+                    self.assertEqual(cookie["samesite"], "Lax")
+
+        self.assertEqual(verify_google_token.call_count, 2)
+        self.assertEqual(
+            verify_google_token.call_args.args[0],
+            "verified-google-credential",
+        )
+        self.assertEqual(
+            verify_google_token.call_args.args[2],
+            "test-google-client-id",
+        )
+
+    @override_settings(DEBUG=False)
+    @patch("apps.accounts.views.profile_view.id_token.verify_oauth2_token")
+    def test_google_login_cookies_are_secure_in_production(
+        self, verify_google_token
+    ):
+        verify_google_token.return_value = {
+            "email": "secure-patient@example.test",
+            "email_verified": True,
+            "name": "Secure Patient",
+        }
+
+        response = self.client.post(
+            reverse("auth-google"),
+            {"credential": "verified-google-credential"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.cookies["access_token"]["secure"])
+        self.assertTrue(response.cookies["refresh_token"]["secure"])
+
+    @patch(
+        "apps.accounts.views.profile_view.id_token.verify_oauth2_token",
+        side_effect=ValueError("invalid token"),
+    )
+    def test_google_login_rejects_invalid_token(self, verify_google_token):
+        response = self.client.post(
+            reverse("auth-google"),
+            {"credential": "invalid-token"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "Invalid Google token")
+        verify_google_token.assert_called_once()
+
+    @patch(
+        "apps.accounts.views.profile_view.id_token.verify_oauth2_token",
+        side_effect=TransportError("Google is unreachable"),
+    )
+    def test_google_login_reports_verification_service_unavailable(
+        self, verify_google_token
+    ):
+        response = self.client.post(
+            reverse("auth-google"),
+            {"credential": "verified-google-credential"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("temporarily unavailable", response.json()["detail"])
+        verify_google_token.assert_called_once()
+
+    @override_settings(GOOGLE_CLIENT_ID="")
+    @patch("apps.accounts.views.profile_view.id_token.verify_oauth2_token")
+    def test_google_login_fails_clearly_without_client_configuration(
+        self, verify_google_token
+    ):
+        response = self.client.post(
+            reverse("auth-google"),
+            {"credential": "verified-google-credential"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json()["detail"],
+            "Google sign-in is not configured.",
+        )
+        verify_google_token.assert_not_called()
+
+    @patch("apps.accounts.views.profile_view.id_token.verify_oauth2_token")
+    def test_google_login_requires_verified_email_and_email_claim(
+        self, verify_google_token
+    ):
+        verify_google_token.return_value = {
+            "email": "unverified@example.test",
+            "email_verified": False,
+        }
+        unverified = self.client.post(
+            reverse("auth-google"),
+            {"credential": "verified-google-credential"},
+            content_type="application/json",
+        )
+        self.assertEqual(unverified.status_code, 400)
+
+        verify_google_token.return_value = {"email_verified": True}
+        missing_email = self.client.post(
+            reverse("auth-google"),
+            {"credential": "verified-google-credential"},
+            content_type="application/json",
+        )
+        self.assertEqual(missing_email.status_code, 400)
 
 
 class DoctorLoginTests(TestCase):
@@ -251,12 +390,45 @@ class PatientResolveCookieTests(TestCase):
 
 
 class LoginPageGoogleConfigTests(TestCase):
-    @override_settings(DEBUG=True, GOOGLE_CLIENT_ID="not-configured-for-localhost")
-    def test_google_sign_in_is_not_loaded_in_debug_mode(self):
+    @override_settings(DEBUG=True, GOOGLE_CLIENT_ID="local-client-id")
+    def test_google_sdk_is_available_in_debug_mode_when_client_is_configured(self):
+        response = self.client.get(reverse("login"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["GOOGLE_CLIENT_ID"], "local-client-id")
+        self.assertContains(response, "https://accounts.google.com/gsi/client")
+        self.assertContains(response, "js/enduser/google_signin.js")
+        self.assertContains(response, 'data-google-one-tap="true"')
+
+    @override_settings(DEBUG=True, GOOGLE_CLIENT_ID="")
+    def test_google_sdk_is_not_loaded_without_client_configuration(self):
         response = self.client.get(reverse("login"))
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["GOOGLE_CLIENT_ID"], "")
+        self.assertNotContains(response, "https://accounts.google.com/gsi/client")
+        self.assertNotContains(response, 'id="googleSignInSection"')
+        self.assertNotContains(response, "js/enduser/google_signin.js")
+
+
+class HomeGoogleSignInTests(TestCase):
+    @override_settings(GOOGLE_CLIENT_ID="home-client-id")
+    def test_home_offers_google_sign_in_and_one_tap_when_configured(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-google-client-id="home-client-id"')
+        self.assertContains(response, 'id="googleBtnContainer"')
+        self.assertContains(response, "https://accounts.google.com/gsi/client")
+        self.assertContains(response, "js/enduser/google_signin.js")
+
+    @override_settings(GOOGLE_CLIENT_ID="")
+    def test_home_does_not_render_google_sign_in_without_configuration(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="googleBtnContainer"')
+        self.assertNotContains(response, "https://accounts.google.com/gsi/client")
 
 
 class VerifyOtpPageTests(TestCase):

@@ -6,6 +6,7 @@
 
   const emailForm = document.getElementById("emailForm");
   const otpForm = document.getElementById("otpForm");
+  const googleSection = document.getElementById("googleSignInSection");
   const emailInput = document.getElementById("email");
   const userEmail = document.getElementById("userEmail");
   const otpInput = document.getElementById("otpCode");
@@ -17,6 +18,20 @@
   function showError(message) {
     status.textContent = message;
     status.setAttribute("role", "alert");
+  }
+
+  function redirectAfterLogin() {
+    const requestedPath = new URLSearchParams(window.location.search).get("next") || "/";
+    try {
+      const destination = new URL(requestedPath, window.location.origin);
+      if (destination.origin === window.location.origin) {
+        window.location.assign(destination.pathname + destination.search + destination.hash);
+        return;
+      }
+    } catch (_) {
+      // Invalid redirect targets fall back to the patient home page.
+    }
+    window.location.assign("/");
   }
 
   function startCountdown() {
@@ -52,7 +67,8 @@
       await sendOtp(email);
       userEmail.textContent = email;
       emailForm.hidden = true;
-      document.getElementById("googleSignInSection").hidden = true;
+      if (window.CurexaGoogleSignIn) window.CurexaGoogleSignIn.dismissPrompt();
+      if (googleSection) googleSection.hidden = true;
       otpForm.hidden = false;
       startCountdown();
       otpInput.focus();
@@ -82,8 +98,7 @@
         method: "POST",
         body: { email: userEmail.textContent }
       });
-      const requestedPath = new URLSearchParams(window.location.search).get("next") || "/";
-      window.location.assign(requestedPath.startsWith("/") && !requestedPath.startsWith("//") ? requestedPath : "/");
+      redirectAfterLogin();
     } catch (error) {
       showError(error.message);
     } finally {
@@ -108,47 +123,9 @@
     window.clearInterval(countdownTimer);
     otpForm.hidden = true;
     emailForm.hidden = false;
-    document.getElementById("googleSignInSection").hidden = false;
+    if (googleSection) googleSection.hidden = false;
     status.textContent = "";
     emailInput.focus();
   });
 
-  let googleInitAttempts = 0;
-  function initializeGoogleSignIn() {
-    const clientId = root.dataset.googleClientId;
-    if (!clientId) {
-      document.getElementById("googleSignInSection").hidden = true;
-      return;
-    }
-    if (!window.google || !window.google.accounts || !window.google.accounts.id) {
-      googleInitAttempts += 1;
-      if (googleInitAttempts > 40) {
-        showError("Google sign-in is unavailable. Use email sign-in instead.");
-        return;
-      }
-      window.setTimeout(initializeGoogleSignIn, 250);
-      return;
-    }
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      callback: async response => {
-        try {
-          await window.CurexaUI.api("/api/auth/google/", {
-            method: "POST",
-            body: { credential: response.credential }
-          });
-          window.location.assign("/");
-        } catch (error) {
-          showError(error.message);
-        }
-      }
-    });
-    window.google.accounts.id.renderButton(document.getElementById("googleBtnContainer"), {
-      theme: "outline",
-      size: "large",
-      text: "continue_with"
-    });
-  }
-
-  initializeGoogleSignIn();
 })();

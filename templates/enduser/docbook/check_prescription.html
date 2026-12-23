@@ -11,7 +11,7 @@
 </header>
 {% endblock %}
 {% block content %}
-<main
+<div
     id="prescriptionsPage"
     data-doctor-api-url="{% url 'api-patient-prescriptions' %}"
     data-upload-api-url="{% url 'api-prescriptions' %}"
@@ -20,10 +20,11 @@
     data-cart-url="{% url 'cart' %}"
 >
     <div class="cx-toolbar mb-4" role="tablist" aria-label="Prescription source">
-        <button class="cx-btn cx-btn-primary" id="doctorTab" type="button" role="tab" aria-selected="true">From my doctors</button>
-        <button class="cx-btn cx-btn-secondary" id="uploadTab" type="button" role="tab" aria-selected="false">My uploads</button>
+        <button class="cx-btn cx-btn-primary" id="doctorTab" type="button" role="tab" aria-selected="true" aria-controls="doctorPanel" tabindex="0">From my doctors</button>
+        <button class="cx-btn cx-btn-secondary" id="uploadTab" type="button" role="tab" aria-selected="false" aria-controls="uploadControls" tabindex="-1">My uploads</button>
     </div>
 
+    <div id="doctorPanel" role="tabpanel" aria-labelledby="doctorTab" tabindex="0">
     <form id="prescriptionFilters" class="cx-card row g-3 align-items-end mb-4" role="search">
         <div class="col-12 col-md-4">
             <label class="cx-field-label" for="prescriptionSearch">Search doctor or medicine</label>
@@ -40,7 +41,7 @@
         <div class="col-12 col-md-2"><button class="cx-btn cx-btn-secondary" type="submit">Apply filters</button></div>
     </form>
 
-    <section id="uploadControls" class="cx-card mb-4" hidden>
+    <section id="uploadControls" class="cx-card mb-4" role="tabpanel" aria-labelledby="uploadTab" tabindex="0" hidden>
         <form id="prescriptionUploadForm" class="row g-3 align-items-end">
             <div class="col-12 col-md-9">
                 <label class="cx-field-label" for="prescriptionFile">Upload a prescription (PDF, JPG or PNG, up to 5 MB)</label>
@@ -70,7 +71,8 @@
         <span id="prescriptionPageLabel" class="text-secondary" aria-live="polite"></span>
         <button class="cx-btn cx-btn-secondary" id="nextPrescriptions" type="button">Next</button>
     </nav>
-</main>
+    </div>
+</div>
 {% endblock %}
 {% block extra_js %}
 <script src="{% static 'js/enduser/prescriptions.js' %}" defer></script>

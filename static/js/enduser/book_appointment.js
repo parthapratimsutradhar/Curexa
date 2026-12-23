@@ -114,11 +114,11 @@
       fee.appendChild(makeElement("strong", "", ui.formatINR(doctor.consultation_fee)));
       fee.appendChild(makeElement("span", "text-secondary", "Consultation fee"));
       const qualifications = (doctor.qualifications || [])
-        .map(item => item.degree)
+        .map(item => [item.degree, item.institution].filter(Boolean).join(" · "))
         .filter(Boolean)
         .join(", ");
       const qualificationText = qualifications
-        ? makeElement("p", "cx-product-description", qualifications)
+        ? makeElement("p", "cx-product-description", "Qualifications: " + qualifications)
         : null;
       const choose = makeElement("button", "cx-btn cx-btn-primary", "Choose doctor");
       choose.type = "button";

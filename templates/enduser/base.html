@@ -26,21 +26,21 @@
             <div class="collapse navbar-collapse" id="enduserNavbar">
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                     {% with route=request.resolver_match.url_name %}
-                    <li class="nav-item"><a class="nav-link {% if route == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'medicines_list' or route == 'medicine_details' %}active{% endif %}" href="{% url 'medicines_list' %}">Medicines</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}active{% endif %}" href="{% url 'appointment_book' %}" {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}aria-current="page"{% endif %}>Book Appointment</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'labtests_catalog' or route == 'labtests_history' or route == 'labtests_booking_modal' %}active{% endif %}" href="{% url 'labtests_catalog' %}">Lab Tests</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'emergency_care' %}active{% endif %}" href="{% url 'emergency_care' %}">Emergency</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'chat_page' %}active{% endif %}" href="{% url 'chat_page' %}" {% if route == 'chat_page' %}aria-current="page"{% endif %}>Chat Assistant</a></li>
-                    <li class="nav-item"><a class="nav-link {% if route == 'about' %}active{% endif %}" href="{% url 'about' %}">About</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'home' %}active{% endif %}" href="{% url 'home' %}" {% if route == 'home' %}aria-current="page"{% endif %}>Home</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'medicines_list' or route == 'medicine_details' %}active{% endif %}" href="{% url 'medicines_list' %}" {% if route == 'medicines_list' or route == 'medicine_details' %}aria-current="page"{% endif %}>Medicines</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}active{% endif %}" href="{% url 'appointment_book' %}" {% if route == 'appointment_book' or route == 'doctor_profile_public' or route == 'doctor_profilr' %}aria-current="page"{% endif %}>Appointments</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'labtests_catalog' or route == 'labtests_history' or route == 'labtests_booking_modal' %}active{% endif %}" href="{% url 'labtests_catalog' %}" {% if route == 'labtests_catalog' or route == 'labtests_history' or route == 'labtests_booking_modal' %}aria-current="page"{% endif %}>Labs</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'emergency_care' %}active{% endif %}" href="{% url 'emergency_care' %}" {% if route == 'emergency_care' %}aria-current="page"{% endif %}>Emergency</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'chat_page' %}active{% endif %}" href="{% url 'chat_page' %}" {% if route == 'chat_page' %}aria-current="page"{% endif %}>Assistant</a></li>
+                    <li class="nav-item"><a class="nav-link {% if route == 'about' %}active{% endif %}" href="{% url 'about' %}" {% if route == 'about' %}aria-current="page"{% endif %}>About</a></li>
                     {% endwith %}
                 </ul>
             </div>
             <div class="enduser-navbar-actions d-flex align-items-center gap-2 ms-lg-3">
-                {% if request.user.is_authenticated %}
+                {% if authenticated_user.is_authenticated %}
                 <div class="dropdown">
                     <button class="cx-btn cx-btn-secondary cx-btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-user-circle" aria-hidden="true"></i> {{ request.user.first_name|default:"Account" }}
+                        <i class="fas fa-user-circle" aria-hidden="true"></i> {{ authenticated_user.first_name|default:"Account" }}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}active{% endif %}" href="{% url 'patient_profile' %}" {% if request.resolver_match.url_name == 'patient_profile' or request.resolver_match.url_name == 'profile_edit' %}aria-current="page"{% endif %}>Profile</a></li>
@@ -64,7 +64,7 @@
                     <span id="cart-count" class="badge text-bg-light">{% get_cart_count %}</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#enduserNavbar" aria-controls="enduserNavbar" aria-expanded="false" aria-label="Toggle navigation">
-                    <i class="fas fa-bars"></i>
+                    <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -102,12 +102,12 @@
                     </ul>
                 </div>
                 <div class="col-md-4">
-                    <h2>Support</h2>
+                    <h2>Emergency &amp; information</h2>
                     <ul class="enduser-footer-links">
                         <li><a href="tel:112">Emergency: 112</a></li>
                         <li><a href="tel:108">Ambulance: 108</a></li>
-                        <li><a href="mailto:noreply.curexa@gmail.com">noreply.curexa@gmail.com</a></li>
-                        {% if debug and request.user.is_staff %}
+                        <li><a href="{% url 'about' %}">About Curexa</a></li>
+                        {% if debug and authenticated_user.is_staff %}
                         <li><a href="{% url 'route_documentation' %}">Route Documentation</a></li>
                         {% endif %}
                     </ul>
@@ -119,8 +119,9 @@
     </footer>
 
     {% block emergency_button %}
-    <a href="{% url 'emergency_care' %}" class="cx-emergency-fab" aria-label="Open emergency care">
-        <i class="fas fa-ambulance"></i>
+    <a href="{% url 'emergency_care' %}" class="cx-emergency-fab" aria-label="Emergency assistance information" title="Emergency assistance">
+        <i class="fas fa-ambulance" aria-hidden="true"></i>
+        <span class="cx-emergency-fab-label" aria-hidden="true">Emergency help</span>
     </a>
     {% endblock %}
 

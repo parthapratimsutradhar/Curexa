@@ -8,6 +8,9 @@
         <h1>Browse medicines</h1>
         <p>Search the current catalog and add available items to your server-side cart.</p>
     </div>
+    <a class="cx-btn cx-btn-outline-primary" href="{% url 'check_prescription' %}">
+        <i class="fa-solid fa-file-prescription" aria-hidden="true"></i> View or upload a prescription
+    </a>
 </header>
 {% endblock %}
 {% block content %}
