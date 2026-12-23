@@ -4,6 +4,7 @@
 {% block content %}
 <section
     id="appointmentBooking"
+    class="cx-appointment-booking"
     data-doctors-url="{% url 'api-patient-doctors' %}"
     data-slots-url="{% url 'api-patient-availability-slots' %}"
     data-booking-url="{% url 'admin-appointment-book' %}"
@@ -15,93 +16,211 @@
     data-today="{{ today|date:'Y-m-d' }}"
     data-fallback-image="{% static 'images/default_pic.jpg' %}"
 >
-    <header class="cx-page-header">
-        <div>
+    <header class="cx-page-header cx-booking-hero">
+        <div class="cx-booking-hero-copy">
+            <span class="cx-booking-eyebrow"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Care, on your schedule</span>
             <h1>Book an appointment</h1>
-            <p>Choose a doctor and an available time. Your slot is held while you complete payment.</p>
+            <p>Choose a doctor, find a time that works for you, and confirm securely.</p>
         </div>
-        <a class="cx-btn cx-btn-secondary" href="{% url 'appointments' %}">My appointments</a>
+        <a class="cx-btn cx-btn-secondary cx-booking-history-link" href="{% url 'appointments' %}">
+            <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+            My appointments
+        </a>
     </header>
 
-    <section class="cx-card p-4 mb-4" aria-labelledby="doctorHeading">
-        <div class="cx-section-heading">
-            <h2 id="doctorHeading">Find a doctor</h2>
-            <p>Search by doctor, specialty, or department.</p>
-        </div>
-        <form id="doctorFilters" class="cx-filter-bar" role="search">
+    <ol class="cx-booking-steps" id="bookingProgress" aria-label="Appointment booking progress">
+        <li>
+            <button class="cx-booking-step is-active" type="button" data-booking-step="doctor" aria-current="step">
+                <span class="cx-booking-step-number">1</span>
+                <span><strong>Choose a doctor</strong><small>Find the right care</small></span>
+            </button>
+        </li>
+        <li>
+            <button class="cx-booking-step" type="button" data-booking-step="slot" disabled>
+                <span class="cx-booking-step-number">2</span>
+                <span><strong>Date &amp; time</strong><small>Pick an available slot</small></span>
+            </button>
+        </li>
+        <li>
+            <button class="cx-booking-step" type="button" data-booking-step="review" disabled>
+                <span class="cx-booking-step-number">3</span>
+                <span><strong>Review &amp; pay</strong><small>Confirm your visit</small></span>
+            </button>
+        </li>
+    </ol>
+
+    <section class="cx-card cx-booking-panel" id="doctorSection" aria-labelledby="doctorHeading">
+        <div class="cx-booking-panel-heading">
+            <div class="cx-booking-heading-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></div>
             <div>
-                <label class="cx-field-label" for="doctorSearch">Search</label>
-                <input class="cx-form-control" id="doctorSearch" name="search" type="search" autocomplete="off">
+                <span class="cx-booking-step-caption">Step 1 of 3</span>
+                <h2 id="doctorHeading">Find your doctor</h2>
+                <p>Search by name or narrow the list by specialty and department.</p>
             </div>
-            <div>
-                <label class="cx-field-label" for="specializationFilter">Specialization</label>
-                <select class="cx-form-control" id="specializationFilter" name="specialization">
+        </div>
+
+        <form id="doctorFilters" class="cx-doctor-filter-form" role="search" aria-label="Find a doctor">
+            <div class="cx-doctor-search-field">
+                <label for="doctorSearch">Doctor or specialty</label>
+                <div class="cx-doctor-search-input">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input class="cx-input" id="doctorSearch" name="search" type="text" maxlength="100" autocomplete="off" placeholder="Try a name or specialty">
+                </div>
+            </div>
+            <div class="cx-doctor-filter-field">
+                <label for="specializationFilter">Specialization</label>
+                <select class="cx-input" id="specializationFilter" name="specialization">
                     <option value="">All specializations</option>
                 </select>
             </div>
-            <div>
-                <label class="cx-field-label" for="departmentFilter">Department</label>
-                <select class="cx-form-control" id="departmentFilter" name="department">
+            <div class="cx-doctor-filter-field">
+                <label for="departmentFilter">Department</label>
+                <select class="cx-input" id="departmentFilter" name="department">
                     <option value="">All departments</option>
                 </select>
             </div>
-            <button class="cx-btn cx-btn-primary" type="submit">Search doctors</button>
+            <div class="cx-doctor-filter-actions">
+                <button class="cx-btn cx-btn-primary" type="submit">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    Search
+                </button>
+                <button class="cx-btn cx-btn-secondary" id="clearDoctorFilters" type="button">Clear</button>
+            </div>
         </form>
 
-        <div id="doctorLoading" class="cx-card p-4" role="status" aria-live="polite">Loading doctors…</div>
-        <div id="doctorError" class="cx-alert is-danger" role="alert" hidden></div>
-        <div id="doctorEmpty" class="cx-empty-state" hidden>
-            <h3>No doctors found</h3>
-            <p>Try another name, specialization, or department.</p>
+        <div class="cx-doctor-results-heading">
+            <h3>Available doctors</h3>
+            <p id="doctorResultCount" role="status" aria-live="polite"></p>
         </div>
-        <div id="doctorResults" class="cx-product-grid" aria-live="polite"></div>
-        <nav id="doctorPagination" class="cx-page-controls" aria-label="Doctor result pages" hidden>
-            <button class="cx-btn cx-btn-secondary" id="previousDoctors" type="button">Previous</button>
+        <div id="doctorLoading" class="cx-doctor-grid" role="status" aria-live="polite" aria-label="Loading doctors">
+            {% for _ in "123" %}
+            <div class="cx-card cx-doctor-skeleton" aria-hidden="true">
+                <div class="cx-skeleton cx-doctor-skeleton-avatar"></div>
+                <div class="cx-skeleton cx-skeleton-line-lg"></div>
+                <div class="cx-skeleton cx-skeleton-line"></div>
+                <div class="cx-skeleton cx-skeleton-line cx-doctor-skeleton-short"></div>
+            </div>
+            {% endfor %}
+        </div>
+        <div id="doctorError" class="cx-alert cx-alert-danger cx-booking-alert" role="alert" hidden></div>
+        <div id="doctorEmpty" class="cx-card cx-booking-empty" hidden>
+            <span class="cx-booking-empty-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
+            <h3>No doctors match your search</h3>
+            <p>Try another name or clear a filter to see more doctors.</p>
+            <button class="cx-btn cx-btn-secondary" id="resetDoctorSearch" type="button">Show all doctors</button>
+        </div>
+        <div id="doctorResults" class="cx-doctor-grid" aria-live="polite"></div>
+        <nav id="doctorPagination" class="cx-booking-pagination" aria-label="Doctor result pages" hidden>
+            <button class="cx-btn cx-btn-secondary" id="previousDoctors" type="button"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Previous</button>
             <span id="doctorPageLabel" aria-live="polite"></span>
-            <button class="cx-btn cx-btn-secondary" id="nextDoctors" type="button">Next</button>
+            <button class="cx-btn cx-btn-secondary" id="nextDoctors" type="button">Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
         </nav>
     </section>
 
-    <section id="slotSection" class="cx-card p-4 mb-4" aria-labelledby="slotHeading" hidden>
-        <div class="cx-section-heading">
-            <h2 id="slotHeading">Choose a date and time</h2>
-            <p id="selectedDoctorSummary"></p>
+    <section id="slotSection" class="cx-card cx-booking-panel cx-booking-step-panel" aria-labelledby="slotHeading" hidden>
+        <div class="cx-booking-panel-heading">
+            <div class="cx-booking-heading-icon" aria-hidden="true"><i class="fa-regular fa-calendar-days"></i></div>
+            <div>
+                <span class="cx-booking-step-caption">Step 2 of 3</span>
+                <h2 id="slotHeading">Choose a date and time</h2>
+                <p id="selectedDoctorSummary"></p>
+            </div>
         </div>
-        <div>
-            <label class="cx-field-label" for="appointmentDate">Appointment date</label>
-            <input class="cx-form-control" id="appointmentDate" name="date" type="date" required>
+
+        <div class="cx-booking-slot-layout">
+            <div class="cx-booking-date-column">
+                <div class="cx-booking-subheading">
+                    <h3>Select a date</h3>
+                    <span class="cx-booking-live-badge"><i class="fa-solid fa-circle" aria-hidden="true"></i> Live availability</span>
+                </div>
+                <div class="cx-appointment-date-picker">
+                    <input id="appointmentDate" type="hidden">
+                    <button class="cx-appointment-date-trigger" id="appointmentDateButton" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="appointmentCalendar">
+                        <span class="cx-appointment-date-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
+                        <span class="cx-appointment-date-copy">
+                            <small>Selected date</small>
+                            <strong id="appointmentDateLabel">Choose a date</strong>
+                        </span>
+                        <i class="fa-solid fa-chevron-down cx-appointment-date-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="cx-appointment-calendar" id="appointmentCalendar" role="dialog" aria-label="Choose appointment date" hidden>
+                        <div class="cx-appointment-calendar-header">
+                            <button class="cx-appointment-calendar-nav" id="previousCalendarMonth" type="button" aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                            <strong id="appointmentCalendarMonth" aria-live="polite"></strong>
+                            <button class="cx-appointment-calendar-nav" id="nextCalendarMonth" type="button" aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="cx-appointment-calendar-weekdays" aria-hidden="true">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+                        <div class="cx-appointment-calendar-days" id="appointmentCalendarDays" role="group" aria-label="Calendar days"></div>
+                        <button class="cx-appointment-calendar-today" id="appointmentToday" type="button"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Go to today</button>
+                    </div>
+                </div>
+                <p class="cx-booking-helper"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> All appointment times are shown in Asia/Kolkata (IST).</p>
+            </div>
+
+            <div class="cx-booking-times-column">
+                <div class="cx-booking-subheading">
+                    <h3>Available time slots</h3>
+                    <span id="slotDateLabel" class="cx-booking-selected-date"></span>
+                </div>
+                <div id="slotLoading" class="cx-booking-status-card" role="status" aria-live="polite" hidden>
+                    <span class="cx-booking-spinner" aria-hidden="true"></span>
+                    Checking this doctor's availability…
+                </div>
+                <div id="slotError" class="cx-alert cx-alert-danger cx-booking-alert" role="alert" hidden></div>
+                <div id="slotEmpty" class="cx-card cx-booking-empty" hidden>
+                    <span class="cx-booking-empty-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
+                    <h3>No times available for this date</h3>
+                    <p>Choose another date to see this doctor's schedule.</p>
+                </div>
+                <div id="slotResults" class="cx-booking-time-groups" role="group" aria-label="Available appointment times"></div>
+                <p id="slotSelection" class="cx-booking-selection" aria-live="polite" hidden></p>
+            </div>
         </div>
-        <div id="slotLoading" class="cx-card p-3 mt-3" role="status" aria-live="polite" hidden>Loading availability…</div>
-        <div id="slotError" class="cx-alert is-danger mt-3" role="alert" hidden></div>
-        <div id="slotEmpty" class="cx-empty-state" hidden>
-            <h3>No available times</h3>
-            <p>Choose another date to see current availability.</p>
-        </div>
-        <div id="slotResults" class="cx-guide-grid mt-3" role="group" aria-label="Available appointment times"></div>
-        <p id="slotSelection" class="cx-alert is-info mt-3" aria-live="polite" hidden></p>
     </section>
 
-    <section id="reviewSection" class="cx-card p-4" aria-labelledby="reviewHeading" hidden>
-        <div class="cx-section-heading">
-            <h2 id="reviewHeading">Review your appointment</h2>
-            <p>Check the details before continuing to secure payment.</p>
+    <section id="reviewSection" class="cx-card cx-booking-panel cx-booking-step-panel" aria-labelledby="reviewHeading" hidden>
+        <div class="cx-booking-panel-heading">
+            <div class="cx-booking-heading-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
+            <div>
+                <span class="cx-booking-step-caption">Step 3 of 3</span>
+                <h2 id="reviewHeading">Review your appointment</h2>
+                <p>Everything looks good? Continue to secure payment and confirm your slot.</p>
+            </div>
         </div>
-        <dl class="cx-cart-totals">
-            <div><dt>Doctor</dt><dd id="reviewDoctor"></dd></div>
-            <div><dt>Specialization</dt><dd id="reviewSpecialization"></dd></div>
-            <div><dt>Date and time</dt><dd id="reviewDateTime"></dd></div>
-            <div><dt>Consultation fee</dt><dd id="reviewFee"></dd></div>
-        </dl>
-        <div>
-            <label class="cx-field-label" for="appointmentNotes">Reason for visit / notes</label>
-            <textarea class="cx-form-control" id="appointmentNotes" name="notes" rows="3" maxlength="1000"></textarea>
+
+        <div class="cx-booking-review-layout">
+            <div>
+                <dl class="cx-booking-review-list">
+                    <div><dt><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Doctor</dt><dd id="reviewDoctor"></dd></div>
+                    <div><dt><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Specialty</dt><dd id="reviewSpecialization"></dd></div>
+                    <div><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i> Date &amp; time</dt><dd id="reviewDateTime"></dd></div>
+                </dl>
+                <label class="cx-booking-notes-label" for="appointmentNotes">Anything you'd like the doctor to know? <span>Optional</span></label>
+                <textarea class="cx-input cx-booking-notes" id="appointmentNotes" name="notes" rows="3" maxlength="1000" placeholder="Briefly share what you'd like to discuss"></textarea>
+            </div>
+            <aside class="cx-booking-payment-summary" aria-label="Payment summary">
+                <span class="cx-booking-payment-icon" aria-hidden="true"><i class="fa-solid fa-shield-heart"></i></span>
+                <span class="cx-booking-step-caption">Consultation fee</span>
+                <strong id="reviewFee" class="cx-booking-fee"></strong>
+                <p>Secure checkout powered by Razorpay. Your slot is held for <strong>{{ appointment_hold_minutes }} minutes</strong> while you pay.</p>
+                <button class="cx-btn cx-btn-primary cx-booking-pay-button" id="payAppointment" type="button">
+                    Continue to secure payment
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </aside>
         </div>
-        <p id="bookingError" class="cx-alert is-danger mt-3" role="alert" hidden></p>
-        <p id="bookingStatus" class="cx-alert is-info mt-3" role="status" aria-live="polite" hidden></p>
-        <button class="cx-btn cx-btn-primary mt-3" id="payAppointment" type="button">Continue to payment</button>
+        <p id="bookingError" class="cx-alert cx-alert-danger cx-booking-alert" role="alert" hidden></p>
+        <p id="bookingStatus" class="cx-alert cx-alert-info cx-booking-alert" role="status" aria-live="polite" hidden></p>
     </section>
 </section>
 {% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+<link rel="stylesheet" href="{% static 'css/enduser/appointment_booking.css' %}">
+{% endblock %}
 {% block extra_js %}
+<script src="{% static 'js/custom_select.js' %}" defer></script>
 <script src="{% static 'js/enduser/book_appointment.js' %}" defer></script>
 {% endblock %}

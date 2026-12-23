@@ -19,12 +19,15 @@
     holdReleased: false,
     paymentConfirmed: false,
     releasePromise: null,
-    checkoutScriptPromise: null
+    checkoutScriptPromise: null,
+    calendarMonth: null
   };
   const doctorResults = document.getElementById("doctorResults");
   const doctorLoading = document.getElementById("doctorLoading");
   const doctorError = document.getElementById("doctorError");
   const doctorEmpty = document.getElementById("doctorEmpty");
+  const doctorSearch = document.getElementById("doctorSearch");
+  const doctorResultCount = document.getElementById("doctorResultCount");
   const doctorPagination = document.getElementById("doctorPagination");
   const doctorFilters = document.getElementById("doctorFilters");
   const specializationFilter = document.getElementById("specializationFilter");
@@ -36,11 +39,19 @@
   const slotResults = document.getElementById("slotResults");
   const slotSelection = document.getElementById("slotSelection");
   const reviewSection = document.getElementById("reviewSection");
+  const datePicker = document.querySelector(".cx-appointment-date-picker");
+  const dateButton = document.getElementById("appointmentDateButton");
+  const dateLabel = document.getElementById("appointmentDateLabel");
+  const calendar = document.getElementById("appointmentCalendar");
+  const calendarMonthLabel = document.getElementById("appointmentCalendarMonth");
+  const calendarDays = document.getElementById("appointmentCalendarDays");
+  const slotDateLabel = document.getElementById("slotDateLabel");
   const bookingError = document.getElementById("bookingError");
   const bookingStatus = document.getElementById("bookingStatus");
   const payButton = document.getElementById("payAppointment");
   const dateInput = document.getElementById("appointmentDate");
   const today = page.dataset.today;
+  let searchDebounceTimer;
 
   function makeElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -52,6 +63,101 @@
   function setMessage(element, message) {
     element.textContent = message || "";
     element.hidden = !message;
+  }
+
+  function parseDate(value) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day, 12);
+  }
+
+  function toDateValue(date) {
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function formatDate(value, options) {
+    return new Intl.DateTimeFormat("en-IN", options || {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(parseDate(value));
+  }
+
+  function updateBookingProgress() {
+    const activeStep = state.selectedSlot ? "review" : state.selectedDoctor ? "slot" : "doctor";
+    const order = ["doctor", "slot", "review"];
+    document.querySelectorAll("[data-booking-step]").forEach(button => {
+      const step = button.dataset.bookingStep;
+      const stepIndex = order.indexOf(step);
+      const activeIndex = order.indexOf(activeStep);
+      button.classList.toggle("is-active", step === activeStep);
+      button.classList.toggle("is-complete", stepIndex < activeIndex);
+      button.disabled = stepIndex > activeIndex;
+      if (step === activeStep) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+  }
+
+  function renderCalendar() {
+    const month = state.calendarMonth || parseDate(today);
+    const year = month.getFullYear();
+    const monthIndex = month.getMonth();
+    const firstWeekday = new Date(year, monthIndex, 1).getDay();
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    calendarMonthLabel.textContent = new Intl.DateTimeFormat("en-IN", {
+      month: "long",
+      year: "numeric"
+    }).format(month);
+    calendarDays.replaceChildren();
+
+    for (let blank = 0; blank < firstWeekday; blank += 1) {
+      const spacer = makeElement("span", "cx-appointment-calendar-blank");
+      spacer.setAttribute("aria-hidden", "true");
+      calendarDays.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = new Date(year, monthIndex, day, 12);
+      const value = toDateValue(date);
+      const button = makeElement("button", "cx-appointment-calendar-day", String(day));
+      button.type = "button";
+      button.dataset.date = value;
+      button.setAttribute("aria-label", formatDate(value));
+      button.setAttribute("aria-pressed", String(value === dateInput.value));
+      button.disabled = value < today;
+      if (value === today) button.classList.add("is-today");
+      if (value === dateInput.value) button.classList.add("is-selected");
+      button.addEventListener("click", () => selectDate(value));
+      calendarDays.appendChild(button);
+    }
+
+    document.getElementById("previousCalendarMonth").disabled =
+      year < parseDate(today).getFullYear() ||
+      (year === parseDate(today).getFullYear() && monthIndex <= parseDate(today).getMonth());
+  }
+
+  function setCalendarOpen(isOpen) {
+    calendar.hidden = !isOpen;
+    dateButton.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) {
+      state.calendarMonth = parseDate(dateInput.value || today);
+      renderCalendar();
+    }
+  }
+
+  function selectDate(value) {
+    if (value < today) return;
+    dateInput.value = value;
+    dateLabel.textContent = formatDate(value);
+    slotDateLabel.textContent = formatDate(value, { day: "numeric", month: "short" });
+    state.calendarMonth = parseDate(value);
+    renderCalendar();
+    setCalendarOpen(false);
+    if (state.selectedDoctor) loadSlots();
   }
 
   function loadRazorpayScript() {
@@ -91,41 +197,74 @@
   function renderDoctors(doctors) {
     doctorResults.replaceChildren();
     doctors.forEach(doctor => {
-      const card = makeElement("article", "cx-card cx-product-card");
-      const image = makeElement("img", "cx-product-image");
-      image.alt = "";
+      const isSelected = state.selectedDoctor && state.selectedDoctor.id === doctor.id;
+      const card = makeElement("article", "cx-card cx-doctor-card" + (isSelected ? " is-selected" : ""));
+      const identity = makeElement("div", "cx-doctor-identity");
+      const avatar = makeElement("div", "cx-doctor-avatar");
+      const image = makeElement("img", "");
+      image.alt = doctor.name + " profile";
       image.loading = "lazy";
       image.dataset.fallback = page.dataset.fallbackImage || "";
-      image.src = doctor.profile_picture || image.dataset.fallback;
+      const picture = Array.isArray(doctor.profile_picture)
+        ? doctor.profile_picture[0]
+        : doctor.profile_picture;
+      const pictureUrl = typeof picture === "string"
+        ? picture
+        : picture && (picture.url || picture.secure_url);
+      image.src = pictureUrl || image.dataset.fallback;
       ui.setImageFallback(image);
+      avatar.appendChild(image);
 
-      const title = makeElement("h3", "cx-product-title mt-3", doctor.name);
+      const identityCopy = makeElement("div", "cx-doctor-identity-copy");
+      const title = makeElement("h3", "cx-doctor-name", doctor.name);
       const specialty = makeElement(
         "p",
-        "cx-product-description",
+        "cx-doctor-specialty",
         [doctor.specialization, doctor.department].filter(Boolean).join(" · ") || "General care"
       );
-      const experience = makeElement(
-        "p",
-        "cx-product-description",
-        doctor.experience_years + (doctor.experience_years === 1 ? " year of experience" : " years of experience")
+      identityCopy.append(title, specialty);
+      identity.append(avatar, identityCopy);
+
+      const details = makeElement("div", "cx-doctor-details");
+      const experience = makeElement("span", "cx-doctor-experience");
+      const experienceIcon = makeElement("i", "fa-solid fa-award");
+      experienceIcon.setAttribute("aria-hidden", "true");
+      experience.append(
+        experienceIcon,
+        document.createTextNode(
+          doctor.experience_years + (doctor.experience_years === 1 ? " year experience" : " years experience")
+        )
       );
-      const fee = makeElement("p", "cx-detail-price");
-      fee.appendChild(makeElement("strong", "", ui.formatINR(doctor.consultation_fee)));
-      fee.appendChild(makeElement("span", "text-secondary", "Consultation fee"));
+      const fee = makeElement("div", "cx-doctor-fee");
+      fee.append(
+        makeElement("strong", "", ui.formatINR(doctor.consultation_fee)),
+        makeElement("span", "", "Consultation")
+      );
+      details.append(experience, fee);
+
       const qualifications = (doctor.qualifications || [])
         .map(item => [item.degree, item.institution].filter(Boolean).join(" · "))
         .filter(Boolean)
         .join(", ");
       const qualificationText = qualifications
-        ? makeElement("p", "cx-product-description", "Qualifications: " + qualifications)
+        ? makeElement("p", "cx-doctor-qualifications", qualifications)
         : null;
-      const choose = makeElement("button", "cx-btn cx-btn-primary", "Choose doctor");
+      const bio = doctor.bio ? makeElement("p", "cx-doctor-bio", doctor.bio) : null;
+      const choose = makeElement(
+        "button",
+        "cx-btn " + (isSelected ? "cx-btn-secondary cx-doctor-selected-button" : "cx-btn-primary cx-doctor-select-button")
+      );
       choose.type = "button";
+      choose.append(
+        makeElement("i", isSelected ? "fa-solid fa-circle-check" : "fa-solid fa-arrow-right"),
+        document.createTextNode(isSelected ? " Selected" : " Choose this doctor")
+      );
+      choose.querySelector("i").setAttribute("aria-hidden", "true");
       choose.addEventListener("click", () => selectDoctor(doctor));
 
-      card.append(image, title, specialty, experience, fee);
+      card.append(identity, details);
       if (qualificationText) card.appendChild(qualificationText);
+      if (bio) card.appendChild(bio);
       card.appendChild(choose);
       doctorResults.appendChild(card);
     });
@@ -137,11 +276,15 @@
     doctorError.hidden = true;
     doctorEmpty.hidden = true;
     doctorPagination.hidden = true;
+    doctorResultCount.textContent = "";
+    doctorResults.replaceChildren();
     try {
       const data = await ui.api(doctorRequestUrl());
       if (!data || requestId !== state.doctorRequestId) return;
       state.doctors = data.results || [];
       state.doctorPages = data.pages || 1;
+      doctorResultCount.textContent =
+        (data.count || 0) + ((data.count || 0) === 1 ? " doctor available" : " doctors available");
       updateOptions(specializationFilter, data.specializations || [], "All specializations");
       updateOptions(departmentFilter, data.departments || [], "All departments");
       renderDoctors(state.doctors);
@@ -172,10 +315,15 @@
   function selectDoctor(doctor) {
     state.selectedDoctor = doctor;
     state.selectedSlot = null;
+    updateBookingProgress();
+    renderDoctors(state.doctors);
     slotSection.hidden = false;
     reviewSection.hidden = true;
-    dateInput.min = today;
     if (!dateInput.value || dateInput.value < today) dateInput.value = today;
+    dateLabel.textContent = formatDate(dateInput.value);
+    slotDateLabel.textContent = formatDate(dateInput.value, { day: "numeric", month: "short" });
+    state.calendarMonth = parseDate(dateInput.value);
+    renderCalendar();
     document.getElementById("selectedDoctorSummary").textContent =
       doctor.name + " · " + (doctor.specialization || "General care") + " · " +
       ui.formatINR(doctor.consultation_fee);
@@ -191,36 +339,81 @@
     return page.dataset.slotsUrl + "?" + query.toString();
   }
 
+  function slotPeriod(slot) {
+    const hour = Number((slot.start_time || "00:00").slice(0, 2));
+    if (hour < 12) return "Morning";
+    if (hour < 17) return "Afternoon";
+    return "Evening";
+  }
+
   function renderSlots(slots) {
     slotResults.replaceChildren();
-    let availableCount = 0;
+    const groups = [
+      { name: "Morning", icon: "fa-sun", slots: [] },
+      { name: "Afternoon", icon: "fa-cloud-sun", slots: [] },
+      { name: "Evening", icon: "fa-moon", slots: [] }
+    ];
     slots.forEach(slot => {
-      const button = makeElement("button", "cx-btn cx-btn-secondary");
-      button.type = "button";
-      button.disabled = !slot.is_available;
-      button.textContent = slot.start_time
-        ? slot.start_time + (slot.end_time ? " – " + slot.end_time : "")
-        : "Unavailable";
-      if (!slot.is_available) {
-        button.classList.add("is-disabled");
-        button.textContent += slot.is_booked ? " · Booked" : slot.is_leave ? " · Doctor on leave" : " · Unavailable";
-      } else {
-        availableCount += 1;
-        button.addEventListener("click", () => selectSlot(slot, button));
-      }
-      slotResults.appendChild(button);
+      const group = groups.find(item => item.name === slotPeriod(slot));
+      if (group) group.slots.push(slot);
     });
-    slotEmpty.hidden = slots.length > 0 && availableCount > 0;
-    if (slots.length > 0 && availableCount === 0) {
-      slotEmpty.hidden = false;
-      slotEmpty.querySelector("p").textContent = "There are no bookable times on this date.";
-    }
+    let availableCount = 0;
+    groups.forEach(group => {
+      if (!group.slots.length) return;
+      const groupElement = makeElement("section", "cx-booking-time-group");
+      const heading = makeElement("h4", "cx-booking-time-group-heading");
+      const icon = makeElement("i", "fa-solid " + group.icon);
+      icon.setAttribute("aria-hidden", "true");
+      heading.append(
+        icon,
+        document.createTextNode(" " + group.name),
+        makeElement(
+          "span",
+          "cx-booking-time-group-count",
+          String(group.slots.filter(slot => slot.is_available).length)
+        )
+      );
+      const buttons = makeElement("div", "cx-booking-time-grid");
+      group.slots.forEach(slot => {
+        const isSelected = state.selectedSlot && state.selectedSlot.id === slot.id;
+        const button = makeElement(
+          "button",
+          "cx-booking-time-slot" + (isSelected ? " is-selected" : "")
+        );
+        button.type = "button";
+        button.disabled = !slot.is_available;
+        button.setAttribute("aria-pressed", String(Boolean(isSelected)));
+        button.dataset.slotId = slot.id;
+        const label = slot.start_time
+          ? slot.start_time + (slot.end_time ? " – " + slot.end_time : "")
+          : "Unavailable";
+        button.appendChild(makeElement("span", "cx-booking-time-label", label));
+        if (!slot.is_available) {
+          const reason = slot.is_booked
+            ? "Booked"
+            : slot.is_leave
+              ? "Doctor away"
+              : "Unavailable";
+          button.appendChild(makeElement("small", "cx-booking-time-state", reason));
+          button.classList.add("is-unavailable");
+        } else {
+          availableCount += 1;
+          button.addEventListener("click", () => selectSlot(slot, button));
+        }
+        buttons.appendChild(button);
+      });
+      groupElement.append(heading, buttons);
+      slotResults.appendChild(groupElement);
+    });
+    slotEmpty.hidden = availableCount > 0;
   }
 
   async function loadSlots() {
     if (!state.selectedDoctor || !dateInput.value) return;
     const requestId = ++state.slotRequestId;
     state.selectedSlot = null;
+    updateBookingProgress();
+    slotResults.replaceChildren();
     reviewSection.hidden = true;
     slotLoading.hidden = false;
     slotError.hidden = true;
@@ -249,19 +442,21 @@
     state.holdReleased = false;
     state.paymentConfirmed = false;
     payButton.disabled = false;
-    slotResults.querySelectorAll("button").forEach(item => item.classList.remove("cx-btn-primary"));
-    button.classList.remove("cx-btn-secondary");
-    button.classList.add("cx-btn-primary");
+    slotResults.querySelectorAll(".cx-booking-time-slot").forEach(item => {
+      item.classList.remove("is-selected");
+      item.setAttribute("aria-pressed", "false");
+    });
+    button.classList.add("is-selected");
+    button.setAttribute("aria-pressed", "true");
     setMessage(slotSelection, "Selected " + slot.start_time + "–" + slot.end_time + ".");
     document.getElementById("reviewDoctor").textContent = state.selectedDoctor.name;
     document.getElementById("reviewSpecialization").textContent =
       [state.selectedDoctor.specialization, state.selectedDoctor.department].filter(Boolean).join(" · ") || "General care";
-    const date = new Date(dateInput.value + "T12:00:00");
-    const formattedDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long" }).format(date);
     document.getElementById("reviewDateTime").textContent =
-      formattedDate + " · " + slot.start_time + "–" + slot.end_time + " (Asia/Kolkata)";
+      formatDate(dateInput.value) + " · " + slot.start_time + "–" + slot.end_time + " (Asia/Kolkata)";
     document.getElementById("reviewFee").textContent = ui.formatINR(state.selectedDoctor.consultation_fee);
     reviewSection.hidden = false;
+    updateBookingProgress();
     reviewSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -320,7 +515,7 @@
       if (result.payment_issue) {
         state.holdReleased = true;
         state.selectedSlot = null;
-        payButton.disabled = true;
+        updateBookingProgress();
         setMessage(bookingStatus, result.message || "Payment received, but the slot hold ended. Refund handling is with support.");
         return;
       }
@@ -332,7 +527,7 @@
     } catch (error) {
       setMessage(bookingError, error.message || "Payment verification failed. You can retry verification before the slot hold expires.");
     } finally {
-      payButton.disabled = false;
+      payButton.disabled = state.paymentConfirmed || !state.selectedSlot;
     }
   }
 
@@ -412,11 +607,32 @@
 
   doctorFilters.addEventListener("submit", event => {
     event.preventDefault();
+    window.clearTimeout(searchDebounceTimer);
     state.doctorPage = 1;
     loadDoctors();
   });
-  specializationFilter.addEventListener("change", () => doctorFilters.requestSubmit());
-  departmentFilter.addEventListener("change", () => doctorFilters.requestSubmit());
+  doctorSearch.addEventListener("input", () => {
+    window.clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = window.setTimeout(() => {
+      state.doctorPage = 1;
+      loadDoctors();
+    }, 280);
+  });
+  [specializationFilter, departmentFilter].forEach(select => {
+    select.addEventListener("change", () => {
+      state.doctorPage = 1;
+      loadDoctors();
+    });
+  });
+  document.getElementById("clearDoctorFilters").addEventListener("click", () => {
+    window.clearTimeout(searchDebounceTimer);
+    doctorFilters.reset();
+    state.doctorPage = 1;
+    loadDoctors();
+  });
+  document.getElementById("resetDoctorSearch").addEventListener("click", () => {
+    document.getElementById("clearDoctorFilters").click();
+  });
   document.getElementById("previousDoctors").addEventListener("click", () => {
     if (state.doctorPage > 1) {
       state.doctorPage -= 1;
@@ -429,10 +645,46 @@
       loadDoctors();
     }
   });
-  dateInput.addEventListener("change", loadSlots);
+  dateButton.addEventListener("click", () => setCalendarOpen(calendar.hidden));
+  document.getElementById("previousCalendarMonth").addEventListener("click", () => {
+    if (state.calendarMonth) {
+      state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() - 1, 1, 12);
+      renderCalendar();
+    }
+  });
+  document.getElementById("nextCalendarMonth").addEventListener("click", () => {
+    if (state.calendarMonth) {
+      state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + 1, 1, 12);
+      renderCalendar();
+    }
+  });
+  document.getElementById("appointmentToday").addEventListener("click", () => selectDate(today));
+  document.addEventListener("click", event => {
+    if (!datePicker.contains(event.target)) setCalendarOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !calendar.hidden) {
+      setCalendarOpen(false);
+      dateButton.focus();
+    }
+  });
+  document.querySelectorAll("[data-booking-step]").forEach(button => {
+    button.addEventListener("click", () => {
+      const target = button.dataset.bookingStep === "doctor"
+        ? document.getElementById("doctorSection")
+        : button.dataset.bookingStep === "slot"
+          ? slotSection
+          : reviewSection;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
   payButton.addEventListener("click", beginPayment);
 
-  dateInput.min = today;
   dateInput.value = today;
+  dateLabel.textContent = formatDate(today);
+  slotDateLabel.textContent = formatDate(today, { day: "numeric", month: "short" });
+  state.calendarMonth = parseDate(today);
+  renderCalendar();
+  updateBookingProgress();
   loadDoctors();
 })();

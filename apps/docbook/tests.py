@@ -12,9 +12,11 @@ from uuid import uuid4
 from django.db import close_old_connections
 from django.core.management import call_command
 from django.test import TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.timezone import localdate
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import PatientProfile, User
 from apps.core.constants.default_values import (
@@ -120,6 +122,24 @@ class AppointmentTestSetupMixin:
             status=PaymentStatus.PENDING.value,
         )
         return appointment, invoice, payment
+
+
+class AppointmentBookingPageTests(AppointmentTestSetupMixin, TestCase):
+    def test_booking_page_uses_custom_controls_and_guided_steps(self):
+        self.client.cookies["access_token"] = str(AccessToken.for_user(self.patient_user))
+
+        response = self.client.get(reverse("appointment_book"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/custom_select.css")
+        self.assertContains(response, "js/custom_select.js")
+        self.assertContains(response, "css/enduser/appointment_booking.css")
+        self.assertContains(response, 'data-booking-step="doctor"')
+        self.assertContains(response, 'data-booking-step="slot"')
+        self.assertContains(response, 'data-booking-step="review"')
+        self.assertContains(response, 'id="appointmentCalendar"')
+        self.assertNotContains(response, 'type="date"')
+        self.assertNotContains(response, 'type="time"')
 
 
 @override_settings(APPOINTMENT_HOLD_MINUTES=10)
