@@ -171,7 +171,11 @@ jobs:
 
       - name: Full Django test suite
         if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
-        run: |
-          python manage.py test apps/accounts apps/admin_panel apps/core \
-            apps/docbook apps/doctors apps/labtests apps/medistore apps/orders \
-            --settings=config.ci_postgres_settings --verbosity=1
+        run: >-
+          python manage.py test apps.accounts.tests
+          apps.accounts.test_security_hardening apps.admin_panel.tests
+          apps.core.tests apps.docbook.tests apps.docbook.test_prescriptions
+          apps.doctors.tests apps.labtests.models.testcategory_model
+          apps.labtests.tests apps.medistore.tests apps.orders.tests
+          apps.orders.tests_finance
+          --settings=config.ci_postgres_settings --verbosity=1
