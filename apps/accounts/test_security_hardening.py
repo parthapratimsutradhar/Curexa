@@ -8,6 +8,7 @@ from django.test import TestCase, TransactionTestCase, Client
 from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import User
@@ -195,7 +196,18 @@ class OTPConcurrencyHardeningTests(TestCase):
         self.assertEqual(sum(result[0] for result in results), 1)
 
 
-class CookieLogoutTests(TestCase):
+class CookieDeletionAssertionsMixin:
+    def assert_cookies_deleted(self, response, cookie_names):
+        for cookie_name in cookie_names:
+            self.assertIn(cookie_name, response.cookies)
+            cookie = response.cookies[cookie_name]
+            self.assertEqual(cookie["max-age"], 0)
+            self.assertEqual(cookie["path"], "/")
+            self.assertTrue(cookie["httponly"])
+            self.assertEqual(cookie["samesite"], "Lax")
+
+
+class CookieLogoutTests(CookieDeletionAssertionsMixin, TestCase):
     def setUp(self):
         self.patient = User.objects.create_user(
             email="security-logout@example.test",
@@ -212,15 +224,6 @@ class CookieLogoutTests(TestCase):
             password="Logout-doctor-password",
             role=Role.DOCTOR.value,
         )
-
-    def assert_cookies_deleted(self, response, cookie_names):
-        for cookie_name in cookie_names:
-            self.assertIn(cookie_name, response.cookies)
-            cookie = response.cookies[cookie_name]
-            self.assertEqual(cookie["max-age"], 0)
-            self.assertEqual(cookie["path"], "/")
-            self.assertTrue(cookie["httponly"])
-            self.assertEqual(cookie["samesite"], "Lax")
 
     def test_anonymous_api_logout_clears_jwt_cookies(self):
         client = Client()
@@ -244,7 +247,8 @@ class CookieLogoutTests(TestCase):
         self.assertEqual(str(client.session["_auth_user_id"]), str(self.admin.pk))
         self.assertNotIn("doctor_access_token", response.cookies)
         self.assertNotIn("doctor_refresh_token", response.cookies)
-        self.assertFalse(TokenRefreshSerializer(data={"refresh": str(refresh)}).is_valid())
+        with self.assertRaises(TokenError):
+            TokenRefreshSerializer(data={"refresh": str(refresh)}).is_valid()
 
     def test_admin_logout_invalidates_only_admin_session(self):
         client = Client()
@@ -281,9 +285,8 @@ class CookieLogoutTests(TestCase):
         self.assertEqual(str(client.session["_auth_user_id"]), str(self.admin.pk))
         self.assertNotIn("access_token", response.cookies)
         self.assertNotIn("refresh_token", response.cookies)
-        self.assertFalse(
+        with self.assertRaises(TokenError):
             TokenRefreshSerializer(data={"refresh": str(refresh)}).is_valid()
-        )
 
     def test_api_logout_remains_csrf_protected(self):
         client = Client(enforce_csrf_checks=True)
@@ -366,7 +369,7 @@ class DoctorAvailabilityOwnershipTests(TestCase):
         )
 
 
-class StaffLogoutRevocationTests(TestCase):
+class StaffLogoutRevocationTests(CookieDeletionAssertionsMixin, TestCase):
     def setUp(self):
         self.doctor = User.objects.create_user(
             email="security-doctor-logout@example.test",
@@ -397,9 +400,8 @@ class StaffLogoutRevocationTests(TestCase):
         self.assertEqual(str(client.session["_auth_user_id"]), str(self.admin.pk))
         self.assertNotIn("access_token", response.cookies)
         self.assertNotIn("refresh_token", response.cookies)
-        self.assertFalse(
+        with self.assertRaises(TokenError):
             TokenRefreshSerializer(data={"refresh": str(refresh)}).is_valid()
-        )
 
     def test_admin_logout_clears_session_without_touching_role_jwt_cookies(self):
         client = Client()

@@ -4,7 +4,11 @@ from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 from apps.core.constants.default_values import Role
 from apps.core.utilities.authentication import CookieJWTAuthentication
-from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from rest_framework_simplejwt.exceptions import (
+    AuthenticationFailed,
+    InvalidToken,
+    TokenError,
+)
 
 
 def auth_required(login_url="/login/"):
@@ -114,7 +118,7 @@ def get_user_from_jwt(request):
         result = auth.authenticate(request)
         if result is None:
             return None  # no token found
-        user, token = result
+        user, _ = result
         return user
-    except (InvalidToken, TokenError):
+    except (AuthenticationFailed, InvalidToken, TokenError):
         return None

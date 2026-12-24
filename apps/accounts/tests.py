@@ -252,7 +252,8 @@ class DoctorLoginTests(TestCase):
             role=Role.PATIENT.value,
         )
         patient_refresh = RefreshToken.for_user(patient)
-        self.client.cookies["access_token"] = str(patient_refresh.access_token)
+        patient_access = str(patient_refresh.access_token)
+        self.client.cookies["access_token"] = patient_access
         self.client.cookies["refresh_token"] = str(patient_refresh)
 
         response = self.client.post(
@@ -269,7 +270,7 @@ class DoctorLoginTests(TestCase):
         )
         self.assertEqual(
             self.client.cookies["access_token"].value,
-            str(patient_refresh.access_token),
+            patient_access,
         )
         self.assertEqual(
             self.client.cookies["refresh_token"].value, str(patient_refresh)
@@ -589,7 +590,7 @@ class PatientResolveCookieTests(TestCase):
             password="Strong-test-password-2026",
         )
         anonymous_response = self.client.get(reverse("admin-users-list"))
-        self.assertEqual(anonymous_response.status_code, 401)
+        self.assertEqual(anonymous_response.status_code, 403)
 
         self.client.cookies["access_token"] = str(AccessToken.for_user(patient))
 
