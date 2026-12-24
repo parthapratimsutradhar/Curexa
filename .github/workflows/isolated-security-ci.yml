@@ -110,6 +110,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run --no-input --settings=config.ci_postgres_settings
 
       - name: Apply migrations to ephemeral PostgreSQL database
+        id: apply_migrations
         run: |
           python - <<'PY'
           import os
@@ -129,34 +130,45 @@ jobs:
           PY
 
       - name: Authentication and account regressions
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.accounts.tests apps.accounts.test_security_hardening --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Doctor and core authorization regressions
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.doctors.tests apps.core.tests --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Admin API authorization and CSRF regressions
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.accounts.test_security_hardening.AdminAPISessionCSRFTests apps.accounts.test_security_hardening.AdminPanelAuthorizationTests --settings=config.ci_postgres_settings --verbosity=2
 
       - name: OTP proof concurrency regressions
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.accounts.test_security_hardening.PatientLoginProofConsumptionTests --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Patient authorization suite
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.accounts.tests apps.accounts.test_security_hardening --settings=config.ci_postgres_settings --verbosity=1
 
       - name: Doctor authorization suite
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.doctors.tests --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Admin authorization suite
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.admin_panel.tests --settings=config.ci_postgres_settings --verbosity=2
 
       - name: OTP, CSRF, OAuth, and JWT regressions
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.accounts.tests apps.accounts.test_security_hardening apps.core.tests --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Appointment and availability isolation
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.docbook.tests apps.docbook.test_prescriptions --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Medicine, lab, and order authorization suites
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test apps.medistore.tests apps.labtests.tests apps.orders.tests apps.orders.tests_finance --settings=config.ci_postgres_settings --verbosity=2
 
       - name: Full Django test suite
+        if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: python manage.py test --settings=config.ci_postgres_settings --verbosity=1

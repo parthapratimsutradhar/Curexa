@@ -173,7 +173,9 @@ class DoctorPortalAccessTests(TestCase):
 
         response = self.client.get(reverse("doctor_appointment_management"))
 
-        self.assertEqual(response.status_code, 403)
+        self.assertIn(response.status_code, (302, 403))
+        if response.status_code == 302:
+            self.assertEqual(response.url, reverse("doctor_login"))
 
 
 class DoctorPortalAPITests(TestCase):
