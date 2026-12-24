@@ -172,9 +172,6 @@ jobs:
       - name: Full Django test suite
         if: ${{ always() && steps.apply_migrations.outcome == 'success' }}
         run: |
-          mapfile -t test_files < <(find apps -type f -name 'test*.py' -print | sort)
-          if [ "${#test_files[@]}" -eq 0 ]; then
-            echo "No Django test modules were found under apps."
-            exit 1
-          fi
-          python manage.py test "${test_files[@]}" --settings=config.ci_postgres_settings --verbosity=1
+          python manage.py test apps/accounts apps/admin_panel apps/core \
+            apps/docbook apps/doctors apps/labtests apps/medistore apps/orders \
+            --settings=config.ci_postgres_settings --verbosity=1
