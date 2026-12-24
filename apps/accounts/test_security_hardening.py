@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.core import signing
-from django.db import OperationalError
+from django.db import OperationalError, connections
 from django.test import TestCase, TransactionTestCase, Client
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -188,7 +188,10 @@ class OTPConcurrencyHardeningTests(TestCase):
         cache.set("otp:otp-race@example.test:login", "123456", timeout=300)
 
         def verify():
-            return verify_otp_code(contact, "123456", purpose="login")
+            try:
+                return verify_otp_code(contact, "123456", purpose="login")
+            finally:
+                connections.close_all()
 
         with ThreadPoolExecutor(max_workers=8) as executor:
             results = list(executor.map(lambda _: verify(), range(8)))
@@ -738,8 +741,11 @@ class PatientLoginProofConsumptionTests(TransactionTestCase):
         consume = consume_patient_login_proof
 
         def wait_then_consume(raw_proof, email):
-            barrier.wait(timeout=10)
-            return consume(raw_proof, email)
+            try:
+                barrier.wait(timeout=10)
+                return consume(raw_proof, email)
+            finally:
+                connections.close_all()
 
         with patch(
             "apps.accounts.views.profile_view.consume_patient_login_proof",
