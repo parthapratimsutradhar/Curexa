@@ -741,9 +741,16 @@ class PatientLoginProofConsumptionTests(TransactionTestCase):
         consume = consume_patient_login_proof
 
         def wait_then_consume(raw_proof, email):
+            barrier.wait(timeout=10)
+            return consume(raw_proof, email)
+
+        def post_resolve(client):
             try:
-                barrier.wait(timeout=10)
-                return consume(raw_proof, email)
+                return client.post(
+                    reverse("patient-resolve"),
+                    {"email": self.patient.email},
+                    content_type="application/json",
+                )
             finally:
                 connections.close_all()
 
@@ -752,16 +759,7 @@ class PatientLoginProofConsumptionTests(TransactionTestCase):
             side_effect=wait_then_consume,
         ):
             with ThreadPoolExecutor(max_workers=2) as executor:
-                responses = list(
-                    executor.map(
-                        lambda client: client.post(
-                            reverse("patient-resolve"),
-                            {"email": self.patient.email},
-                            content_type="application/json",
-                        ),
-                        clients,
-                    )
-                )
+                responses = list(executor.map(post_resolve, clients))
 
         statuses = [response.status_code for response in responses]
         self.assertEqual(statuses.count(200), 1)
