@@ -92,10 +92,13 @@
                         {% endwith %}
                         <li><hr class="dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item enduser-account-signout" href="{% url 'logout' %}">
-                                <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-arrow-right-from-bracket"></i></span>
-                                <span class="enduser-account-item-copy"><span>Sign out</span><small>End your session</small></span>
-                            </a>
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item enduser-account-signout">
+                                    <span class="enduser-account-item-icon" aria-hidden="true"><i class="fas fa-arrow-right-from-bracket"></i></span>
+                                    <span class="enduser-account-item-copy"><span>Sign out</span><small>End your session</small></span>
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </div>

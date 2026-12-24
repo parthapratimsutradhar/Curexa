@@ -15,9 +15,9 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.urls import path, include, re_path
-from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from apps.core.views.core_view import not_found_page
+from apps.accounts.views.auth_view import CookieTokenRefreshView
 
 urlpatterns = [
     # CBV and FBV URLs
@@ -41,7 +41,7 @@ urlpatterns = [
     path('api/', include('apps.labtests.api_urls')),
 
     # JWT Token Refresh
-    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/token/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     
     # Swagger
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

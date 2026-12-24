@@ -18,7 +18,7 @@
     return typeof firstValue === "string" ? firstValue : fallback;
   }
 
-  async function request(url, options) {
+  async function request(url, options, retry = true) {
     const settings = options || {};
     const headers = new Headers(settings.headers || {});
     if (settings.body && !(settings.body instanceof FormData)) {
@@ -32,6 +32,20 @@
       ...settings,
       headers,
     });
+    if (response.status === 401 && retry) {
+      const refreshHeaders = { "Content-Type": "application/json" };
+      if (csrfToken) refreshHeaders["X-CSRFToken"] = csrfToken;
+      const refresh = await fetch("/api/doctor/token/refresh/", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: refreshHeaders,
+        body: "{}",
+      });
+      if (refresh.ok) return request(url, settings, false);
+      window.location.assign(
+        "/doctor/login/?next=" + encodeURIComponent(window.location.pathname),
+      );
+    }
     let data = null;
     try {
       data = await response.json();

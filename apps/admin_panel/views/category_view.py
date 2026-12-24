@@ -10,7 +10,9 @@ from apps.medistore.models.medicines_model import Medicine
 from apps.medistore.models.inventory_model import Inventory
 from apps.medistore.models.inventorylog_model import InventoryLog
 from apps.core.constants.default_values import InventoryAction
+from apps.core.utilities.decorators import admin_required
 
+@admin_required(login_url="/admin/login/")
 class CategoryListView(View):
     def get(self, request):
         categories = (
@@ -73,6 +75,7 @@ class CategoryListView(View):
         messages.success(request, "Category added.")
         return redirect("category_list")
     
+@admin_required(login_url="/admin/login/")
 class InventoryListView(View):
     def get(self, request):
         inventories = (

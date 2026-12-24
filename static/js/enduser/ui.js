@@ -163,7 +163,10 @@
     const response = await fetch(url, { method, credentials: "include", headers, body: body || undefined });
     if (response.status === 401) {
       try {
-        const refresh = await fetch("/api/token/refresh/", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const refreshHeaders = { "Content-Type": "application/json" };
+        const csrf = getCookie("csrftoken");
+        if (csrf) refreshHeaders["X-CSRFToken"] = csrf;
+        const refresh = await fetch("/api/token/refresh/", { method: "POST", credentials: "include", headers: refreshHeaders, body: "{}" });
         if (!refresh.ok) throw new Error("refresh failed");
         return api(url, options);
       } catch (_) {

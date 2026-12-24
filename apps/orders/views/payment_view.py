@@ -3,6 +3,7 @@ from django.urls import reverse
 import razorpay
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.response import Response
 
 from apps.orders.models import Payment
@@ -15,7 +16,7 @@ from apps.orders.services.payment_completion_service import (
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsPatient])
 def verify_razorpay_payment(request):
     data = request.data
     if not isinstance(data, dict):

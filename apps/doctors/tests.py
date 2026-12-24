@@ -143,11 +143,37 @@ class DoctorPortalAccessTests(TestCase):
             password="test-password",
             role=Role.DOCTOR.value,
         )
-        self.client.force_login(user)
+        self.client.cookies["doctor_access_token"] = str(AccessToken.for_user(user))
 
         response = self.client.get(reverse("doctor_appointment_management"))
 
         self.assertEqual(response.status_code, 200)
+
+    def test_doctor_session_alone_does_not_authenticate_doctor_panel(self):
+        user = User.objects.create_user(
+            email="portal-session-doctor@example.test",
+            password="test-password",
+            role=Role.DOCTOR.value,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("doctor_appointment_management"))
+
+        self.assertRedirects(response, reverse("doctor_login"))
+
+    def test_patient_jwt_is_rejected_by_doctor_panel(self):
+        patient = User.objects.create_user(
+            email="portal-jwt-patient@example.test",
+            password="test-password",
+            role=Role.PATIENT.value,
+        )
+        self.client.cookies["doctor_access_token"] = str(
+            AccessToken.for_user(patient)
+        )
+
+        response = self.client.get(reverse("doctor_appointment_management"))
+
+        self.assertEqual(response.status_code, 403)
 
 
 class DoctorPortalAPITests(TestCase):
@@ -164,7 +190,7 @@ class DoctorPortalAPITests(TestCase):
             experience_years=5,
             license_number="API-LICENSE",
         )
-        self.client.cookies["access_token"] = str(
+        self.client.cookies["doctor_access_token"] = str(
             AccessToken.for_user(self.doctor_user)
         )
 
@@ -318,8 +344,6 @@ class DoctorPortalAPITests(TestCase):
         )
 
     def test_doctor_profile_edit_shows_qualifications_and_other_details(self):
-        self.client.force_login(self.doctor_user)
-
         response = self.client.get(reverse("doctor_profile"))
 
         self.assertEqual(response.status_code, 200)
@@ -328,9 +352,9 @@ class DoctorPortalAPITests(TestCase):
         self.assertContains(response, 'data-qualification-degree')
         self.assertContains(response, 'name="bio"')
 
-    def test_profile_update_accepts_django_session_authentication(self):
+    def test_profile_update_rejects_django_session_without_doctor_jwt(self):
         self.client.force_login(self.doctor_user)
-        self.client.cookies.pop("access_token", None)
+        self.client.cookies.pop("doctor_access_token", None)
 
         response = self.client.patch(
             reverse("doctor_profile_update_api"),
@@ -344,12 +368,12 @@ class DoctorPortalAPITests(TestCase):
             content_type="application/json",
         )
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 401)
         self.doctor_user.refresh_from_db()
         self.doctor_profile.refresh_from_db()
-        self.assertEqual(self.doctor_user.first_name, "Updated")
-        self.assertEqual(self.doctor_profile.contact_number, "9876543210")
-        self.assertEqual(self.doctor_profile.bio, "Updated doctor profile")
+        self.assertEqual(self.doctor_user.first_name, "API")
+        self.assertIsNone(self.doctor_profile.contact_number)
+        self.assertIsNone(self.doctor_profile.bio)
 
     def test_profile_update_manages_doctor_qualifications(self):
         qualification = Qualification.objects.create(

@@ -95,6 +95,42 @@ class EmergencyMedicalCardTests(TestCase):
         self.assertContains(response, "Tara")
         self.assertNotContains(response, 'href="/login/"')
 
+    def test_admin_session_alone_is_not_shown_as_patient_in_shared_navbar(self):
+        admin = User.objects.create_user(
+            email="navbar-admin@example.test",
+            first_name="Admin",
+            last_name="Account",
+            password="Strong-test-password-2026",
+            role=Role.ADMIN.value,
+        )
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/login/"')
+        self.assertNotContains(response, "Admin Account")
+
+    def test_patient_cookie_keeps_patient_navbar_when_admin_session_exists(self):
+        admin = User.objects.create_user(
+            email="navbar-session-admin@example.test",
+            first_name="Admin",
+            last_name="Account",
+            password="Strong-test-password-2026",
+            role=Role.ADMIN.value,
+        )
+        self.client.force_login(admin)
+        self.client.cookies["access_token"] = str(
+            AccessToken.for_user(self.patient_user)
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tara")
+        self.assertNotContains(response, "Admin Account")
+        self.assertNotContains(response, 'href="/login/"')
+
     def test_doctor_account_does_not_receive_a_patient_medical_card(self):
         doctor = User.objects.create_user(
             email="emergency-doctor@example.test",
@@ -103,7 +139,9 @@ class EmergencyMedicalCardTests(TestCase):
             password="Strong-test-password-2026",
             role=Role.DOCTOR.value,
         )
-        self.client.cookies["access_token"] = str(AccessToken.for_user(doctor))
+        self.client.cookies["doctor_access_token"] = str(
+            AccessToken.for_user(doctor)
+        )
 
         response = self.client.get(reverse("emergency_care"))
 
@@ -111,6 +149,7 @@ class EmergencyMedicalCardTests(TestCase):
         self.assertContains(response, "Call 112")
         self.assertNotContains(response, "Tara Patel")
         self.assertNotContains(response, "Latex")
+        self.assertContains(response, 'href="/login/"')
 
 
 class ChatbotEndpointTests(TestCase):

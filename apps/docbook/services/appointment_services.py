@@ -1,5 +1,5 @@
 from apps.docbook.models.appointment_model import Appointment
-from apps.core.constants.default_values import AppointmentStatus, AppointmentType, Gender, DOCTOR_TIME_SLOTS
+from apps.core.constants.default_values import AppointmentStatus, AppointmentType, Gender, DOCTOR_TIME_SLOTS, Role
 from django.utils import timezone
 from itertools import groupby
 from operator import itemgetter
@@ -54,6 +54,7 @@ def todays_emergency_appointments_count():
     ).count()
 
 def get_doctor_grouped_appointments(
+    requester=None,
     date=None,
     start_date=None,
     end_date=None,
@@ -63,6 +64,12 @@ def get_doctor_grouped_appointments(
     order="asc",
 ):
     qs = Appointment.objects.filter(is_active=True)
+
+    if requester is not None:
+        if requester.role == Role.PATIENT.value:
+            qs = qs.filter(patient__patient=requester)
+        elif requester.role == Role.DOCTOR.value:
+            qs = qs.filter(doctor__doctor=requester)
 
     # ----------------------------
     # DB LEVEL FILTERS

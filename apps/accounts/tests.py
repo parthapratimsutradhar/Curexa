@@ -1,16 +1,21 @@
+import uuid
 from io import BytesIO
 from unittest.mock import patch
 from google.auth.exceptions import TransportError
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.test import override_settings
 from PIL import Image
 
 from apps.accounts.models import PatientProfile, User
+from apps.accounts.patient_login_proof import (
+    PATIENT_LOGIN_SESSION_KEY,
+    sign_patient_login_proof,
+)
 from apps.core.constants.default_values import Role
-from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 
 @override_settings(DEBUG=True, GOOGLE_CLIENT_ID="test-google-client-id")
@@ -210,11 +215,16 @@ class DoctorLoginTests(TestCase):
             response.json()["redirect_url"],
             reverse("doctor_appointment_management"),
         )
-        self.assertIn("access_token", response.cookies)
-        self.assertEqual(
-            str(self.client.session["_auth_user_id"]),
-            str(self.doctor.pk),
-        )
+        self.assertIn("doctor_access_token", response.cookies)
+        self.assertIn("doctor_refresh_token", response.cookies)
+        self.assertNotIn("access_token", response.cookies)
+        self.assertNotIn("refresh_token", response.cookies)
+        for cookie_name in ("doctor_access_token", "doctor_refresh_token"):
+            cookie = response.cookies[cookie_name]
+            self.assertTrue(cookie["httponly"])
+            self.assertEqual(cookie["samesite"], "Lax")
+            self.assertEqual(cookie["path"], "/")
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_doctor_can_sign_in_with_public_id(self):
         response = self.client.post(
@@ -226,6 +236,45 @@ class DoctorLoginTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn("doctor_access_token", response.cookies)
+        self.assertIn("doctor_refresh_token", response.cookies)
+
+    def test_doctor_login_preserves_patient_cookies_and_admin_session(self):
+        admin = User.objects.create_user(
+            email="doctor-login-admin@example.test",
+            password="Strong-test-password-2026",
+            role=Role.ADMIN.value,
+        )
+        self.client.force_login(admin)
+        patient = User.objects.create_user(
+            email="doctor-login-patient@example.test",
+            password="Strong-test-password-2026",
+            role=Role.PATIENT.value,
+        )
+        patient_refresh = RefreshToken.for_user(patient)
+        self.client.cookies["access_token"] = str(patient_refresh.access_token)
+        self.client.cookies["refresh_token"] = str(patient_refresh)
+
+        response = self.client.post(
+            self.url,
+            {
+                "emailId": self.doctor.email,
+                "password": "Strong-test-password-2026",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            str(self.client.session["_auth_user_id"]), str(admin.pk)
+        )
+        self.assertEqual(
+            self.client.cookies["access_token"].value,
+            str(patient_refresh.access_token),
+        )
+        self.assertEqual(
+            self.client.cookies["refresh_token"].value, str(patient_refresh)
+        )
+        self.assertIn("doctor_access_token", response.cookies)
 
     def test_non_doctor_and_invalid_password_are_rejected(self):
         patient = User.objects.create_user(
@@ -469,7 +518,31 @@ class PatientProfilePageTests(TestCase):
 
 
 class PatientResolveCookieTests(TestCase):
-    def test_jwt_cookies_are_not_secure_only_on_http(self):
+    def test_patient_resolve_rejects_unverified_email(self):
+        response = self.client.post(
+            reverse("patient-resolve"),
+            {"email": "unverified@example.test"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("access_token", response.cookies)
+        self.assertFalse(User.objects.filter(email="unverified@example.test").exists())
+
+    @patch(
+        "apps.accounts.views.auth_view.verify_otp_code",
+        return_value=(True, None),
+    )
+    @override_settings(DEBUG=True)
+    def test_successful_otp_verification_allows_patient_token_issuance(
+        self, verify_otp_code
+    ):
+        verify_response = self.client.post(
+            reverse("verify_otp"),
+            {"contact": "resolve-cookie@example.test", "otp": "123456"},
+        )
+        self.assertEqual(verify_response.status_code, 200)
+
         response = self.client.post(
             reverse("patient-resolve"),
             {"email": "resolve-cookie@example.test"},
@@ -479,6 +552,118 @@ class PatientResolveCookieTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.cookies["access_token"]["secure"])
         self.assertFalse(response.cookies["refresh_token"]["secure"])
+        verify_otp_code.assert_called_once_with(
+            "resolve-cookie@example.test", "123456", purpose="login"
+        )
+
+        repeated_response = self.client.post(
+            reverse("patient-resolve"),
+            {"email": "resolve-cookie@example.test"},
+            content_type="application/json",
+        )
+        self.assertEqual(repeated_response.status_code, 403)
+
+    def test_patient_resolve_cannot_issue_tokens_for_staff_accounts(self):
+        doctor = User.objects.create_user(
+            email="resolve-doctor@example.test",
+            password="Strong-test-password-2026",
+            role=Role.DOCTOR.value,
+        )
+        session = self.client.session
+        session[PATIENT_LOGIN_SESSION_KEY] = sign_patient_login_proof(doctor.email)
+        session.save()
+
+        response = self.client.post(
+            reverse("patient-resolve"),
+            {"email": doctor.email},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("access_token", response.cookies)
+
+    @override_settings(DEBUG=True)
+    def test_debug_mode_does_not_allow_non_superuser_admin_user_creation(self):
+        patient = User.objects.create_user(
+            email="admin-api-patient@example.test",
+            password="Strong-test-password-2026",
+        )
+        anonymous_response = self.client.get(reverse("admin-users-list"))
+        self.assertEqual(anonymous_response.status_code, 401)
+
+        self.client.cookies["access_token"] = str(AccessToken.for_user(patient))
+
+        response = self.client.post(
+            reverse("admin-users-list"),
+            {
+                "email": "attacker-created-admin@example.test",
+                "password": "Strong-test-password-2026",
+                "role": Role.ADMIN.value,
+            },
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(
+            User.objects.filter(email="attacker-created-admin@example.test").exists()
+        )
+
+
+class CookieAuthenticationSecurityTests(TestCase):
+    def setUp(self):
+        self.patient = User.objects.create_user(
+            email="csrf-patient@example.test",
+            password="Strong-test-password-2026",
+        )
+
+    def test_cookie_jwt_api_rejects_cross_origin_state_change(self):
+        client = Client(enforce_csrf_checks=True)
+        client.get(reverse("login"))
+        csrf_token = client.cookies["csrftoken"].value
+        client.cookies["access_token"] = str(AccessToken.for_user(self.patient))
+
+        response = client.post(
+            reverse("api-appointment-cancel", kwargs={"pk": uuid.uuid4()}),
+            data="{}",
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=csrf_token,
+            HTTP_ORIGIN="http://attacker.testserver",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_refresh_endpoint_reads_and_rotates_refresh_cookie(self):
+        client = Client()
+        refresh_token = RefreshToken.for_user(self.patient)
+        client.cookies["refresh_token"] = str(refresh_token)
+
+        response = client.post(
+            reverse("token_refresh"),
+            data="{}",
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access_token", response.cookies)
+        self.assertIn("refresh_token", response.cookies)
+        self.assertTrue(response.cookies["access_token"]["httponly"])
+        self.assertTrue(response.cookies["refresh_token"]["httponly"])
+        self.assertNotEqual(
+            response.cookies["refresh_token"].value, str(refresh_token)
+        )
+        self.assertEqual(response.json(), {"detail": "Token refreshed."})
+
+    def test_refresh_endpoint_rejects_request_without_csrf_proof(self):
+        client = Client(enforce_csrf_checks=True)
+        client.cookies["refresh_token"] = str(RefreshToken.for_user(self.patient))
+
+        response = client.post(
+            reverse("token_refresh"),
+            data="{}",
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
 
 
 class LoginPageGoogleConfigTests(TestCase):

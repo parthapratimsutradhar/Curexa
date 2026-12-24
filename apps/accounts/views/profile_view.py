@@ -7,6 +7,11 @@ from apps.accounts.services import patient_services, user_services
 from apps.accounts.models.patientprofile_model import PatientProfile
 from apps.accounts.models.users_model import User
 from apps.accounts.forms import PatientProfileForm
+from apps.accounts.patient_login_proof import (
+    PATIENT_LOGIN_SESSION_KEY,
+    PatientLoginProofClaimUnavailable,
+    consume_patient_login_proof,
+)
 from apps.core.constants.default_values import Role
 # Api Configuration
 from rest_framework.views import APIView
@@ -20,13 +25,20 @@ from google.auth.exceptions import GoogleAuthError, TransportError
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from django.conf import settings
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_protect
 from django.utils.decorators import method_decorator
 from apps.core.utilities.authentication import CookieJWTAuthentication
+from apps.core.utilities.permissions import IsPatient
+from apps.core.utilities.auth_cookies import (
+    delete_auth_cookie,
+    set_auth_cookie,
+)
+from apps.core.utilities.jwt_tokens import blacklist_refresh_token_for_role
 
 logger = logging.getLogger(__name__)
 
 
+@method_decorator(csrf_protect, name="dispatch")
 class GoogleLoginAPIView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -111,6 +123,12 @@ class GoogleLoginAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        if not user.is_active:
+            return Response(
+                {"detail": "This patient account is inactive."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         profile, _ = PatientProfile.objects.get_or_create(patient=user)
 
         if created:
@@ -140,33 +158,55 @@ class GoogleLoginAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
-        secure_cookie = request.is_secure() or not settings.DEBUG
-        response.set_cookie(
+        set_auth_cookie(
+            response,
+            request,
             "access_token",
             str(refresh.access_token),
-            httponly=True,
-            secure=secure_cookie,
-            samesite="Lax",
-            max_age=30 * 60,
+            30 * 60,
         )
 
-        response.set_cookie(
+        set_auth_cookie(
+            response,
+            request,
             "refresh_token",
             str(refresh),
-            httponly=True,
-            secure=secure_cookie,
-            samesite="Lax",
-            max_age=7 * 24 * 60 * 60,
+            7 * 24 * 60 * 60,
         )
 
         return response
 
+@method_decorator(csrf_protect, name="dispatch")
 class PatientResolveAPIView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
         serializer = PatientResolveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        login_proof = request.session.get(PATIENT_LOGIN_SESSION_KEY)
+        try:
+            proof_consumed = consume_patient_login_proof(
+                login_proof,
+                serializer.validated_data["email"],
+            )
+        except PatientLoginProofClaimUnavailable:
+            return Response(
+                {"detail": "Patient login verification is temporarily unavailable."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        if not proof_consumed:
+            return Response(
+                {
+                    "detail": (
+                        "Verify the one-time code sent to this email before signing in."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        request.session.pop(PATIENT_LOGIN_SESSION_KEY, None)
+        request.session.cycle_key()
 
         user, created = serializer.save()
 
@@ -186,22 +226,20 @@ class PatientResolveAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
-        response.set_cookie(
+        set_auth_cookie(
+            response,
+            request,
             "access_token",
             str(refresh.access_token),
-            httponly=True,
-            secure=request.is_secure(),
-            samesite="Lax",
-            max_age=30 * 60
+            30 * 60,
         )
 
-        response.set_cookie(
+        set_auth_cookie(
+            response,
+            request,
             "refresh_token",
             str(refresh),
-            httponly=True,
-            secure=request.is_secure(),
-            samesite="Lax",
-            max_age=7 * 24 * 60 * 60
+            7 * 24 * 60 * 60,
         )
 
         return response
@@ -239,9 +277,9 @@ class EditProfileView(JWTRequiredMixin, View):
     
     
 class MeAPIView(APIView):
-    authentication_classes = [CookieJWTAuthentication]   # ✅ LIST
+    authentication_classes = [CookieJWTAuthentication]
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         user = request.user
@@ -254,13 +292,25 @@ class MeAPIView(APIView):
     
 
 
-@method_decorator(csrf_exempt, name="dispatch")
+@method_decorator(csrf_protect, name="dispatch")
 class LogoutAPIView(APIView):
     authentication_classes = []   # 🚫 no auth
     permission_classes = [AllowAny]
 
     def post(self, request):
+        refresh_tokens = []
+        body_refresh_token = (
+            request.data.get("refresh")
+            if hasattr(request.data, "get")
+            else None
+        )
+        for token in (body_refresh_token, request.COOKIES.get("refresh_token")):
+            if isinstance(token, str) and token and token not in refresh_tokens:
+                refresh_tokens.append(token)
+        for token in refresh_tokens:
+            blacklist_refresh_token_for_role(token, Role.PATIENT.value)
+        request.session.pop(PATIENT_LOGIN_SESSION_KEY, None)
         response = Response({"detail": "Logged out"})
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
+        delete_auth_cookie(response, request, "access_token")
+        delete_auth_cookie(response, request, "refresh_token")
         return response

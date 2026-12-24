@@ -1,4 +1,7 @@
 from django.core.management.base import BaseCommand
+from django.core.management.base import CommandError
+from django.conf import settings
+import os
 
 from apps.accounts.models import User
 from apps.core.constants.default_values import Role
@@ -7,9 +10,21 @@ from apps.core.constants.default_values import Role
 class Command(BaseCommand):
     help = "Create or update the test admin account"
 
+    def add_arguments(self, parser):
+        parser.add_argument("--email", default=None)
+
     def handle(self, *args, **options):
-        email = "ppsdev6@gmail.com"
-        password = "123456"
+        if not settings.DEBUG:
+            raise CommandError(
+                "create_test_admin is disabled outside DEBUG mode."
+            )
+
+        email = options["email"] or os.environ.get("TEST_ADMIN_EMAIL")
+        password = os.environ.get("TEST_ADMIN_PASSWORD")
+        if not email or not password:
+            raise CommandError(
+                "Provide --email and set TEST_ADMIN_PASSWORD."
+            )
 
         user, created = User.objects.get_or_create(
             email=email,

@@ -1,0 +1,145 @@
+name: Isolated Authentication Security CI
+
+on:
+  push:
+    branches:
+      - security/authentication-isolation-ci
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: curexa-auth-security-${{ github.ref }}
+      cancel-in-progress: false
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.test_settings
+      SECRET_KEY: "ci-only-not-a-production-secret"
+      DEBUG: "False"
+      DATABASE_NAME: ""
+      DATABASE_USER: ""
+      DATABASE_PASSWORD: ""
+      DATABASE_HOST: ""
+      DATABASE_PORT: ""
+      EMAIL_ID: ""
+      EMAIL_PASSWORD: ""
+      CLOUD_NAME: "ci-only"
+      API_KEY: "ci-only"
+      API_SECRET: "ci-only"
+      GOOGLE_CLIENT_ID: ""
+      RAZORPAY_KEY_ID: ""
+      RAZORPAY_KEY_SECRET: ""
+      RAZORPAY_WEBHOOK_SECRET: ""
+      OTP_CACHE_BACKEND: "locmem"
+      ALLOWED_HOSTS: "testserver,localhost,127.0.0.1"
+      CSRF_TRUSTED_ORIGINS: ""
+      CORS_ALLOWED_ORIGINS: ""
+      TRUST_X_FORWARDED_PROTO: "False"
+      SECURE_SSL_REDIRECT: "False"
+      SECURE_HSTS_SECONDS: "0"
+
+    steps:
+      - name: Checkout ephemeral source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Convert repository requirements encoding
+        run: |
+          python -c "from pathlib import Path; text=Path('requirements.txt').read_text(encoding='utf-16'); Path('requirements.ci.txt').write_text(text, encoding='utf-8')"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.ci.txt
+
+      - name: Verify Python version
+        run: |
+          python --version
+          python -c "import sys; assert sys.version_info[:2] == (3, 12), sys.version"
+
+      - name: Django system checks
+        run: python manage.py check --settings=config.test_settings
+
+      - name: Validate Python syntax
+        run: python -m compileall -q apps config env_config.py manage.py
+
+      - name: Validate JavaScript syntax
+        run: |
+          set -e
+          find static/js -type f -name '*.js' -print0 | sort -z | xargs -0 -n1 node --check
+
+      - name: Validate Git diff
+        run: git diff --check
+
+      - name: Check migration graph consistency
+        run: python manage.py makemigrations --check --dry-run --no-input --settings=config.test_settings
+
+      - name: Apply migrations to temporary SQLite database
+        run: |
+          python - <<'PY'
+          import os
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.test_settings")
+          import django
+          django.setup()
+          from django.core.management import call_command
+          from django.db import connection
+          from django.db.migrations.recorder import MigrationRecorder
+
+          call_command("migrate", interactive=False, verbosity=2)
+          applied = MigrationRecorder(connection).applied_migrations()
+          expected = ("accounts", "0009_patient_login_proof_claim")
+          if expected not in applied:
+              raise SystemExit(f"Expected migration was not applied: {expected}")
+          print(f"Verified applied migration: {expected[0]}.{expected[1]}")
+          PY
+
+      - name: Authentication and account regressions
+        run: python manage.py test apps.accounts.tests apps.accounts.test_security_hardening --settings=config.test_settings --verbosity=2
+
+      - name: Doctor and core authorization regressions
+        run: python manage.py test apps.doctors.tests apps.core.tests --settings=config.test_settings --verbosity=2
+
+      - name: Admin API authorization and CSRF regressions
+        run: python manage.py test apps.accounts.test_security_hardening.AdminAPISessionCSRFTests apps.accounts.test_security_hardening.AdminPanelAuthorizationTests --settings=config.test_settings --verbosity=2
+
+      - name: OTP proof concurrency regressions
+        run: python manage.py test apps.accounts.test_security_hardening.PatientLoginProofConsumptionTests --settings=config.test_settings --verbosity=2
+
+      - name: Patient authorization suite
+        run: python manage.py test apps.accounts.tests apps.accounts.test_security_hardening --settings=config.test_settings --verbosity=1
+
+      - name: Doctor authorization suite
+        run: python manage.py test apps.doctors.tests --settings=config.test_settings --verbosity=2
+
+      - name: Admin authorization suite
+        run: python manage.py test apps.admin_panel.tests --settings=config.test_settings --verbosity=2
+
+      - name: OTP, CSRF, OAuth, and JWT regressions
+        run: python manage.py test apps.accounts.tests apps.accounts.test_security_hardening apps.core.tests --settings=config.test_settings --verbosity=2
+
+      - name: Appointment and availability isolation
+        run: python manage.py test apps.docbook.tests apps.docbook.test_prescriptions --settings=config.test_settings --verbosity=2
+
+      - name: Medicine, lab, and order authorization suites
+        run: python manage.py test apps.medistore.tests apps.labtests.tests apps.orders.tests apps.orders.tests_finance --settings=config.test_settings --verbosity=2
+
+      - name: Full Django test suite
+        run: python manage.py test --settings=config.test_settings --verbosity=1

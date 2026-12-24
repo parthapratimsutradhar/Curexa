@@ -13,13 +13,28 @@ class PatientResolveSerializer(serializers.Serializer):
         email = validated_data["email"]
 
         user, created = User.objects.get_or_create(
-            email=email,
+            email__iexact=email,
             defaults={
+                "email": email,
                 "first_name": validated_data.get("first_name", ""),
                 "last_name": validated_data.get("last_name", ""),
                 "role": Role.PATIENT.value,
             },
         )
+
+        if user.role != Role.PATIENT.value:
+            raise serializers.ValidationError(
+                {"email": "This email is not registered as a patient."}
+            )
+
+        if not user.is_active:
+            raise serializers.ValidationError(
+                {"email": "This patient account is inactive."}
+            )
+
+        if created:
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
 
         # Ensure patient profile exists
         PatientProfile.objects.get_or_create(

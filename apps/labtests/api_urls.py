@@ -11,6 +11,8 @@ from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.authentication import SessionAuthentication
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -118,7 +120,7 @@ class LabSlotsAPIView(APIView):
 
 
 class LabBookingCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request):
         if not isinstance(request.data, dict):
@@ -238,7 +240,7 @@ def _serialize_booking(booking_group):
 
 
 class LabHistoryAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         release_expired_lab_holds()
@@ -274,7 +276,7 @@ class LabHistoryAPIView(APIView):
 
 
 class LabBookingCancelAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, booking_group):
         patient = get_patient(request.user.id)
@@ -294,7 +296,7 @@ class LabBookingCancelAPIView(APIView):
 
 
 class LabBookingRescheduleAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, booking_group):
         if not isinstance(request.data, dict):
@@ -324,7 +326,7 @@ class LabBookingRescheduleAPIView(APIView):
 
 
 class LabBookingRetryPaymentAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, booking_group):
         patient = get_patient(request.user.id)
@@ -348,6 +350,7 @@ class LabBookingRetryPaymentAPIView(APIView):
 
 
 class LabReportUploadAPIView(APIView):
+    authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, IsAdminUser]
     parser_classes = [MultiPartParser, FormParser]
     max_file_size = 10 * 1024 * 1024

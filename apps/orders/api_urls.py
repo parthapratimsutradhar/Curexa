@@ -2,6 +2,7 @@ from django.urls import include, path, reverse
 from rest_framework.routers import DefaultRouter
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
@@ -22,7 +23,7 @@ class OrderPagination(PageNumberPagination):
 
 
 class PatientOrdersAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
     pagination_class = OrderPagination
 
     def get(self, request):
@@ -104,7 +105,7 @@ class PatientOrdersAPIView(APIView):
 
 
 class PatientOrderDetailAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request, pk):
         patient = get_patient(request.user.id)
@@ -234,7 +235,7 @@ class PatientOrderDetailAPIView(APIView):
 
 
 class ReorderAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
@@ -248,7 +249,7 @@ class ReorderAPIView(APIView):
 
 
 class CancelOrderAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)

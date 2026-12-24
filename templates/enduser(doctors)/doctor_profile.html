@@ -108,7 +108,10 @@
       <div class="profile-actions">
         <a class="primary" href="{% url 'doctor_appointment_management' %}">Appointments</a>
         <button id="editProfileButton" type="button">Edit profile</button>
-        <a href="{% url 'doctor_logout' %}">Log out</a>
+        <form method="post" action="{% url 'doctor_logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="primary">Log out</button>
+        </form>
       </div>
     </div>
   </section>

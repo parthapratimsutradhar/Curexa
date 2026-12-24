@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.routers import DefaultRouter
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.response import Response
 from rest_framework import status
 from apps.accounts.services.patient_services import get_patient
@@ -22,7 +23,7 @@ router = DefaultRouter()
 
 
 class CartAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         patient = get_patient(request.user.id)
@@ -30,7 +31,7 @@ class CartAPIView(APIView):
 
 
 class CartItemAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request):
         patient = get_patient(request.user.id)
@@ -88,7 +89,7 @@ class CartItemAPIView(APIView):
 
 
 class PrescriptionUploadListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         patient = get_patient(request.user.id)
@@ -104,7 +105,7 @@ class PrescriptionUploadListCreateAPIView(APIView):
 
 
 class PrescriptionUploadDetailAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def delete(self, request, upload_id):
         patient = get_patient(request.user.id)
@@ -120,7 +121,7 @@ class PrescriptionUploadDetailAPIView(APIView):
 
 
 class PrescriptionUploadFileAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
     content_types = {
         ".pdf": "application/pdf",
         ".jpg": "image/jpeg",

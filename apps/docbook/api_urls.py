@@ -11,6 +11,7 @@ from django.db import transaction
 from django.urls import reverse
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from rest_framework import serializers, status
@@ -51,7 +52,7 @@ class PatientPrescriptionPagination(PageNumberPagination):
 
 
 class PatientDoctorCatalogAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         doctors = DoctorProfile.objects.select_related(
@@ -138,7 +139,7 @@ class PatientDoctorCatalogAPIView(APIView):
 
 
 class PatientAvailabilitySlotsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         release_expired_appointment_holds()
@@ -207,7 +208,7 @@ class PatientAvailabilitySlotsAPIView(APIView):
 
 
 class MineAppointmentsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         release_expired_appointment_holds()
@@ -358,7 +359,7 @@ class MineAppointmentsAPIView(APIView):
 
 
 class CancelAppointmentAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
@@ -385,7 +386,7 @@ class RescheduleAppointmentSerializer(serializers.Serializer):
 
 
 class RescheduleAppointmentAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
@@ -417,7 +418,7 @@ class RescheduleAppointmentAPIView(APIView):
 
 
 class FailAppointmentPaymentAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request, pk):
         patient = get_patient(request.user.id)
@@ -436,7 +437,7 @@ class FailAppointmentPaymentAPIView(APIView):
 
 
 class PatientPrescriptionsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request):
         patient = get_patient(request.user.id)
@@ -494,7 +495,7 @@ class PatientPrescriptionsAPIView(APIView):
 
 
 class PatientPrescriptionDetailAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request, pk):
         patient = get_patient(request.user.id)
@@ -534,7 +535,7 @@ class PatientPrescriptionDetailAPIView(APIView):
 
 
 class PatientPrescriptionOrderMedicinesAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     @transaction.atomic
     def post(self, request, pk):

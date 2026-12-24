@@ -361,6 +361,11 @@ ROUTE_METADATA = {
         "methods": ["POST"],
         "auth": "authenticated",
     },
+    "doctor_token_refresh": {
+        "description": "Refresh doctor JWT credentials using a doctor refresh token.",
+        "methods": ["POST"],
+        "auth": "doctor",
+    },
     "schema": {
         "description": "OpenAPI schema definition for all API endpoints.",
         "methods": ["GET"],
@@ -379,7 +384,7 @@ CATEGORY_CONFIG = [
         "label": "Authentication",
         "icon": "fa-lock",
         "color": "#f59e0b",
-        "match": lambda path, name: name in ("login", "logout", "send_otp", "verify_otp", "doctor_login", "doctor_logout", "admin_login", "admin_logout", "patient-resolve", "auth-google", "auth-logout", "token_refresh", "me"),
+        "match": lambda path, name: name in ("login", "logout", "send_otp", "verify_otp", "doctor_login", "doctor_logout", "admin_login", "admin_logout", "patient-resolve", "auth-google", "auth-logout", "token_refresh", "doctor_token_refresh", "me"),
     },
     {
         "id": "admin",

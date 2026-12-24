@@ -5,6 +5,7 @@ from apps.core.services import util_services
 from apps.medistore.services import medicine_services, inventory_services,inventory_log_services
 from apps.core.constants.default_values import DosageForm, AGE_GROUP
 from apps.core.utilities.cloudinary_utils import cloudinary_upload_files, cloudinary_delete_image
+from apps.core.utilities.decorators import admin_required
 from apps.medistore.models import Medicine
 
 
@@ -42,6 +43,7 @@ def _get_safety_info(post):
     safety["important_warning"] = post.get("safety_warning") or ""
     return safety
 
+@admin_required(login_url="/admin/login/")
 class MedicineListView(View):
     def get(self, request):
         context = {
@@ -49,6 +51,7 @@ class MedicineListView(View):
         }
         return render(request, 'admin/medicens/medication_list.html', context)
 
+@admin_required(login_url="/admin/login/")
 class MedicineEditView(View):
     def get(self, request, pk):
         medicine = get_object_or_404(
@@ -118,6 +121,7 @@ class MedicineEditView(View):
         return redirect('medicine_list')    
 
 
+@admin_required(login_url="/admin/login/")
 class MedicineAddView(View):
     def get(self, request):
         categories = category_services.get_all_category()

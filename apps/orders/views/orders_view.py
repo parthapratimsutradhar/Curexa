@@ -5,6 +5,7 @@ from django.views import View
 from django.shortcuts import render, get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.response import Response
 
 from apps.accounts.services import patient_services
@@ -31,7 +32,7 @@ class OrderDetailsView(JWTRequiredMixin, View):
 
 
 class CheckoutOrderAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def post(self, request):
         if not hasattr(request.data, "get"):

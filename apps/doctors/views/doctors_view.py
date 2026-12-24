@@ -1,6 +1,6 @@
 from django.views import View
 from django.shortcuts import get_object_or_404, redirect, render
-from django.contrib.auth import logout
+from django.http import HttpResponseForbidden
 from django.contrib.auth.mixins import AccessMixin
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
@@ -10,16 +10,35 @@ from apps.docbook.models.availability_model import Availability
 from apps.doctors.models.doctorprofile_model import DoctorProfile
 from apps.doctors.services import doctor_services
 from django.utils.timezone import localdate
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from apps.core.utilities.authentication import DoctorCookieJWTAuthentication
+from apps.core.utilities.auth_cookies import delete_auth_cookie
+from apps.core.utilities.jwt_tokens import blacklist_refresh_token_for_role
 
 
 class DoctorPortalRequiredMixin(AccessMixin):
     login_url = "doctor_login"
 
     def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return self.handle_no_permission()
-        if request.user.role != Role.DOCTOR.value:
+        try:
+            authenticated = DoctorCookieJWTAuthentication().authenticate(request)
+        except AuthenticationFailed as error:
+            if error.get_codes() == "wrong_role":
+                return HttpResponseForbidden()
             return redirect(self.login_url)
+
+        if authenticated is None:
+            if request.user.is_authenticated:
+                return redirect(self.login_url)
+            return self.handle_no_permission()
+
+        user, token = authenticated
+        if user.role != Role.DOCTOR.value:
+            return redirect(self.login_url)
+        request.user = user
+        request.auth = token
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -84,12 +103,15 @@ class DoctorProfileView(View):
         )
 
 
+@method_decorator(csrf_protect, name="dispatch")
 class DoctorLogoutView(View):
-    def get(self, request):
-        logout(request)
+    def post(self, request):
+        refresh_token = request.COOKIES.get("doctor_refresh_token")
+        if refresh_token:
+            blacklist_refresh_token_for_role(refresh_token, Role.DOCTOR.value)
         response = redirect("doctor_login")
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
+        delete_auth_cookie(response, request, "doctor_access_token")
+        delete_auth_cookie(response, request, "doctor_refresh_token")
         return response
 
 class DoctorPortalProfileView(DoctorPortalRequiredMixin, View):

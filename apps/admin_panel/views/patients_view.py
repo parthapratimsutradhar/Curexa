@@ -9,6 +9,7 @@ from datetime import date, datetime
 from apps.accounts.services import patient_services
 from apps.accounts.models import User, PatientProfile
 from apps.core.constants.default_values import Role, Gender
+from apps.core.utilities.decorators import admin_required
 
 INDIAN_STATES = sorted([
     "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam",
@@ -29,11 +30,13 @@ def parse_patient_dob(dob_text):
         return datetime.strptime(dob_text, "%d/%m/%Y").date()
     return date.fromisoformat(dob_text)
 
+@admin_required(login_url="/admin/login/")
 class PatientListView(View):
     def get(self, request):
         patients = patient_services.all_patients()
         return render(request, "admin/patients/patients_list.html", {'patients':patients})
     
+@admin_required(login_url="/admin/login/")
 class PatientAddView(View):
     def get(self, request):
         return render(request, "admin/patients/patient_add.html", {
@@ -132,11 +135,13 @@ class PatientAddView(View):
         messages.success(request, "Patient added successfully.")
         return redirect("patient_list")
 
+@admin_required(login_url="/admin/login/")
 class PatientMedicalRecordsView(View):
     def get(self, request, pk):
         return render(request, "admin/patients/patient_medical_recorrds.html")    
 
 
+@admin_required(login_url="/admin/login/")
 class PatientDetailView(View):
     def get(self, request, pk):
         profile = get_object_or_404(
@@ -161,6 +166,7 @@ class PatientDetailView(View):
         })
 
 
+@admin_required(login_url="/admin/login/")
 class PatientEditView(View):
     def get(self, request, pk):
         profile = get_object_or_404(
@@ -280,6 +286,7 @@ class PatientEditView(View):
         return JsonResponse({"success": True, "message": "Patient updated successfully."})
 
 
+@admin_required(login_url="/admin/login/")
 class PatientDeleteView(View):
     def post(self, request, pk):
         profile = get_object_or_404(

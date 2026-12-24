@@ -64,6 +64,8 @@ def _infer_auth(path, name, meta):
         return "admin"
     if path.startswith("/doctor/") and "login" not in path:
         return "doctor"
+    if path.startswith("/api/") and name == "doctor_token_refresh":
+        return "doctor"
     if path.startswith("/api/") and name in ("me", "auth-logout", "token_refresh"):
         return "authenticated"
     if path.startswith("/api/"):

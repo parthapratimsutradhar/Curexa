@@ -1,10 +1,8 @@
-from apps.core.utilities.authentication import get_authenticated_request_user
+from apps.core.utilities.authentication import get_patient_request_user
+from django.contrib.auth.models import AnonymousUser
 
 
 def authenticated_user_context(request):
-    user = get_authenticated_request_user(request)
     return {
-        "authenticated_user": (
-            user if user is not None else request.user
-        ),
+        "authenticated_user": get_patient_request_user(request) or AnonymousUser(),
     }

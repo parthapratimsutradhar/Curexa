@@ -8,7 +8,6 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import serializers, status
-from rest_framework.authentication import SessionAuthentication
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -22,7 +21,7 @@ from apps.core.constants.default_values import (
     PaymentStatus,
     Role,
 )
-from apps.core.utilities.authentication import CookieJWTAuthentication
+from apps.core.utilities.authentication import DoctorCookieJWTAuthentication
 from apps.core.utilities.permissions import RolePermission
 from apps.docbook.models import (
     Appointment,
@@ -39,7 +38,7 @@ from apps.orders.models import Payment
 
 
 class DoctorPortalAPIView(APIView):
-    authentication_classes = [SessionAuthentication, CookieJWTAuthentication]
+    authentication_classes = [DoctorCookieJWTAuthentication]
     permission_classes = [IsAuthenticated, RolePermission]
     allowed_roles = [Role.DOCTOR.value]
 

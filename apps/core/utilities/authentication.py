@@ -1,11 +1,14 @@
+from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import (
     AuthenticationFailed,
     InvalidToken,
     TokenError,
 )
+from apps.core.constants.default_values import Role
 
 class CookieJWTAuthentication(JWTAuthentication):
+    cookie_name = "access_token"
     
     """
     Custom JWT authentication class that extends DRF's JWTAuthentication.
@@ -35,7 +38,9 @@ class CookieJWTAuthentication(JWTAuthentication):
             raw_token = self.get_raw_token(header)
         else:
             # 2️⃣ Fallback to cookie
-            raw_token = request.COOKIES.get("access_token")
+            raw_token = request.COOKIES.get(self.cookie_name)
+            if raw_token is not None:
+                SessionAuthentication().enforce_csrf(request)
 
         if raw_token is None:
             return None
@@ -49,6 +54,19 @@ class CookieJWTAuthentication(JWTAuthentication):
         return user, validated_token
 
 
+class DoctorCookieJWTAuthentication(CookieJWTAuthentication):
+    cookie_name = "doctor_access_token"
+
+    def authenticate(self, request):
+        authenticated = super().authenticate(request)
+        if authenticated is not None and authenticated[0].role != Role.DOCTOR.value:
+            raise AuthenticationFailed(
+                "The credentials are not valid for the doctor portal.",
+                code="wrong_role",
+            )
+        return authenticated
+
+
 def get_authenticated_request_user(request):
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
@@ -60,3 +78,22 @@ def get_authenticated_request_user(request):
         return None
 
     return authenticated[0] if authenticated else None
+
+
+def get_patient_request_user(request):
+    user = getattr(request, "user", None)
+    if (
+        user is not None
+        and user.is_authenticated
+        and user.role == Role.PATIENT.value
+    ):
+        return user
+
+    try:
+        authenticated = CookieJWTAuthentication().authenticate(request)
+    except (AuthenticationFailed, TokenError):
+        return None
+
+    if authenticated and authenticated[0].role == Role.PATIENT.value:
+        return authenticated[0]
+    return None

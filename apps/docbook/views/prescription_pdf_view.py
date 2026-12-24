@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.html import escape
 from rest_framework.permissions import IsAuthenticated
+from apps.core.utilities.permissions import IsPatient
 from rest_framework.views import APIView
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -17,7 +18,7 @@ from apps.docbook.models import Prescription
 
 
 class PatientPrescriptionPDFView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPatient]
 
     def get(self, request, pk):
         patient = get_patient(request.user.id)
