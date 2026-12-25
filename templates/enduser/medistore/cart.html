@@ -1,18 +1,42 @@
 {% extends "enduser/base.html" %}
 {% load static %}
 {% block title %}Your cart | Curexa{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/custom_select.css' %}">
+{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <p class="cx-eyebrow">Medicine store</p>
-        <h1>Your cart</h1>
-        <p>Review items and totals from your saved server-side cart.</p>
+<header class="cx-cart-page-header">
+    <div class="cx-cart-page-heading">
+        <div>
+            <p class="cx-cart-eyebrow"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your medicine order</p>
+            <h1>Your cart</h1>
+            <p>Review your medicines, then add delivery details when you are ready.</p>
+        </div>
+        <a class="cx-btn cx-btn-secondary" href="{% url 'medicines_list' %}">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>Continue shopping</span>
+        </a>
     </div>
+    <ol class="cx-cart-progress" aria-label="Checkout progress">
+        <li aria-current="step">
+            <span class="cx-cart-progress-number">1</span>
+            <span class="cx-cart-progress-copy"><strong>Cart</strong><small>Review your items</small></span>
+        </li>
+        <li>
+            <span class="cx-cart-progress-number">2</span>
+            <span class="cx-cart-progress-copy"><strong>Delivery</strong><small>Address and prescription</small></span>
+        </li>
+        <li>
+            <span class="cx-cart-progress-number">3</span>
+            <span class="cx-cart-progress-copy"><strong>Payment</strong><small>Secure checkout</small></span>
+        </li>
+    </ol>
 </header>
 {% endblock %}
 {% block content %}
 <div
     id="cartPage"
+    class="cx-cart-page"
     data-cart-api-url="{% url 'api-cart' %}"
     data-cart-items-url="{% url 'api-cart-items' %}"
     data-prescriptions-url="{% url 'api-prescriptions' %}"
@@ -32,87 +56,164 @@
         <p class="mb-2">Your cart could not be loaded.</p>
         <button class="cx-btn cx-btn-danger cx-btn-sm" type="button" id="retryCart">Retry</button>
     </div>
-    <section id="cartEmpty" class="cx-card cx-empty-state" hidden>
-        <h2 class="h4">Your cart is empty</h2>
-        <p>Add medicines from the catalog to get started.</p>
-        <a class="cx-btn cx-btn-primary" href="{% url 'medicines_list' %}">Shop now</a>
+    <section id="cartEmpty" class="cx-card cx-empty-state cx-cart-empty-state" hidden>
+        <span class="cx-cart-empty-icon"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i></span>
+        <p class="cx-cart-section-kicker">A fresh start</p>
+        <h2>Your cart is empty</h2>
+        <p>Explore the medicine store and add what you need. Your selections will be waiting here.</p>
+        <a class="cx-btn cx-btn-primary" href="{% url 'medicines_list' %}">
+            <span>Browse medicines</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
     </section>
 
     <div id="cartContent" class="cx-cart-layout" hidden>
         <section class="cx-cart-items" aria-labelledby="cartItemsHeading">
-            <div class="cx-section-heading">
-                <h2 id="cartItemsHeading">Selected medicines</h2>
-                <p id="cartItemCount" class="text-secondary mb-0" role="status" aria-live="polite"></p>
+            <div class="cx-cart-section-heading">
+                <div>
+                    <p class="cx-cart-section-kicker">Your selections</p>
+                    <h2 id="cartItemsHeading">Selected medicines</h2>
+                </div>
+                <span id="cartItemCount" class="cx-cart-item-count" role="status" aria-live="polite"></span>
             </div>
+            <p class="cx-cart-section-hint">Update quantities or remove an item before you continue.</p>
+            <p id="cartQuantityHelp" class="visually-hidden">Use the plus and minus buttons or enter a quantity, then leave the field to save your change.</p>
             <div id="cartItems" class="cx-cart-item-list"></div>
-        </section>
-
-        <aside class="cx-card cx-cart-summary" aria-labelledby="cartSummaryHeading">
-            <h2 id="cartSummaryHeading" class="h5">Order summary</h2>
-            <section class="cx-card p-3 mb-3" aria-labelledby="deliveryAddressHeading">
-                <h3 class="h6" id="deliveryAddressHeading">Delivery address</h3>
-                <p class="text-secondary small mb-2" id="deliveryAddressSummary">Add the address and phone for this delivery.</p>
-                <button class="cx-btn cx-btn-secondary cx-btn-sm" id="editDeliveryAddress" type="button">Add delivery details</button>
-                <p class="text-danger small mt-2 mb-0" id="deliveryAddressError" role="alert" hidden></p>
-            </section>
-            <div id="prescriptionSection" class="cx-prescription-section" hidden>
-                <h3 class="h6">Prescription required</h3>
-                <p class="text-secondary">Attach a prescription for the prescription-required items before checkout.</p>
-                <label class="cx-field-label" for="prescriptionSelection">Select prescription</label>
-                <select class="cx-input" id="prescriptionSelection">
-                    <option value="">Loading prescriptions...</option>
-                </select>
-                <button class="cx-btn cx-btn-secondary cx-btn-sm mt-2" id="managePrescriptions" type="button">Upload or manage prescriptions</button>
+            <div class="cx-cart-trust-strip" role="list" aria-label="Curexa shopping benefits">
+                <div role="listitem">
+                    <span class="cx-cart-trust-icon"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i></span>
+                    <span><strong>Carefully handled</strong><small>Your medicines stay linked to your order.</small></span>
+                </div>
+                <div role="listitem">
+                    <span class="cx-cart-trust-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
+                    <span><strong>Secure checkout</strong><small>Your cart is saved while you decide.</small></span>
+                </div>
             </div>
+        </section>
+        <aside class="cx-card cx-cart-summary" aria-labelledby="cartSummaryHeading">
+            <div class="cx-cart-summary-heading">
+                <span class="cx-cart-summary-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                <div>
+                    <p class="cx-cart-section-kicker">Almost there</p>
+                    <h2 id="cartSummaryHeading">Order summary</h2>
+                </div>
+            </div>
+            <section class="cx-cart-info-card cx-cart-address-card" aria-labelledby="deliveryAddressHeading">
+                <div class="cx-cart-info-icon"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></div>
+                <div class="cx-cart-info-content">
+                    <div class="cx-cart-panel-title-row">
+                        <h3 id="deliveryAddressHeading">Delivery address</h3>
+                        <span id="deliveryAddressStatus" class="cx-cart-status is-pending">
+                            <i class="fa-regular fa-circle" aria-hidden="true"></i>
+                            <span id="deliveryAddressStatusText">Needed</span>
+                        </span>
+                    </div>
+                    <p id="deliveryAddressSummary">Add your address and contact number for this delivery.</p>
+                    <button class="cx-btn cx-btn-secondary cx-btn-sm" id="editDeliveryAddress" type="button">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add delivery details</span>
+                    </button>
+                </div>
+            </section>
+            <section id="prescriptionSection" class="cx-cart-info-card cx-cart-prescription-card" aria-labelledby="prescriptionHeading" hidden>
+                <div class="cx-cart-info-icon"><i class="fa-solid fa-file-prescription" aria-hidden="true"></i></div>
+                <div class="cx-cart-info-content">
+                    <div class="cx-cart-panel-title-row">
+                        <h3 id="prescriptionHeading">Prescription check</h3>
+                        <span class="cx-cart-status is-required">
+                            <i class="fa-solid fa-asterisk" aria-hidden="true"></i>
+                            <span>Required</span>
+                        </span>
+                    </div>
+                    <p id="prescriptionDescription">Choose a valid prescription for the medicines in your cart.</p>
+                    <label class="cx-field-label" for="prescriptionSelection">Choose a valid prescription</label>
+                    <div class="cx-cart-select-wrap">
+                        <select class="cx-input" id="prescriptionSelection" aria-describedby="prescriptionHelper">
+                            <option value="">Loading prescriptions...</option>
+                        </select>
+                    </div>
+                    <p id="prescriptionHelper" class="cx-cart-prescription-helper" role="status" aria-live="polite">Loading your saved prescriptions...</p>
+                    <button class="cx-btn cx-btn-secondary cx-btn-sm" id="managePrescriptions" type="button">
+                        <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                        <span>Upload or manage prescriptions</span>
+                    </button>
+                </div>
+            </section>
             <dl class="cx-cart-totals">
                 <div><dt>Subtotal</dt><dd id="cartSubtotal">₹0.00</dd></div>
                 <div><dt>GST</dt><dd id="cartTax">₹0.00</dd></div>
                 <div class="cx-cart-tax-split"><dt>CGST / SGST</dt><dd id="cartTaxSplit">₹0.00 / ₹0.00</dd></div>
                 <div class="cx-cart-total"><dt>Total payable</dt><dd id="cartTotal">₹0.00</dd></div>
             </dl>
-            <button class="cx-btn cx-btn-primary cx-btn-block" id="checkoutButton" type="button" disabled>Proceed to checkout</button>
-            <p id="checkoutStatus" class="text-secondary mt-2 mb-0" role="status" aria-live="polite"></p>
-            <a class="cx-btn cx-btn-link mt-2" href="{% url 'medicines_list' %}">Continue shopping</a>
+            <button class="cx-btn cx-btn-primary cx-btn-block cx-cart-checkout" id="checkoutButton" type="button" disabled>
+                <span>Proceed to checkout</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+            <p id="checkoutStatus" class="cx-cart-checkout-status" role="status" aria-live="polite"></p>
+            <p class="cx-cart-secure-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> Secure payment · Your cart stays saved if you pause.</p>
         </aside>
     </div>
 </div>
 
 <template id="deliveryAddressTemplate">
-    <form id="deliveryAddressForm" novalidate>
-        <p class="text-secondary">These details are saved as a snapshot on this order and do not change if you later edit your profile.</p>
-        <div class="mb-3">
-            <label class="cx-field-label" for="deliveryHouseNumber">House / apartment (optional)</label>
-            <input class="cx-input" id="deliveryHouseNumber" name="house_number" maxlength="100" value="{{ patient.house_number|default:'' }}">
+    <div class="cx-cart-address-modal">
+        <div class="cx-cart-address-note">
+            <span class="cx-cart-address-note-icon"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i></span>
+            <p><strong>Saved with this order</strong><span>Updating your profile later will not change this delivery address.</span></p>
         </div>
-        <div class="mb-3">
-            <label class="cx-field-label" for="deliveryStreet">Street / address</label>
-            <input class="cx-input" id="deliveryStreet" name="street" maxlength="255" required value="{{ patient.street|default:'' }}">
-        </div>
-        <div class="row g-3">
-            <div class="col-12 col-sm-6 mb-3">
-                <label class="cx-field-label" for="deliveryCity">City</label>
-                <input class="cx-input" id="deliveryCity" name="city" maxlength="100" required value="{{ patient.city|default:'' }}">
+        <form id="deliveryAddressForm" class="cx-cart-address-form" novalidate>
+            <div class="cx-cart-address-form-heading">
+                <div>
+                    <h3>Where should we deliver?</h3>
+                    <p><span aria-hidden="true">*</span> Required fields</p>
+                </div>
             </div>
-            <div class="col-12 col-sm-6 mb-3">
-                <label class="cx-field-label" for="deliveryState">State</label>
-                <input class="cx-input" id="deliveryState" name="state" maxlength="100" required value="{{ patient.state|default:'' }}">
+            <div class="cx-cart-address-grid">
+                <div class="cx-cart-address-field cx-cart-address-field-wide">
+                    <label for="deliveryStreet">Street address <span class="cx-cart-address-required" aria-hidden="true">*</span></label>
+                    <input class="cx-input" id="deliveryStreet" name="street" maxlength="255" autocomplete="street-address" placeholder="Street, area, or landmark" aria-describedby="deliveryStreetError" data-error-message="Enter your street address." required value="{{ patient.street|default:'' }}">
+                    <span class="cx-cart-address-field-error" id="deliveryStreetError" hidden></span>
+                </div>
+                <div class="cx-cart-address-field">
+                    <label for="deliveryHouseNumber">House / apartment <span class="cx-cart-address-optional">Optional</span></label>
+                    <input class="cx-input" id="deliveryHouseNumber" name="house_number" maxlength="100" autocomplete="address-line2" placeholder="Flat, building, or apartment" value="{{ patient.house_number|default:'' }}">
+                </div>
+                <div class="cx-cart-address-field">
+                    <label for="deliveryCity">City <span class="cx-cart-address-required" aria-hidden="true">*</span></label>
+                    <input class="cx-input" id="deliveryCity" name="city" maxlength="100" autocomplete="address-level2" placeholder="Your city" aria-describedby="deliveryCityError" data-error-message="Enter your city." required value="{{ patient.city|default:'' }}">
+                    <span class="cx-cart-address-field-error" id="deliveryCityError" hidden></span>
+                </div>
+                <div class="cx-cart-address-field">
+                    <label for="deliveryState">State <span class="cx-cart-address-required" aria-hidden="true">*</span></label>
+                    <input class="cx-input" id="deliveryState" name="state" maxlength="100" autocomplete="address-level1" placeholder="Your state" aria-describedby="deliveryStateError" data-error-message="Enter your state." required value="{{ patient.state|default:'' }}">
+                    <span class="cx-cart-address-field-error" id="deliveryStateError" hidden></span>
+                </div>
+                <div class="cx-cart-address-field">
+                    <label for="deliveryPinCode">Postal code <span class="cx-cart-address-required" aria-hidden="true">*</span></label>
+                    <input class="cx-input" id="deliveryPinCode" name="pin_code" maxlength="20" autocomplete="postal-code" placeholder="Postal code" aria-describedby="deliveryPinCodeError" data-error-message="Enter your postal code." required value="{{ patient.pin_code|default:'' }}">
+                    <span class="cx-cart-address-field-error" id="deliveryPinCodeError" hidden></span>
+                </div>
+                <div class="cx-cart-address-field">
+                    <label for="deliveryCountry">Country <span class="cx-cart-address-required" aria-hidden="true">*</span></label>
+                    <input class="cx-input" id="deliveryCountry" name="country" maxlength="100" autocomplete="country-name" placeholder="Your country" aria-describedby="deliveryCountryError" data-error-message="Enter your country." required value="{{ patient.country|default:'' }}">
+                    <span class="cx-cart-address-field-error" id="deliveryCountryError" hidden></span>
+                </div>
+                <div class="cx-cart-address-field cx-cart-address-field-wide">
+                    <label for="deliveryPhone">Contact phone <span class="cx-cart-address-required" aria-hidden="true">*</span></label>
+                    <input class="cx-input" id="deliveryPhone" name="phone" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="Phone number for delivery updates" aria-describedby="deliveryPhoneError" data-error-message="Enter your contact phone number." required value="{{ patient.phone_number|default:'' }}">
+                    <span class="cx-cart-address-field-error" id="deliveryPhoneError" hidden></span>
+                </div>
             </div>
-            <div class="col-12 col-sm-6 mb-3">
-                <label class="cx-field-label" for="deliveryPinCode">Postal code</label>
-                <input class="cx-input" id="deliveryPinCode" name="pin_code" maxlength="20" required value="{{ patient.pin_code|default:'' }}">
+            <p class="cx-alert is-danger mb-0" id="deliveryAddressFormError" role="alert" hidden></p>
+            <div class="cx-cart-address-actions">
+                <span><i class="fa-solid fa-lock" aria-hidden="true"></i> Your details stay private.</span>
+                <button class="cx-btn cx-btn-primary" type="submit">
+                    <span>Save delivery details</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
             </div>
-            <div class="col-12 col-sm-6 mb-3">
-                <label class="cx-field-label" for="deliveryCountry">Country</label>
-                <input class="cx-input" id="deliveryCountry" name="country" maxlength="100" required value="{{ patient.country|default:'' }}">
-            </div>
-            <div class="col-12 mb-3">
-                <label class="cx-field-label" for="deliveryPhone">Contact phone</label>
-                <input class="cx-input" id="deliveryPhone" name="phone" type="tel" maxlength="15" autocomplete="tel" required value="{{ patient.phone_number|default:'' }}">
-            </div>
-        </div>
-        <p class="cx-alert is-danger mb-0" id="deliveryAddressFormError" role="alert" hidden></p>
-        <button class="cx-btn cx-btn-primary mt-3" type="submit">Save delivery details</button>
-    </form>
+        </form>
+    </div>
 </template>
 
 <template id="prescriptionManagerTemplate">
@@ -135,6 +236,7 @@
 </template>
 {% endblock %}
 {% block extra_js %}
+<script src="{% static 'js/custom_select.js' %}" defer></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script src="{% static 'js/enduser/cart.js' %}" defer></script>
 {% endblock %}

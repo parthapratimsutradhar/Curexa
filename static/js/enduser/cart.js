@@ -20,6 +20,9 @@
     cart: null,
     prescriptions: [],
     doctorPrescriptions: [],
+    prescriptionsLoaded: false,
+    prescriptionsLoading: false,
+    prescriptionsLoadFailed: false,
     needsPrescription: false,
     stockIssue: false,
     checkoutPending: false,
@@ -41,34 +44,61 @@
     return node;
   }
 
+  function icon(className) {
+    const node = element("i", className);
+    node.setAttribute("aria-hidden", "true");
+    return node;
+  }
+
+  function setButtonLabel(button, iconClass, label) {
+    button.replaceChildren(icon(iconClass), element("span", "", label));
+  }
+
   function cartItemCard(item) {
     const card = element("article", "cx-card cx-cart-item");
+    const itemName = item.name || "Medicine";
     const image = element("img", "cx-cart-item-image");
     image.src = imageSource(item.images);
-    image.alt = item.name;
+    image.alt = itemName;
+    image.loading = "lazy";
+    image.decoding = "async";
     image.dataset.fallback = page.dataset.fallbackImage;
     window.CurexaUI.setImageFallback(image);
 
     const details = element("div", "cx-cart-item-details");
-    const name = element("h3", "h6 mb-1", item.name);
-    const manufacturer = element("p", "text-secondary mb-2", item.manufacturer || "Manufacturer not provided");
-    const badges = element("div", "cx-product-meta mb-2");
-    badges.appendChild(element("span", "cx-badge " + (item.is_prescription_required ? "cx-badge-warning" : "cx-badge-neutral"),
-      item.is_prescription_required ? "Prescription required" : "No prescription required"));
+    const name = element("h3", "cx-cart-item-name", itemName);
+    const manufacturer = item.manufacturer
+      ? element("p", "cx-cart-item-manufacturer", item.manufacturer)
+      : null;
+    const badges = element("div", "cx-cart-item-badges");
+    if (item.is_prescription_required) {
+      badges.appendChild(element("span", "cx-badge cx-badge-warning", "Prescription required"));
+    }
     if (Number(item.available_quantity) < 1) {
       badges.appendChild(element("span", "cx-badge cx-badge-danger", "Out of stock"));
     } else if (Number(item.quantity) > Number(item.available_quantity)) {
       badges.appendChild(element("span", "cx-badge cx-badge-warning", "Only " + item.available_quantity + " available"));
     }
-    details.append(name, manufacturer, badges);
+    const price = element("div", "cx-cart-item-price");
+    price.append(
+      element("span", "", "Item total"),
+      element("strong", "", window.CurexaUI.formatINR(item.total_price))
+    );
+    details.append(name);
+    if (manufacturer) details.appendChild(manufacturer);
+    if (badges.childNodes.length) details.appendChild(badges);
+    details.appendChild(price);
 
-    const price = element("p", "fw-bold mb-2", window.CurexaUI.formatINR(item.total_price));
     const quantityControls = element("div", "cx-cart-quantity");
-    const decrease = element("button", "cx-btn cx-btn-secondary cx-btn-sm", "−");
+    quantityControls.setAttribute("role", "group");
+    quantityControls.setAttribute("aria-label", "Quantity for " + itemName);
+    const decrease = element("button", "cx-btn-icon cx-cart-quantity-button");
     decrease.type = "button";
     decrease.dataset.cartAction = "decrease";
     decrease.dataset.itemId = item.cart_item_id;
-    decrease.setAttribute("aria-label", "Decrease " + item.name + " quantity");
+    decrease.setAttribute("aria-label", "Decrease " + itemName + " quantity");
+    decrease.title = "Decrease quantity";
+    decrease.appendChild(icon("fa-solid fa-minus"));
     decrease.disabled = Number(item.quantity) <= 1 || Number(item.available_quantity) < 1;
     const quantity = element("input", "cx-input cx-cart-quantity-input");
     const availableQuantity = Number(item.available_quantity);
@@ -80,24 +110,29 @@
     quantity.value = String(item.quantity);
     quantity.inputMode = "numeric";
     quantity.dataset.cartQuantity = item.cart_item_id;
-    quantity.setAttribute("aria-label", item.name + " quantity");
+    quantity.setAttribute("aria-label", itemName + " quantity");
+    quantity.setAttribute("aria-describedby", "cartQuantityHelp");
     quantity.disabled = availableQuantity < 1;
-    const increase = element("button", "cx-btn cx-btn-secondary cx-btn-sm", "+");
+    const increase = element("button", "cx-btn-icon cx-cart-quantity-button");
     increase.type = "button";
     increase.dataset.cartAction = "increase";
     increase.dataset.itemId = item.cart_item_id;
-    increase.setAttribute("aria-label", "Increase " + item.name + " quantity");
+    increase.setAttribute("aria-label", "Increase " + itemName + " quantity");
+    increase.title = "Increase quantity";
+    increase.appendChild(icon("fa-solid fa-plus"));
     increase.disabled = Number(item.quantity) >= Number(item.available_quantity);
     quantityControls.append(decrease, quantity, increase);
 
-    const remove = element("button", "cx-btn cx-btn-link cx-cart-remove", "Remove");
+    const remove = element("button", "cx-btn-icon cx-btn-icon-danger cx-cart-remove");
     remove.type = "button";
     remove.dataset.cartAction = "remove";
     remove.dataset.itemId = item.cart_item_id;
-    remove.setAttribute("aria-label", "Remove " + item.name + " from cart");
+    remove.setAttribute("aria-label", "Remove " + itemName + " from cart");
+    remove.title = "Remove from cart";
+    remove.appendChild(icon("fa-regular fa-trash-can"));
 
     const actionColumn = element("div", "cx-cart-item-actions");
-    actionColumn.append(price, quantityControls, remove);
+    actionColumn.append(quantityControls, remove);
     card.append(image, details, actionColumn);
     return card;
   }
@@ -111,7 +146,15 @@
       checkoutStatus.textContent = "Preparing secure checkout...";
     } else if (state.stockIssue) {
       checkoutStatus.textContent = "Remove out-of-stock items or reduce quantities to available stock before checkout.";
-    } else if (checkoutStatus.textContent === "Preparing secure checkout...") {
+    } else if (state.needsPrescription && !hasPrescription && state.prescriptionsLoadFailed) {
+      checkoutStatus.textContent = "We couldn't load saved prescriptions. Upload one below to continue.";
+    } else if (state.needsPrescription && !hasPrescription && state.prescriptionsLoading) {
+      checkoutStatus.textContent = "Loading your prescriptions so you can choose one.";
+    } else if (state.needsPrescription && !hasPrescription) {
+      checkoutStatus.textContent = "Choose a prescription above before continuing.";
+    } else if (!addressIsComplete(state.deliveryDetails)) {
+      checkoutStatus.textContent = "Next, add your delivery details. Your cart will stay saved.";
+    } else {
       checkoutStatus.textContent = "";
     }
   }
@@ -141,15 +184,38 @@
     );
   }
 
+  function validateDeliveryAddressForm(form) {
+    let firstInvalid = null;
+    form.dataset.validationAttempted = "true";
+    Array.from(form.querySelectorAll("input[required]")).forEach(input => {
+      const invalid = !input.value.trim();
+      const fieldError = document.getElementById(input.id + "Error");
+      input.setAttribute("aria-invalid", String(invalid));
+      if (fieldError) {
+        fieldError.textContent = invalid ? input.dataset.errorMessage : "";
+        fieldError.hidden = !invalid;
+      }
+      if (invalid && !firstInvalid) firstInvalid = input;
+    });
+
+    const formError = document.getElementById("deliveryAddressFormError");
+    formError.textContent = firstInvalid ? "Please complete the marked fields." : "";
+    formError.hidden = !firstInvalid;
+    if (firstInvalid) firstInvalid.focus();
+    return !firstInvalid;
+  }
+
   function updateAddressSummary() {
     const summary = document.getElementById("deliveryAddressSummary");
     const editButton = document.getElementById("editDeliveryAddress");
-    const errorMessage = document.getElementById("deliveryAddressError");
+    const status = document.getElementById("deliveryAddressStatus");
+    const statusText = document.getElementById("deliveryAddressStatusText");
     if (!addressIsComplete(state.deliveryDetails)) {
-      summary.textContent = "Add the address and phone for this delivery.";
-      editButton.textContent = "Add delivery details";
-      errorMessage.hidden = false;
-      errorMessage.textContent = "Delivery details are required before payment.";
+      summary.textContent = "Add your address and contact number for this delivery.";
+      status.className = "cx-cart-status is-pending";
+      status.querySelector("i").className = "fa-regular fa-circle";
+      statusText.textContent = "Needed before payment";
+      setButtonLabel(editButton, "fa-solid fa-plus", "Add delivery details");
       return;
     }
 
@@ -159,12 +225,12 @@
       details.street,
       [details.city, details.state].filter(Boolean).join(", "),
       details.pin_code,
-      details.country,
-      "Phone: " + details.phone
-    ].filter(Boolean).join(" · ");
-    editButton.textContent = "Edit delivery details";
-    errorMessage.hidden = true;
-    errorMessage.textContent = "";
+      details.country
+    ].filter(Boolean).join(", ") + "\nPhone: " + details.phone;
+    status.className = "cx-cart-status is-ready";
+    status.querySelector("i").className = "fa-solid fa-circle-check";
+    statusText.textContent = "Ready for delivery";
+    setButtonLabel(editButton, "fa-solid fa-pen-to-square", "Edit address");
   }
 
   function openDeliveryAddressModal() {
@@ -172,8 +238,9 @@
     window.CurexaUI.modal.open({
       id: "deliveryAddressModal",
       title: "Delivery details",
+      size: "lg",
       content,
-      actions: [{ text: "Close", className: "cx-btn-secondary" }]
+      actions: []
     });
     const form = document.getElementById("deliveryAddressForm");
     const initialAddress = state.deliveryDetails;
@@ -183,14 +250,35 @@
         if (input) input.value = initialAddress[name];
       });
     }
+    form.addEventListener("input", event => {
+      const input = event.target.closest("input[required]");
+      if (!input) return;
+      const invalid = !input.value.trim();
+      const shouldValidate = form.dataset.validationAttempted === "true";
+      if (invalid && !shouldValidate) return;
+      input.setAttribute("aria-invalid", String(invalid));
+      const fieldError = document.getElementById(input.id + "Error");
+      if (fieldError) {
+        fieldError.textContent = invalid ? input.dataset.errorMessage : "";
+        fieldError.hidden = !invalid;
+      }
+      if (shouldValidate) {
+        const hasInvalidFields = Boolean(form.querySelector('[aria-invalid="true"]'));
+        const formError = document.getElementById("deliveryAddressFormError");
+        formError.textContent = hasInvalidFields ? "Please complete the marked fields." : "";
+        formError.hidden = !hasInvalidFields;
+      }
+    });
   }
 
   function renderPrescriptionOptions(selectedId) {
-    const selected = selectedId || prescriptionSelection.value;
+    const selected = selectedId
+      ? (String(selectedId).includes(":") ? selectedId : "upload:" + selectedId)
+      : prescriptionSelection.value;
     const choices = [
       ...state.prescriptions.map(prescription => ({
         value: "upload:" + prescription.id,
-        label: "Uploaded · " + window.CurexaUI.formatDate(prescription.uploaded_at) +
+        label: "Your upload · " + window.CurexaUI.formatDate(prescription.uploaded_at) +
           " · " + String(prescription.status || "available").toLowerCase()
       })),
       ...state.doctorPrescriptions.map(prescription => ({
@@ -202,6 +290,8 @@
     prescriptionSelection.replaceChildren();
     prescriptionSelection.appendChild(element("option", "", choices.length ? "Select a prescription" : "No valid prescriptions available"));
     prescriptionSelection.options[0].value = "";
+    prescriptionSelection.disabled = choices.length === 0;
+    prescriptionSelection.required = state.needsPrescription;
     choices.forEach(choice => {
       const option = element("option", "", choice.label);
       option.value = choice.value;
@@ -210,12 +300,19 @@
     if (selected && choices.some(choice => choice.value === selected)) {
       prescriptionSelection.value = selected;
     }
+    document.getElementById("prescriptionHelper").textContent = choices.length
+      ? "Choose one to attach it to the prescription-required medicines in your cart."
+      : "No active prescriptions found. Upload one below to continue.";
     updateCheckoutAvailability();
   }
 
   function showPrescriptionLoadError() {
+    state.prescriptionsLoadFailed = true;
     prescriptionSelection.replaceChildren(element("option", "", "Could not load prescriptions"));
     prescriptionSelection.options[0].value = "";
+    prescriptionSelection.disabled = true;
+    document.getElementById("prescriptionHelper").textContent =
+      "Saved prescriptions could not be loaded. Try again later or upload a prescription below.";
     updateCheckoutAvailability();
   }
 
@@ -237,13 +334,25 @@
 
     state.needsPrescription = items.some(item => item.is_prescription_required);
     prescriptionSection.hidden = !state.needsPrescription;
+    const prescriptionItemCount = items.filter(item => item.is_prescription_required).length;
+    document.getElementById("prescriptionDescription").textContent =
+      prescriptionItemCount + (prescriptionItemCount === 1
+        ? " medicine in your cart needs"
+        : " medicines in your cart need") + " a valid prescription.";
     empty.hidden = items.length > 0;
     content.hidden = items.length === 0;
     itemsContainer.replaceChildren(...items.map(cartItemCard));
     updateCheckoutAvailability();
 
-    if (state.needsPrescription && !state.prescriptionsLoaded) {
-      loadPrescriptions().catch(showPrescriptionLoadError);
+    if (state.needsPrescription && !state.prescriptionsLoaded && !state.prescriptionsLoading) {
+      state.prescriptionsLoading = true;
+      updateCheckoutAvailability();
+      loadPrescriptions()
+        .catch(showPrescriptionLoadError)
+        .finally(() => {
+          state.prescriptionsLoading = false;
+          updateCheckoutAvailability();
+        });
     }
   }
 
@@ -303,6 +412,7 @@
       prescription.valid_until && prescription.valid_until >= today
     );
     state.prescriptionsLoaded = true;
+    state.prescriptionsLoadFailed = false;
     renderPrescriptionOptions();
     renderPrescriptionList(
       document.getElementById("prescriptionList"),
@@ -329,19 +439,45 @@
     });
   }
 
-  function showResultModal(title, message, orderUrl) {
-    const body = element("div", "cx-checkout-result");
-    body.appendChild(element("p", "", message));
+  function showResultModal(title, message, orderUrl, resultType) {
+    const resultStyles = {
+      success: { label: "Payment complete", icon: "fa-solid fa-circle-check" },
+      attention: { label: "Payment received", icon: "fa-solid fa-triangle-exclamation" },
+      error: { label: "Action needed", icon: "fa-solid fa-circle-exclamation" }
+    };
+    const result = resultStyles[resultType] || resultStyles.error;
+    const body = element("div", "cx-checkout-result cx-checkout-result--" + (resultStyles[resultType] ? resultType : "error"));
+    const statusIcon = element("div", "cx-checkout-result-icon");
+    statusIcon.setAttribute("aria-hidden", "true");
+    statusIcon.appendChild(icon(result.icon));
+    const copy = element("div", "cx-checkout-result-copy");
+    copy.append(
+      element("span", "cx-checkout-result-label", result.label),
+      element("p", "cx-checkout-result-message", message)
+    );
+    body.append(statusIcon, copy);
+
+    const actions = element("div", "cx-checkout-result-actions");
     if (orderUrl) {
-      const link = element("a", "cx-btn cx-btn-primary", "View order");
+      const link = element("a", "cx-btn cx-btn-primary");
       link.href = orderUrl;
-      body.appendChild(link);
+      link.append(element("span", "", "View order"), icon("fa-solid fa-arrow-right"));
+      actions.appendChild(link);
     }
+    const closeButton = element("button", "cx-btn cx-btn-secondary", orderUrl ? "Close" : "Got it");
+    closeButton.type = "button";
+    closeButton.addEventListener("click", () => {
+      window.CurexaUI.modal.close(document.getElementById("checkoutResultModal"));
+    });
+    actions.appendChild(closeButton);
+    body.appendChild(actions);
+
     window.CurexaUI.modal.open({
       id: "checkoutResultModal",
       title,
+      size: "sm",
       content: body,
-      actions: [{ text: "Close", className: "cx-btn-secondary" }]
+      actions: []
     });
   }
 
@@ -363,12 +499,13 @@
       showResultModal(
         result.stock_issue ? "Payment received — order needs attention" : "Payment verified",
         result.message || "Your order is confirmed by the payment provider.",
-        result.order_url
+        result.order_url,
+        result.stock_issue ? "attention" : "success"
       );
       await loadCart();
     } catch (requestError) {
       setCheckoutPending(false);
-      showResultModal("Payment verification failed", requestError.message || "We could not verify this payment. Your cart has been retained.");
+      showResultModal("Payment verification failed", requestError.message || "We could not verify this payment. Your cart has been retained.", null, "error");
     }
   }
 
@@ -436,7 +573,7 @@
           ondismiss: () => {
             if (state.checkoutPending) {
               setCheckoutPending(false);
-              showResultModal("Payment not completed", "Your cart is saved. You can try checkout again when ready.");
+              showResultModal("Payment not completed", "Your cart is saved. You can try checkout again when ready.", null, "error");
             }
           }
         }
@@ -445,12 +582,12 @@
       razorpay.on("payment.failed", paymentFailure => {
         setCheckoutPending(false);
         const message = paymentFailure && paymentFailure.error && paymentFailure.error.description;
-        showResultModal("Payment failed", message || "The payment was not completed. Your cart is saved.");
+        showResultModal("Payment failed", message || "The payment was not completed. Your cart is saved.", null, "error");
       });
       razorpay.open();
     } catch (requestError) {
       setCheckoutPending(false);
-      showResultModal("Checkout failed", requestError.message || "Checkout could not be started. Your cart is saved.");
+      showResultModal("Checkout failed", requestError.message || "Checkout could not be started. Your cart is saved.", null, "error");
     }
   }
 
@@ -464,7 +601,7 @@
     if (button.dataset.cartAction === "remove") {
       const confirmed = await window.CurexaUI["confirm"]({
         title: "Remove medicine?",
-        message: "Remove " + item.name + " from your cart?",
+        message: "Remove " + (item.name || "this medicine") + " from your cart?",
         confirmText: "Remove",
         danger: true
       });
@@ -512,7 +649,7 @@
     if (event.target.id === "deliveryAddressForm") {
       event.preventDefault();
       const form = event.target;
-      if (!form.reportValidity()) return;
+      if (!validateDeliveryAddressForm(form)) return;
       state.deliveryDetails = readAddressForm(form);
       if (!addressIsComplete(state.deliveryDetails)) {
         const errorMessage = document.getElementById("deliveryAddressFormError");
@@ -557,6 +694,7 @@
       if (!uploaded) return;
       state.prescriptions.unshift(uploaded);
       state.prescriptionsLoaded = true;
+      state.prescriptionsLoadFailed = false;
       form.reset();
       renderPrescriptionOptions(uploaded.id);
       renderPrescriptionList(
