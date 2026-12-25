@@ -40,7 +40,7 @@ class DoctorListStatusFilterTests(TestCase):
 
     def create_doctor(self, name):
         user = User(
-            email=f"{name.lower()}@example.test",
+            email=f"{name.lower()}@curexa.test",
             public_id=f"DOCTOR_FILTER_{name.upper()}",
             first_name=name,
             last_name="Doctor",
