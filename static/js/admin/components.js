@@ -1028,14 +1028,15 @@
     const pageMain = document.querySelector(".cx-admin-main");
     if (pageMain) pageMain.dataset.cxPageLoadingReady = "true";
 
-    document.querySelectorAll("form").forEach(function (form) {
-      form.addEventListener("submit", function () {
-        const submitButton = form.querySelector("[type='submit']");
-        if (submitButton) {
-          submitButton.setAttribute("aria-busy", "true");
-          submitButton.disabled = true;
-        }
-      });
+    window.addEventListener("submit", function (event) {
+      if (event.defaultPrevented) return;
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const submitButton = form.querySelector("[type='submit']");
+      if (submitButton) {
+        submitButton.setAttribute("aria-busy", "true");
+        submitButton.disabled = true;
+      }
     });
   });
 
