@@ -9,9 +9,10 @@ from django.utils.timezone import localdate
 from rest_framework.test import APIClient
 
 from apps.accounts.models import PatientProfile, User
-from apps.core.constants.default_values import AppointmentStatus
+from apps.core.constants.default_values import AppointmentStatus, Role
 from apps.docbook.models import Prescription, PrescriptionItem
 from apps.docbook.tests import AppointmentTestSetupMixin
+from apps.doctors.models import DoctorProfile
 from apps.medistore.models import CartItem, Category, Inventory, Medicine
 from apps.medistore.services import cart_services
 from apps.orders.models import Order
@@ -297,3 +298,97 @@ class PatientPrescriptionAPITests(AppointmentTestSetupMixin, TestCase):
         self.assertEqual(created.status_code, 201)
         prescription = Prescription.objects.get(appointment=appointment)
         self.assertEqual(prescription.valid_until, localdate() + timedelta(days=30))
+
+    def test_doctor_can_view_existing_prescription_before_editing(self):
+        prescription = self.create_prescription()
+        doctor_client = APIClient()
+        doctor_client.force_authenticate(self.doctor_user)
+
+        response = doctor_client.get(
+            reverse(
+                "doctor_appointment_prescription_api",
+                kwargs={"appointment_id": prescription.appointment_id},
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["exists"])
+        self.assertEqual(response.data["id"], str(prescription.id))
+        self.assertEqual(response.data["advice"], "Take as directed.")
+        self.assertEqual(response.data["items"][0]["medicine_id"], str(self.medicine.id))
+        self.assertEqual(response.data["items"][0]["dosage"], "1-0-1")
+
+    def test_doctor_appointment_without_a_prescription_returns_create_state(self):
+        appointment = self.create_appointment()
+        doctor_client = APIClient()
+        doctor_client.force_authenticate(self.doctor_user)
+
+        response = doctor_client.get(
+            reverse(
+                "doctor_appointment_prescription_api",
+                kwargs={"appointment_id": appointment.id},
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"exists": False})
+
+    def test_doctor_cannot_view_another_doctors_appointment_prescription(self):
+        prescription = self.create_prescription()
+        other_doctor_user = User.objects.create_user(
+            email="other-prescription-doctor@example.test",
+            role=Role.DOCTOR.value,
+            password="test-password",
+        )
+        DoctorProfile.objects.create(
+            doctor=other_doctor_user,
+            experience_years=1,
+            license_number="OTHER-PRESCRIPTION-DOCTOR",
+        )
+        other_doctor_client = APIClient()
+        other_doctor_client.force_authenticate(other_doctor_user)
+
+        response = other_doctor_client.get(
+            reverse(
+                "doctor_appointment_prescription_api",
+                kwargs={"appointment_id": prescription.appointment_id},
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_doctor_can_update_existing_prescription_without_creating_a_duplicate(self):
+        prescription = self.create_prescription()
+        doctor_client = APIClient()
+        doctor_client.force_authenticate(self.doctor_user)
+        payload = {
+            "appointment_id": str(prescription.appointment_id),
+            "valid_until": (localdate() + timedelta(days=45)).isoformat(),
+            "diagnosis": "Updated diagnosis",
+            "advice": "Updated advice",
+            "items": [{
+                "medicine_id": str(self.medicine.id),
+                "quantity": 8,
+                "dosage": "Twice daily",
+                "duration": "10 days",
+                "notes": "Take after meals.",
+            }],
+        }
+
+        response = doctor_client.put(
+            reverse(
+                "doctor_appointment_prescription_api",
+                kwargs={"appointment_id": prescription.appointment_id},
+            ),
+            payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        prescription.refresh_from_db()
+        self.assertEqual(prescription.notes, "Diagnosis: Updated diagnosis\n\nAdvice: Updated advice")
+        self.assertEqual(prescription.valid_until, localdate() + timedelta(days=45))
+        self.assertEqual(Prescription.objects.filter(appointment=prescription.appointment).count(), 1)
+        item = PrescriptionItem.objects.get(prescription=prescription)
+        self.assertEqual(item.quantity, 8)
+        self.assertEqual(item.dosage, "Twice daily")

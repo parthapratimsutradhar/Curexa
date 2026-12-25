@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -522,6 +522,51 @@ class DoctorPrescriptionCreateSerializer(serializers.Serializer):
         return attrs
 
 
+def _prescription_notes(data):
+    sections = []
+    diagnosis = data.get("diagnosis", "").strip()
+    advice = data.get("advice", "").strip()
+    if diagnosis:
+        sections.append(f"Diagnosis: {diagnosis}")
+    if advice:
+        sections.append(f"Advice: {advice}")
+    return "\n\n".join(sections)
+
+
+def _prescription_medicines(data, allowed_inactive_ids=()):
+    medicine_ids = {item["medicine_id"] for item in data["items"]}
+    queryset = Medicine.objects.filter(id__in=medicine_ids)
+    allowed_inactive_ids = set(allowed_inactive_ids)
+    if allowed_inactive_ids:
+        queryset = queryset.filter(
+            Q(is_active=True) | Q(id__in=allowed_inactive_ids)
+        )
+    else:
+        queryset = queryset.filter(is_active=True)
+    medicines_by_id = {medicine.id: medicine for medicine in queryset}
+    if len(medicines_by_id) != len(medicine_ids):
+        raise serializers.ValidationError(
+            {"items": "One or more selected medicines are no longer available."}
+        )
+    return medicines_by_id
+
+
+def _split_prescription_notes(notes):
+    diagnosis = []
+    advice = []
+    for section in (notes or "").split("\n\n"):
+        if section.startswith("Diagnosis: "):
+            diagnosis.append(section[len("Diagnosis: "):])
+        elif section.startswith("Advice: "):
+            advice.append(section[len("Advice: "):])
+        elif section:
+            advice.append(section)
+    return {
+        "diagnosis": "\n\n".join(diagnosis),
+        "advice": "\n\n".join(advice),
+    }
+
+
 class DoctorPrescriptionCreateAPIView(DoctorPortalAPIView):
     def post(self, request):
         doctor = self.get_doctor_profile(request)
@@ -529,29 +574,8 @@ class DoctorPrescriptionCreateAPIView(DoctorPortalAPIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        medicine_ids = {item["medicine_id"] for item in data["items"]}
-        medicines = Medicine.objects.filter(
-            id__in=medicine_ids,
-            is_active=True,
-        )
-        medicines_by_id = {medicine.id: medicine for medicine in medicines}
-        if len(medicines_by_id) != len(medicine_ids):
-            raise serializers.ValidationError(
-                {"items": "One or more selected medicines are no longer available."}
-            )
-
-        notes = "\n\n".join(
-            section
-            for section in (
-                f"Diagnosis: {data['diagnosis'].strip()}"
-                if data.get("diagnosis", "").strip()
-                else "",
-                f"Advice: {data['advice'].strip()}"
-                if data.get("advice", "").strip()
-                else "",
-            )
-            if section
-        )
+        medicines_by_id = _prescription_medicines(data)
+        notes = _prescription_notes(data)
 
         with transaction.atomic():
             appointment = get_object_or_404(
@@ -595,6 +619,96 @@ class DoctorPrescriptionCreateAPIView(DoctorPortalAPIView):
             {"id": prescription.id, "message": "Prescription saved."},
             status=status.HTTP_201_CREATED,
         )
+
+
+class DoctorAppointmentPrescriptionAPIView(DoctorPortalAPIView):
+    def get(self, request, appointment_id):
+        doctor = self.get_doctor_profile(request)
+        appointment = get_object_or_404(
+            Appointment,
+            id=appointment_id,
+            doctor=doctor,
+            is_active=True,
+        )
+        prescription = Prescription.objects.filter(
+            appointment=appointment,
+            doctor=doctor,
+        ).first()
+        if not prescription:
+            return Response({"exists": False})
+
+        notes = _split_prescription_notes(prescription.notes)
+        items = prescription.fk_prescription_prescriptionitems_prescription_id.select_related(
+            "medicine",
+        ).order_by("created_at", "id")
+        return Response({
+            "exists": True,
+            "id": str(prescription.id),
+            "valid_until": (
+                prescription.valid_until.isoformat()
+                if prescription.valid_until
+                else ""
+            ),
+            **notes,
+            "items": [{
+                "medicine_id": str(item.medicine_id),
+                "name": item.medicine.name,
+                "dosage_strength": item.medicine.dosage_strength or "",
+                "quantity": item.quantity,
+                "dosage": item.dosage or "",
+                "duration": item.duration or "",
+                "notes": item.notes or "",
+            } for item in items],
+        })
+
+    def put(self, request, appointment_id):
+        doctor = self.get_doctor_profile(request)
+        serializer = DoctorPrescriptionCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            appointment = get_object_or_404(
+                Appointment.objects.select_for_update(),
+                id=appointment_id,
+                doctor=doctor,
+                is_active=True,
+            )
+            if appointment.appointment_status == AppointmentStatus.CANCELLED.value:
+                raise serializers.ValidationError(
+                    {"appointment_id": "Cancelled appointments cannot receive prescriptions."}
+                )
+            prescription = get_object_or_404(
+                Prescription.objects.select_for_update(),
+                appointment=appointment,
+                doctor=doctor,
+            )
+            existing_medicine_ids = prescription.fk_prescription_prescriptionitems_prescription_id.values_list(
+                "medicine_id",
+                flat=True,
+            )
+            medicines_by_id = _prescription_medicines(
+                data,
+                allowed_inactive_ids=existing_medicine_ids,
+            )
+            prescription.notes = _prescription_notes(data)
+            prescription.valid_until = data["valid_until"]
+            prescription.save(update_fields=["notes", "valid_until"])
+
+            PrescriptionItem.objects.filter(prescription=prescription).delete()
+            PrescriptionItem.objects.bulk_create([
+                PrescriptionItem(
+                    prescription=prescription,
+                    medicine=medicines_by_id[item["medicine_id"]],
+                    quantity=item["quantity"],
+                    dosage=item["dosage"],
+                    duration=item["duration"],
+                    notes=item.get("notes", ""),
+                )
+                for item in data["items"]
+            ])
+
+        return Response({"id": prescription.id, "message": "Prescription updated."})
 
 
 class DoctorEarningsAPIView(DoctorPortalAPIView):

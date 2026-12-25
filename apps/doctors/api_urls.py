@@ -36,6 +36,11 @@ urlpatterns = [
         name="doctor_prescription_create_api",
     ),
     path(
+        "doctor/appointments/<uuid:appointment_id>/prescription/",
+        doctor_portal_api.DoctorAppointmentPrescriptionAPIView.as_view(),
+        name="doctor_appointment_prescription_api",
+    ),
+    path(
         "doctor/earnings/",
         doctor_portal_api.DoctorEarningsAPIView.as_view(),
         name="doctor_earnings_api",

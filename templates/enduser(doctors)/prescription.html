@@ -4,110 +4,210 @@
 {% block title %}Prescription | Curexa{% endblock %}
 {% block page_title %}Write Prescription{% endblock %}
 
-{% block content %}
-<style>
-  .prescription-layout { display: grid; gap: 1.25rem; }
-  .portal-card { background: #fff; border: 1px solid #dcebea; border-radius: 20px; padding: 1.25rem; box-shadow: 0 10px 24px rgba(18,88,91,.08); }
-  .portal-card h2 { color: #164f55; margin-bottom: 1rem; }
-  .prescription-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .85rem; }
-  .prescription-grid label, .prescription-form label { display: grid; gap: .35rem; color: #4f7477; font-size: .82rem; font-weight: 700; }
-  .prescription-grid input, .prescription-grid select, .prescription-form input, .prescription-form textarea, .medicine-search {
-    width: 100%; border: 1px solid #c7dcdb; border-radius: 12px; padding: .65rem .75rem; background: #fff; color: #1a5358;
-  }
-  .prescription-form textarea { min-height: 90px; resize: vertical; }
-  .appointment-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #edf3f2; }
-  .appointment-summary span { color: #4f7477; }
-  .medicine-search-wrap { position: relative; }
-  .medicine-dropdown { position: absolute; z-index: 20; top: calc(100% + .35rem); left: 0; right: 0; display: none; max-height: 250px; overflow: auto; background: #fff; border: 1px solid #c7dcdb; border-radius: 12px; box-shadow: 0 12px 24px rgba(18,88,91,.15); }
-  .medicine-dropdown.open { display: grid; }
-  .medicine-option { display: grid; gap: .2rem; text-align: left; border: 0; border-bottom: 1px solid #edf3f2; background: #fff; padding: .75rem; color: #1a5358; cursor: pointer; }
-  .medicine-option:hover, .medicine-option:focus { background: #effafa; }
-  .medicine-option small { color: #6c8d91; }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: .75rem; text-align: left; border-bottom: 1px solid #edf3f2; }
-  th { color: #4f7477; font-size: .78rem; text-transform: uppercase; }
-  td input { width: 110px; border: 1px solid #c7dcdb; border-radius: 9px; padding: .45rem; }
-  .remove-medicine { border: 1px solid #dfaaa5; background: #fff; color: #9f2f2f; border-radius: 9px; padding: .45rem .65rem; cursor: pointer; }
-  .prescription-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .65rem; }
-  .prescription-actions button { border: 1px solid #166d70; border-radius: 999px; padding: .65rem 1.1rem; background: #fff; color: #166d70; font-weight: 700; cursor: pointer; }
-  .prescription-actions .primary { background: #166d70; color: #fff; }
-  .prescription-actions button:disabled { opacity: .55; cursor: not-allowed; }
-  .portal-state { padding: 1.5rem; text-align: center; color: #4f7477; }
-  .portal-error { color: #9f2f2f; }
-  .portal-toast { position: fixed; right: 1.25rem; bottom: 1.25rem; display: none; background: #165f62; color: #fff; padding: .85rem 1.1rem; border-radius: 12px; z-index: 1100; }
-  .portal-toast.show { display: block; }
-</style>
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/enduser/doctor_prescription.css' %}">
+{% endblock %}
 
-<div class="prescription-layout">
-  <section class="portal-card">
-    <h2>Appointment</h2>
-    <div id="appointmentState" class="portal-state">Loading appointments...</div>
-    <div id="appointmentControls" class="prescription-grid" style="display:none;">
-      <label>Select appointment<select id="appointmentSelect"></select></label>
+{% block content %}
+<div class="rx-page">
+  <header class="rx-intro">
+    <span class="rx-intro-icon" aria-hidden="true"><i class="fas fa-file-prescription"></i></span>
+    <div>
+      <p class="rx-eyebrow">Clinical workspace</p>
+      <h2 id="pageHeading">Manage prescription</h2>
+      <p>Review an existing prescription or create one for the selected appointment.</p>
     </div>
-    <div id="appointmentSummary" class="appointment-summary"></div>
+  </header>
+
+  <section class="rx-card" aria-labelledby="appointmentHeading">
+    <div class="rx-card-heading">
+      <span class="rx-step" aria-hidden="true">01</span>
+      <div>
+        <h2 id="appointmentHeading">Choose an appointment</h2>
+        <p id="appointmentHelp">Select the patient visit this prescription belongs to.</p>
+      </div>
+    </div>
+    <div id="appointmentState" class="rx-message" role="status" aria-live="polite">Loading appointments...</div>
+    <div id="appointmentControls" class="rx-appointment-controls" hidden>
+      <label class="rx-field" for="appointmentSelect">
+        <span>Patient appointment <span class="rx-required">Required</span></span>
+        <select id="appointmentSelect" class="rx-control" aria-label="Select patient appointment" data-placeholder="Choose an appointment"></select>
+      </label>
+    </div>
+    <div id="appointmentSummary" class="rx-appointment-summary" hidden aria-live="polite"></div>
+    <div id="appointmentActions" class="rx-appointment-actions" hidden>
+      <button id="markCompleted" class="rx-button rx-button-secondary" type="button">
+        <i class="fas fa-check" aria-hidden="true"></i> Mark appointment complete
+      </button>
+    </div>
+    <button id="retryAppointments" class="rx-text-button" type="button" hidden>
+      <i class="fas fa-rotate-right" aria-hidden="true"></i> Try loading appointments again
+    </button>
+    <div id="prescriptionLookupState" class="rx-message" role="status" aria-live="polite" hidden></div>
+    <button id="retryPrescriptionLookup" class="rx-text-button" type="button" hidden>
+      <i class="fas fa-rotate-right" aria-hidden="true"></i> Check for prescription again
+    </button>
   </section>
 
-  <form id="prescriptionForm" class="prescription-layout">
-    <section class="portal-card">
-      <h2>Diagnosis and advice</h2>
-      <div class="prescription-form">
-        <label>Valid until<input id="validUntil" type="date" min="{% now 'Y-m-d' %}" required></label>
-        <label>Diagnosis<textarea id="diagnosis" placeholder="Enter diagnosis"></textarea></label>
-        <label>Advice<textarea id="advice" placeholder="Enter advice for the patient"></textarea></label>
+  <section id="existingPrescriptionView" class="rx-card rx-existing-prescription" aria-labelledby="existingPrescriptionHeading" hidden>
+    <div class="rx-card-heading">
+      <span class="rx-step rx-step-complete" aria-hidden="true"><i class="fas fa-check"></i></span>
+      <div>
+        <h2 id="existingPrescriptionHeading">Prescription on file</h2>
+        <p>Review the saved prescription below. Choose edit when you are ready to make changes.</p>
+      </div>
+      <span class="rx-existing-badge">Saved</span>
+    </div>
+    <div id="existingPrescriptionBody" class="rx-existing-body"></div>
+    <div class="rx-existing-actions">
+      <button id="editPrescription" class="rx-button rx-button-primary" type="button">
+        <i class="fas fa-pen-to-square" aria-hidden="true"></i> Edit prescription
+      </button>
+    </div>
+  </section>
+
+  <form id="prescriptionForm" class="rx-form" novalidate hidden>
+    <section class="rx-card" aria-labelledby="clinicalHeading">
+      <div class="rx-card-heading">
+        <span class="rx-step" aria-hidden="true">02</span>
+        <div>
+          <h2 id="clinicalHeading">Clinical details</h2>
+          <p>Add the validity date and any diagnosis or guidance for the patient.</p>
+        </div>
+      </div>
+      <div class="rx-clinical-grid">
+        <div class="rx-field">
+          <span id="validUntilLabel">Prescription valid until <span class="rx-required">Required</span></span>
+          <div class="cx-picker-wrap rx-date-picker" data-cx-datepicker data-min-date="today" data-show-today="false" data-allow-clear="false" data-display-format="dd/mm/yyyy" data-placeholder="Choose expiry date">
+            <input id="validUntil" type="hidden" data-cx-date-value>
+            <button id="validUntilTrigger" class="cx-picker-trigger" type="button" data-cx-date-trigger aria-labelledby="validUntilLabel" aria-describedby="validUntilError" aria-expanded="false">
+              <span id="validUntilDisplay" data-cx-date-display class="cx-picker-placeholder">Choose expiry date</span>
+              <i class="far fa-calendar" aria-hidden="true"></i>
+            </button>
+          </div>
+          <span id="validUntilError" class="rx-field-error" data-error-for="validUntil" hidden></span>
+        </div>
+        <label class="rx-field" for="diagnosis">
+          <span>Diagnosis <span class="rx-optional">Optional</span></span>
+          <textarea id="diagnosis" class="rx-control rx-textarea" placeholder="e.g. Seasonal allergic rhinitis" rows="3"></textarea>
+          <small>Record the diagnosis relevant to this visit.</small>
+        </label>
+        <label class="rx-field" for="advice">
+          <span>Advice for the patient <span class="rx-optional">Optional</span></span>
+          <textarea id="advice" class="rx-control rx-textarea" placeholder="e.g. Take with food and stay hydrated" rows="3"></textarea>
+          <small>Include care instructions or follow-up guidance.</small>
+        </label>
       </div>
     </section>
 
-    <section class="portal-card">
-      <h2>Medicines</h2>
-      <div class="medicine-search-wrap">
-        <input id="medicineSearch" class="medicine-search" type="search" placeholder="Search active medicines" autocomplete="off">
-        <div id="medicineDropdown" class="medicine-dropdown"></div>
+    <section class="rx-card" aria-labelledby="medicinesHeading">
+      <div class="rx-card-heading">
+        <span class="rx-step" aria-hidden="true">03</span>
+        <div>
+          <h2 id="medicinesHeading">Prescribed medicines</h2>
+          <p>Search the active catalogue and add medicines to this prescription.</p>
+        </div>
+        <span id="selectedMedicineCount" class="rx-count" aria-live="polite">0 added</span>
       </div>
-      <div id="medicineState" class="portal-state">Search for a medicine to add it.</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Medicine</th><th>Quantity</th><th>Dosage</th><th>Duration</th><th>Notes</th><th></th></tr></thead>
-          <tbody id="medicineTable"></tbody>
-        </table>
+
+      <div class="rx-medicine-search">
+        <label class="rx-field" for="medicineSearch">
+          <span>Find a medicine</span>
+          <span class="rx-search-control">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input id="medicineSearch" class="rx-control" type="search" placeholder="Search by medicine, salt, or manufacturer" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="medicineDropdown" aria-expanded="false">
+          </span>
+          <small>Active medicines are listed below. Type to narrow the results.</small>
+        </label>
+        <div id="medicineState" class="rx-message rx-message-compact" role="status" aria-live="polite">Loading active medicines...</div>
+          <button id="retryMedicines" class="rx-text-button" type="button" hidden>
+            <i class="fas fa-rotate-right" aria-hidden="true"></i> Try loading medicines again
+          </button>
+        <div id="medicineDropdown" class="rx-medicine-results" role="listbox" aria-label="Available medicines" hidden></div>
       </div>
+
+      <div class="rx-selected-heading">
+        <h3>Prescription list</h3>
+        <span>Dosage and duration are required for each medicine.</span>
+      </div>
+      <div id="selectedMedicinesEmpty" class="rx-empty-state">
+        <span class="rx-empty-icon" aria-hidden="true"><i class="fas fa-prescription-bottle-medical"></i></span>
+        <strong>No medicines added yet</strong>
+        <span>Choose a medicine from the catalogue above, or add diagnosis/advice without a medicine.</span>
+      </div>
+      <div id="medicineTable" class="rx-prescribed-list"></div>
     </section>
 
-    <div class="prescription-actions">
-      <button id="markCompleted" type="button">Mark appointment complete</button>
-      <button id="resetForm" type="reset">Clear</button>
-      <button id="savePrescription" class="primary" type="submit">Save prescription</button>
+    <div class="rx-form-footer">
+      <div id="formFeedback" class="rx-form-feedback" role="status" aria-live="polite" hidden></div>
+      <div class="rx-actions">
+      <button id="cancelPrescriptionEdit" class="rx-button rx-button-secondary" type="button" hidden>
+        Cancel editing
+        </button>
+        <button id="resetForm" class="rx-button rx-button-quiet" type="reset">Clear form</button>
+        <button id="savePrescription" class="rx-button rx-button-primary" type="submit">
+          <i class="fas fa-file-circle-check" aria-hidden="true"></i> Save prescription
+        </button>
+      </div>
     </div>
   </form>
 </div>
-<div id="portalToast" class="portal-toast" role="status"></div>
 
 <script>
   (function () {
     const appointmentsUrl = "{% url 'doctor_appointments_api' %}";
     const prescriptionUrl = "{% url 'doctor_prescription_create_api' %}";
+    const prescriptionDetailUrlTemplate = "{% url 'doctor_appointment_prescription_api' appointment_id='00000000-0000-0000-0000-000000000000' %}";
+    const appointmentsPageUrl = "{% url 'doctor_appointment_management' %}";
     const medicinesUrl = "{% url 'medicine-list' %}";
     const completeUrlTemplate = "{% url 'doctor_appointment_complete_api' appointment_id='00000000-0000-0000-0000-000000000000' %}";
     const requestedAppointmentId = new URLSearchParams(window.location.search).get("appointment_id");
-    const state = { appointments: [], selected: null, medicines: [] };
+    const state = {
+      appointments: [],
+      medicines: [],
+      searchResults: [],
+      requestId: 0,
+      medicineLoading: false,
+      prescriptionLookupId: 0,
+      currentPrescription: null,
+      editingExisting: false,
+    };
     const select = document.getElementById("appointmentSelect");
     const appointmentState = document.getElementById("appointmentState");
     const appointmentControls = document.getElementById("appointmentControls");
     const appointmentSummary = document.getElementById("appointmentSummary");
+    const appointmentActions = document.getElementById("appointmentActions");
+    const retryAppointments = document.getElementById("retryAppointments");
+    const prescriptionLookupState = document.getElementById("prescriptionLookupState");
+    const retryPrescriptionLookup = document.getElementById("retryPrescriptionLookup");
+    const existingPrescriptionView = document.getElementById("existingPrescriptionView");
+    const existingPrescriptionBody = document.getElementById("existingPrescriptionBody");
     const medicineSearch = document.getElementById("medicineSearch");
     const medicineDropdown = document.getElementById("medicineDropdown");
     const medicineState = document.getElementById("medicineState");
+    const retryMedicines = document.getElementById("retryMedicines");
     const medicineTable = document.getElementById("medicineTable");
+    const selectedMedicinesEmpty = document.getElementById("selectedMedicinesEmpty");
+    const selectedMedicineCount = document.getElementById("selectedMedicineCount");
     const form = document.getElementById("prescriptionForm");
-    const toast = document.getElementById("portalToast");
+    const formFeedback = document.getElementById("formFeedback");
+    const saveButton = document.getElementById("savePrescription");
+    const resetButton = document.getElementById("resetForm");
+    const cancelEditButton = document.getElementById("cancelPrescriptionEdit");
     let searchTimer;
 
-    function showToast(message, isError) {
-      toast.textContent = message;
-      toast.style.background = isError ? "#9f2f2f" : "#165f62";
-      toast.classList.add("show");
-      window.setTimeout(() => toast.classList.remove("show"), 3500);
+    function setFeedback(message, isError) {
+      formFeedback.textContent = message;
+      formFeedback.classList.toggle("is-error", Boolean(isError));
+      formFeedback.hidden = !message;
+    }
+
+    function localDateString(date) {
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
     }
 
     function selectedAppointment() {
@@ -115,112 +215,400 @@
     }
 
     function renderAppointment() {
-      state.selected = selectedAppointment();
-      if (!state.selected) {
+      const appointment = selectedAppointment();
+      if (!appointment) {
+        state.selected = null;
+        appointmentSummary.hidden = true;
         appointmentSummary.innerHTML = "";
+        appointmentActions.hidden = true;
         return;
       }
-      const appointment = state.selected;
+      state.selected = appointment;
       appointmentSummary.innerHTML = [
         ["Patient", appointment.patient_name],
         ["Date", DoctorPortal.formatDate(appointment.date)],
-        ["Time", `${DoctorPortal.formatTime(appointment.start_time)}-${DoctorPortal.formatTime(appointment.end_time)}`],
+        ["Time", `${DoctorPortal.formatTime(appointment.start_time)} - ${DoctorPortal.formatTime(appointment.end_time)}`],
         ["Status", appointment.appt_status],
-        ["Type", appointment.appt_type],
-      ].map(([label, value]) => `<span>${DoctorPortal.escapeHtml(label)}: <strong>${DoctorPortal.escapeHtml(value)}</strong></span>`).join("");
-      document.getElementById("markCompleted").disabled = ["COMPLETED", "CANCELLED"].includes(appointment.appt_status)
-        || appointment.date > new Date().toISOString().slice(0, 10);
+        ["Visit type", appointment.appt_type],
+      ].map(([label, value]) => `
+        <div class="rx-summary-item">
+          <span>${DoctorPortal.escapeHtml(label)}</span>
+          <strong>${DoctorPortal.escapeHtml(value || "—")}</strong>
+        </div>
+      `).join("");
+      appointmentSummary.hidden = false;
+      appointmentActions.hidden = false;
+      const cannotComplete = ["COMPLETED", "CANCELLED"].includes(appointment.appt_status)
+        || appointment.date > localDateString(new Date());
+      const completeButton = document.getElementById("markCompleted");
+      completeButton.disabled = cannotComplete;
+      completeButton.title = cannotComplete
+        ? "Only a current or past, incomplete appointment can be completed."
+        : "";
+    }
+
+    function prescriptionDetailUrl(appointmentId) {
+      return prescriptionDetailUrlTemplate.replace(
+        "00000000-0000-0000-0000-000000000000",
+        appointmentId,
+      );
+    }
+
+    function renderExistingPrescription(prescription) {
+      const clinicalDetails = [
+        ["Valid until", DoctorPortal.formatDate(prescription.valid_until)],
+        ["Diagnosis", prescription.diagnosis || "Not recorded"],
+        ["Advice", prescription.advice || "Not recorded"],
+      ].map(([label, value]) => `
+        <div class="rx-existing-detail">
+          <span>${DoctorPortal.escapeHtml(label)}</span>
+          <strong>${DoctorPortal.escapeHtml(value)}</strong>
+        </div>
+      `).join("");
+      const medicineDetails = prescription.items.length
+        ? prescription.items.map((item) => `
+          <article class="rx-existing-medicine">
+            <div class="rx-existing-medicine-heading">
+              <strong>${DoctorPortal.escapeHtml(item.name)}</strong>
+              <span>Qty ${DoctorPortal.escapeHtml(item.quantity)}</span>
+            </div>
+            <p>${DoctorPortal.escapeHtml(item.dosage_strength || "Strength not specified")}</p>
+            <div class="rx-existing-medicine-meta">
+              <span><strong>Dosage:</strong> ${DoctorPortal.escapeHtml(item.dosage || "Not specified")}</span>
+              <span><strong>Duration:</strong> ${DoctorPortal.escapeHtml(item.duration || "Not specified")}</span>
+              ${item.notes ? `<span><strong>Instructions:</strong> ${DoctorPortal.escapeHtml(item.notes)}</span>` : ""}
+            </div>
+          </article>
+        `).join("")
+        : '<p class="rx-existing-empty">No medicines are included in this prescription.</p>';
+
+      existingPrescriptionBody.innerHTML = `
+        <div class="rx-existing-details">${clinicalDetails}</div>
+        <div class="rx-existing-medicines">
+          <h3>Medicines <span>${prescription.items.length}</span></h3>
+          ${medicineDetails}
+        </div>
+      `;
+    }
+
+    function clearPrescriptionForm() {
+      document.getElementById("validUntil").value = "";
+      document.getElementById("diagnosis").value = "";
+      document.getElementById("advice").value = "";
+      document.getElementById("validUntilTrigger").setAttribute("aria-invalid", "false");
+      document.getElementById("validUntilError").hidden = true;
+      const datePicker = document.querySelector(".rx-date-picker");
+      if (datePicker && datePicker._cxSyncDateDisplay) datePicker._cxSyncDateDisplay("");
+      state.medicines = [];
+      setFeedback("", false);
+      renderMedicineTable();
+    }
+
+    function fillPrescriptionForm(prescription) {
+      document.getElementById("validUntil").value = prescription.valid_until || "";
+      document.getElementById("diagnosis").value = prescription.diagnosis || "";
+      document.getElementById("advice").value = prescription.advice || "";
+      document.getElementById("validUntilTrigger").setAttribute("aria-invalid", "false");
+      document.getElementById("validUntilError").hidden = true;
+      const datePicker = document.querySelector(".rx-date-picker");
+      if (datePicker && datePicker._cxSyncDateDisplay) {
+        datePicker._cxSyncDateDisplay(prescription.valid_until || "");
+      }
+      state.medicines = prescription.items.map((item) => ({
+        id: item.medicine_id,
+        name: item.name,
+        dosage_strength: item.dosage_strength,
+      }));
+      renderMedicineTable();
+      medicineTable.querySelectorAll(".rx-medication-card").forEach((row, index) => {
+        const item = prescription.items[index];
+        row.querySelector(".medicine-quantity").value = item.quantity;
+        row.querySelector(".medicine-dosage").value = item.dosage;
+        row.querySelector(".medicine-duration").value = item.duration;
+        row.querySelector(".medicine-notes").value = item.notes;
+      });
+      setFeedback("", false);
+    }
+
+    function setEditMode(isEditing) {
+      state.editingExisting = isEditing;
+      document.getElementById("pageHeading").textContent = isEditing
+        ? "Edit prescription"
+        : state.currentPrescription
+          ? "Review prescription"
+          : "Create a prescription";
+      document.getElementById("clinicalHeading").textContent = isEditing
+        ? "Edit prescription details"
+        : "Clinical details";
+      saveButton.innerHTML = isEditing
+        ? '<i class="fas fa-floppy-disk" aria-hidden="true"></i> Save changes'
+        : '<i class="fas fa-file-circle-check" aria-hidden="true"></i> Save prescription';
+      resetButton.hidden = isEditing;
+      cancelEditButton.hidden = !isEditing;
+    }
+
+    async function loadAppointmentPrescription() {
+      const appointment = selectedAppointment();
+      if (!appointment) return;
+      const lookupId = ++state.prescriptionLookupId;
+      state.currentPrescription = null;
+      state.editingExisting = false;
+      setEditMode(false);
+      appointmentControls.hidden = true;
+      existingPrescriptionView.hidden = true;
+      form.hidden = true;
+      prescriptionLookupState.hidden = false;
+      prescriptionLookupState.className = "rx-message";
+      prescriptionLookupState.textContent = "Checking for an existing prescription...";
+      document.getElementById("appointmentHeading").textContent = "Checking appointment";
+      document.getElementById("appointmentHelp").textContent = "Checking whether a prescription is already on file.";
+      retryPrescriptionLookup.hidden = true;
+      setFeedback("", false);
+
+      try {
+        const prescription = await DoctorPortal.request(prescriptionDetailUrl(appointment.id));
+        if (lookupId !== state.prescriptionLookupId) return;
+        if (prescription.exists === true) {
+          if (!Array.isArray(prescription.items)) {
+            throw new Error("The saved prescription could not be displayed. Please try again.");
+          }
+          state.currentPrescription = prescription;
+          renderExistingPrescription(prescription);
+          fillPrescriptionForm(prescription);
+          setEditMode(false);
+          existingPrescriptionView.hidden = false;
+          document.getElementById("appointmentHeading").textContent = "Prescription appointment";
+          document.getElementById("appointmentHelp").textContent = "This prescription is linked to the selected patient visit. Open another appointment from the appointments page.";
+        } else if (prescription.exists === false) {
+          clearPrescriptionForm();
+          setEditMode(false);
+          appointmentControls.hidden = false;
+          form.hidden = false;
+        } else {
+          throw new Error("The prescription response was invalid. Please try again.");
+        }
+        prescriptionLookupState.hidden = true;
+      } catch (error) {
+        if (lookupId !== state.prescriptionLookupId) return;
+        prescriptionLookupState.textContent = error.message;
+        prescriptionLookupState.classList.add("is-error");
+        retryPrescriptionLookup.hidden = false;
+      }
     }
 
     async function loadAppointments() {
+      appointmentState.hidden = false;
+      appointmentState.className = "rx-message";
+      appointmentState.textContent = "Loading appointments...";
+      retryAppointments.hidden = true;
       try {
-        state.appointments = await DoctorPortal.request(appointmentsUrl);
+        const previousAppointmentId = state.selected ? state.selected.id : null;
+        const appointments = await DoctorPortal.request(appointmentsUrl);
+        if (!Array.isArray(appointments)) {
+          throw new Error("The appointments response was invalid. Please try loading it again.");
+        }
+        state.appointments = appointments;
         if (!state.appointments.length) {
-          appointmentState.textContent = "No appointments are available.";
-          appointmentState.className = "portal-state";
+          appointmentState.textContent = "No appointments are available to prescribe.";
           return;
         }
-        appointmentState.style.display = "none";
-        appointmentControls.style.display = "grid";
         select.innerHTML = state.appointments.map((appointment) =>
-          `<option value="${DoctorPortal.escapeHtml(appointment.id)}">${DoctorPortal.escapeHtml(appointment.patient_name)} — ${DoctorPortal.formatDate(appointment.date)} ${DoctorPortal.formatTime(appointment.start_time)}</option>`
+          `<option value="${DoctorPortal.escapeHtml(appointment.id)}">${DoctorPortal.escapeHtml(appointment.patient_name)} — ${DoctorPortal.formatDate(appointment.date)} · ${DoctorPortal.formatTime(appointment.start_time)}</option>`
         ).join("");
         const requested = state.appointments.find((appointment) => appointment.id === requestedAppointmentId);
         select.value = requested ? requested.id : state.appointments[0].id;
+        appointmentState.hidden = true;
+        appointmentControls.hidden = false;
         renderAppointment();
+        if (state.selected && state.selected.id !== previousAppointmentId) {
+          loadAppointmentPrescription();
+        }
       } catch (error) {
         appointmentState.textContent = error.message;
-        appointmentState.className = "portal-state portal-error";
+        appointmentState.classList.add("is-error");
+        retryAppointments.hidden = false;
+      }
+    }
+
+    function renderMedicineResults() {
+      const selectedIds = new Set(state.medicines.map((medicine) => medicine.id));
+      medicineDropdown.innerHTML = state.searchResults.map((medicine) => {
+        const added = selectedIds.has(medicine.id);
+        const details = [medicine.dosage_strength, medicine.manufacturer].filter(Boolean).join(" · ");
+        return `
+          <button type="button" class="rx-medicine-option" role="option" aria-selected="${added}" data-medicine-id="${DoctorPortal.escapeHtml(medicine.id)}" ${added ? "disabled" : ""}>
+            <span class="rx-medicine-option-copy">
+              <strong>${DoctorPortal.escapeHtml(medicine.name)}</strong>
+              <small>${DoctorPortal.escapeHtml(details || "Details not provided")}</small>
+            </span>
+            <span class="rx-medicine-option-action">${added ? "Added" : "Add"} <i class="fas ${added ? "fa-check" : "fa-plus"}" aria-hidden="true"></i></span>
+          </button>
+        `;
+      }).join("");
+      medicineDropdown.hidden = state.searchResults.length === 0;
+      medicineSearch.setAttribute("aria-expanded", String(!medicineDropdown.hidden));
+      if (state.searchResults.length) {
+        const resultCount = state.searchResults.length;
+        const totalCount = state.resultCount;
+        medicineState.textContent = totalCount > resultCount
+          ? `Showing ${resultCount} of ${totalCount} active medicines. Search to find a specific item.`
+          : `${resultCount} active medicine${resultCount === 1 ? "" : "s"} available.`;
+        medicineState.hidden = false;
+        medicineState.className = "rx-message rx-message-compact";
+      } else if (!state.medicineLoading && !medicineState.classList.contains("is-error")) {
+        medicineState.textContent = medicineSearch.value.trim()
+          ? "No active medicines match that search. Try a medicine name, salt, or manufacturer."
+          : "No active medicines are available in the catalogue.";
+        medicineState.hidden = false;
+        medicineState.className = "rx-message rx-message-compact";
+      }
+    }
+
+    async function loadMedicines(query) {
+      const requestId = ++state.requestId;
+      state.medicineLoading = true;
+      medicineState.hidden = false;
+      medicineState.className = "rx-message rx-message-compact is-loading";
+      medicineState.textContent = query ? "Searching the medicine catalogue..." : "Loading active medicines...";
+      retryMedicines.hidden = true;
+      const params = new URLSearchParams({ page_size: "10" });
+      if (query) params.set("search", query);
+      try {
+        const data = await DoctorPortal.request(`${medicinesUrl}?${params.toString()}`);
+        if (requestId !== state.requestId) return;
+        if (!data || !Array.isArray(data.results)) {
+          throw new Error("The medicine catalogue returned an invalid response. Please try again.");
+        }
+        state.medicineLoading = false;
+        state.searchResults = data.results;
+        state.resultCount = Number(data.count) || state.searchResults.length;
+        renderMedicineResults();
+      } catch (error) {
+        if (requestId !== state.requestId) return;
+        state.medicineLoading = false;
+        state.searchResults = [];
+        medicineDropdown.replaceChildren();
+        medicineDropdown.hidden = true;
+        medicineSearch.setAttribute("aria-expanded", "false");
+        medicineState.textContent = `${error.message} Use the retry button to try again.`;
+        medicineState.className = "rx-message rx-message-compact is-error";
+        medicineState.hidden = false;
+        retryMedicines.hidden = false;
       }
     }
 
     function renderMedicineTable() {
       medicineTable.innerHTML = state.medicines.map((medicine) => `
-        <tr data-id="${DoctorPortal.escapeHtml(medicine.id)}">
-          <td>${DoctorPortal.escapeHtml(medicine.name)}<br><small>${DoctorPortal.escapeHtml(medicine.dosage_strength || "")}</small></td>
-          <td><input class="medicine-quantity" type="number" min="1" value="1"></td>
-          <td><input class="medicine-dosage" type="text" value="" placeholder="e.g. 1-0-1"></td>
-          <td><input class="medicine-duration" type="text" value="" placeholder="e.g. 5 days"></td>
-          <td><input class="medicine-notes" type="text" value="" placeholder="Optional"></td>
-          <td><button type="button" class="remove-medicine">Remove</button></td>
-        </tr>
+        <article class="rx-medication-card" data-id="${DoctorPortal.escapeHtml(medicine.id)}">
+          <div class="rx-medication-heading">
+            <div>
+              <h4>${DoctorPortal.escapeHtml(medicine.name)}</h4>
+              <p>${DoctorPortal.escapeHtml(medicine.dosage_strength || "Strength not specified")}</p>
+            </div>
+            <button type="button" class="rx-remove-medicine" aria-label="Remove ${DoctorPortal.escapeHtml(medicine.name)}">
+              <i class="fas fa-trash-can" aria-hidden="true"></i><span>Remove</span>
+            </button>
+          </div>
+          <div class="rx-medication-fields">
+            <label class="rx-field" for="quantity-${DoctorPortal.escapeHtml(medicine.id)}">
+              <span>Quantity <span class="rx-required">Required</span></span>
+              <input id="quantity-${DoctorPortal.escapeHtml(medicine.id)}" class="rx-control medicine-quantity" type="number" min="1" step="1" value="1" inputmode="numeric" data-field="quantity">
+              <small class="rx-field-error" data-error-for="quantity" hidden></small>
+            </label>
+            <label class="rx-field" for="dosage-${DoctorPortal.escapeHtml(medicine.id)}">
+              <span>Dosage <span class="rx-required">Required</span></span>
+              <input id="dosage-${DoctorPortal.escapeHtml(medicine.id)}" class="rx-control medicine-dosage" type="text" placeholder="e.g. 1 tablet, twice daily" data-field="dosage" autocomplete="off">
+              <small class="rx-field-error" data-error-for="dosage" hidden></small>
+            </label>
+            <label class="rx-field" for="duration-${DoctorPortal.escapeHtml(medicine.id)}">
+              <span>Duration <span class="rx-required">Required</span></span>
+              <input id="duration-${DoctorPortal.escapeHtml(medicine.id)}" class="rx-control medicine-duration" type="text" placeholder="e.g. 5 days" data-field="duration" autocomplete="off">
+              <small class="rx-field-error" data-error-for="duration" hidden></small>
+            </label>
+            <label class="rx-field" for="notes-${DoctorPortal.escapeHtml(medicine.id)}">
+              <span>Instructions <span class="rx-optional">Optional</span></span>
+              <input id="notes-${DoctorPortal.escapeHtml(medicine.id)}" class="rx-control medicine-notes" type="text" placeholder="e.g. Take after meals" data-field="notes" autocomplete="off">
+            </label>
+          </div>
+        </article>
       `).join("");
-      medicineState.style.display = state.medicines.length ? "none" : "block";
-      medicineState.textContent = state.medicines.length ? "" : "No medicines selected.";
+      selectedMedicinesEmpty.hidden = state.medicines.length > 0;
+      selectedMedicineCount.textContent = `${state.medicines.length} added`;
+      renderMedicineResults();
     }
 
     function addMedicine(medicine) {
-      if (state.medicines.some((item) => item.id === medicine.id)) {
-        showToast("This medicine is already selected.", true);
-        return;
-      }
+      if (state.medicines.some((item) => item.id === medicine.id)) return;
       state.medicines.push(medicine);
-      medicineDropdown.classList.remove("open");
-      medicineSearch.value = "";
+      setFeedback("", false);
       renderMedicineTable();
     }
 
-    async function searchMedicines() {
-      const query = medicineSearch.value.trim();
-      if (!query) {
-        medicineDropdown.classList.remove("open");
-        return;
+    function setFieldError(input, message) {
+      const error = input.closest(".rx-field").querySelector(".rx-field-error");
+      input.setAttribute("aria-invalid", String(Boolean(message)));
+      if (error) {
+        error.textContent = message;
+        error.hidden = !message;
       }
-      medicineState.textContent = "Searching medicines...";
-      medicineState.style.display = "block";
-      try {
-        const params = new URLSearchParams({ search: query });
-        const data = await DoctorPortal.request(`${medicinesUrl}?${params.toString()}`);
-        const results = data.results || [];
-        medicineState.style.display = results.length ? "none" : "block";
-        medicineState.textContent = results.length ? "" : "No active medicines found.";
-        medicineDropdown.innerHTML = results.map((medicine) => `
-          <button type="button" class="medicine-option" data-medicine-id="${DoctorPortal.escapeHtml(medicine.id)}">
-            <strong>${DoctorPortal.escapeHtml(medicine.name)}</strong>
-            <small>${DoctorPortal.escapeHtml(medicine.dosage_strength || "")} · ${DoctorPortal.escapeHtml(medicine.manufacturer || "")}</small>
-          </button>
-        `).join("");
-        medicineDropdown.classList.add("open");
-        medicineDropdown.querySelectorAll("[data-medicine-id]").forEach((button) => {
-          button.addEventListener("click", () => {
-            const medicine = results.find((item) => item.id === button.dataset.medicineId);
-            if (medicine) addMedicine(medicine);
-          });
-        });
-      } catch (error) {
-        medicineState.textContent = error.message;
-        medicineState.className = "portal-state portal-error";
+    }
+
+    function validatePrescription() {
+      let firstInvalid = null;
+      let message = "";
+      const validUntil = document.getElementById("validUntil");
+      const validUntilTrigger = document.getElementById("validUntilTrigger");
+      const expiryError = document.getElementById("validUntilError");
+      const expiryValue = validUntil.value;
+      const isValidDate = /^\d{4}-\d{2}-\d{2}$/.test(expiryValue)
+        && expiryValue >= localDateString(new Date());
+      validUntilTrigger.setAttribute("aria-invalid", String(!isValidDate));
+      expiryError.textContent = isValidDate ? "" : "Choose a validity date that is today or later.";
+      expiryError.hidden = isValidDate;
+      if (!isValidDate) firstInvalid = validUntilTrigger;
+
+      for (const row of medicineTable.querySelectorAll(".rx-medication-card")) {
+        for (const input of row.querySelectorAll("[data-field]")) {
+          let fieldMessage = "";
+          if (input.dataset.field === "quantity") {
+            if (!Number.isInteger(Number(input.value)) || Number(input.value) < 1) {
+              fieldMessage = "Enter a whole number of at least 1.";
+            }
+          } else if (input.dataset.field !== "notes" && !input.value.trim()) {
+            fieldMessage = "This field is required.";
+          }
+          setFieldError(input, fieldMessage);
+          if (fieldMessage && !firstInvalid) firstInvalid = input;
+        }
       }
+
+      const diagnosis = document.getElementById("diagnosis").value.trim();
+      const advice = document.getElementById("advice").value.trim();
+      if (!state.medicines.length && !diagnosis && !advice) {
+        message = "Add a medicine, diagnosis, or advice before saving.";
+      }
+      if (firstInvalid) {
+        message = message || "Complete the highlighted required fields before saving.";
+      }
+      if (message) {
+        setFeedback(message, true);
+        firstInvalid?.focus();
+        return false;
+      }
+      setFeedback("", false);
+      return true;
     }
 
     async function savePrescription(event) {
       event.preventDefault();
+      if (!validatePrescription()) return;
       const appointment = selectedAppointment();
       if (!appointment) {
-        showToast("Select an appointment first.", true);
+        setFeedback("Choose an appointment before saving the prescription.", true);
+        select.focus();
         return;
       }
-      const items = Array.from(medicineTable.querySelectorAll("tr")).map((row) => ({
+      const items = Array.from(medicineTable.querySelectorAll(".rx-medication-card")).map((row) => ({
         medicine_id: row.dataset.id,
         quantity: Number(row.querySelector(".medicine-quantity").value),
         dosage: row.querySelector(".medicine-dosage").value.trim(),
@@ -236,49 +624,162 @@
       };
       const button = document.getElementById("savePrescription");
       button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Saving...';
       try {
-        await DoctorPortal.request(prescriptionUrl, { method: "POST", body: JSON.stringify(payload) });
-        showToast("Prescription saved.");
+        const isEditing = state.editingExisting && state.currentPrescription;
+        await DoctorPortal.request(
+          isEditing ? prescriptionDetailUrl(appointment.id) : prescriptionUrl,
+          { method: isEditing ? "PUT" : "POST", body: JSON.stringify(payload) },
+        );
+        window.location.assign(`${appointmentsPageUrl}?prescription=saved`);
       } catch (error) {
-        showToast(error.message, true);
+        setFeedback(error.message, true);
       } finally {
         button.disabled = false;
+        button.removeAttribute("aria-busy");
+        setEditMode(state.editingExisting);
       }
     }
 
     async function markCompleted() {
       const appointment = selectedAppointment();
-      if (!appointment) return;
+      if (!appointment) {
+        setFeedback("Choose an appointment first.", true);
+        return;
+      }
+      const button = document.getElementById("markCompleted");
       const url = completeUrlTemplate.replace("00000000-0000-0000-0000-000000000000", appointment.id);
+      button.disabled = true;
       try {
         await DoctorPortal.request(url, { method: "POST" });
         await loadAppointments();
-        showToast("Appointment marked complete.");
+        setFeedback("Appointment marked complete.", false);
       } catch (error) {
-        showToast(error.message, true);
+        setFeedback(error.message, true);
+        renderAppointment();
       }
     }
 
-    select.addEventListener("change", renderAppointment);
+    function closeMedicineResults() {
+      medicineDropdown.hidden = true;
+      medicineSearch.setAttribute("aria-expanded", "false");
+    }
+
+    select.addEventListener("change", () => {
+      renderAppointment();
+      loadAppointmentPrescription();
+    });
+    retryAppointments.addEventListener("click", loadAppointments);
+    retryPrescriptionLookup.addEventListener("click", loadAppointmentPrescription);
+    retryMedicines.addEventListener("click", () => loadMedicines(medicineSearch.value.trim()));
+    document.getElementById("editPrescription").addEventListener("click", () => {
+      if (!state.currentPrescription) return;
+      setEditMode(true);
+      existingPrescriptionView.hidden = true;
+      form.hidden = false;
+      setFeedback("", false);
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("validUntilTrigger").focus();
+    });
+    cancelEditButton.addEventListener("click", () => {
+      if (!state.currentPrescription) return;
+      fillPrescriptionForm(state.currentPrescription);
+      setEditMode(false);
+      form.hidden = true;
+      existingPrescriptionView.hidden = false;
+    });
+    document.getElementById("validUntil").addEventListener("change", () => {
+      const valid = document.getElementById("validUntil").value >= localDateString(new Date());
+      document.getElementById("validUntilTrigger").setAttribute("aria-invalid", String(!valid));
+      document.getElementById("validUntilError").hidden = valid;
+      if (valid) setFeedback("", false);
+    });
+    document.getElementById("diagnosis").addEventListener("input", () => setFeedback("", false));
+    document.getElementById("advice").addEventListener("input", () => setFeedback("", false));
+    medicineSearch.addEventListener("focus", () => {
+      if (state.searchResults.length) {
+        medicineDropdown.hidden = false;
+        medicineSearch.setAttribute("aria-expanded", "true");
+      }
+    });
     medicineSearch.addEventListener("input", () => {
       window.clearTimeout(searchTimer);
-      searchTimer = window.setTimeout(searchMedicines, 300);
+      const query = medicineSearch.value.trim();
+      searchTimer = window.setTimeout(() => loadMedicines(query), query ? 250 : 0);
+    });
+    medicineSearch.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMedicineResults();
+      } else if (event.key === "ArrowDown" && !medicineDropdown.hidden) {
+        event.preventDefault();
+        medicineDropdown.querySelector("button:not(:disabled)")?.focus();
+      } else if (event.key === "Enter" && !medicineDropdown.hidden) {
+        const firstOption = medicineDropdown.querySelector("button:not(:disabled)");
+        if (firstOption) {
+          event.preventDefault();
+          firstOption.click();
+        }
+      }
+    });
+    medicineDropdown.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-medicine-id]");
+      if (!button || button.disabled) return;
+      const medicine = state.searchResults.find((item) => item.id === button.dataset.medicineId);
+      if (medicine) addMedicine(medicine);
+    });
+    medicineDropdown.addEventListener("keydown", (event) => {
+      const options = Array.from(medicineDropdown.querySelectorAll("button:not(:disabled)"));
+      const index = options.indexOf(document.activeElement);
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        options[(index + direction + options.length) % options.length]?.focus();
+      } else if (event.key === "Escape") {
+        closeMedicineResults();
+        medicineSearch.focus();
+      }
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!event.target.closest(".rx-medicine-search")) closeMedicineResults();
+    });
+    medicineTable.addEventListener("input", (event) => {
+      if (event.target.matches("[data-field]")) {
+        setFieldError(event.target, "");
+        setFeedback("", false);
+      }
     });
     medicineTable.addEventListener("click", (event) => {
-      const button = event.target.closest(".remove-medicine");
+      const button = event.target.closest(".rx-remove-medicine");
       if (!button) return;
-      const id = button.closest("tr").dataset.id;
+      const id = button.closest(".rx-medication-card").dataset.id;
       state.medicines = state.medicines.filter((medicine) => medicine.id !== id);
+      setFeedback("", false);
       renderMedicineTable();
     });
     form.addEventListener("submit", savePrescription);
     document.getElementById("markCompleted").addEventListener("click", markCompleted);
     document.getElementById("resetForm").addEventListener("click", () => {
       state.medicines = [];
-      window.setTimeout(renderMedicineTable, 0);
+      setFeedback("", false);
+      window.setTimeout(() => {
+        medicineSearch.value = "";
+        state.searchResults = [];
+        medicineDropdown.replaceChildren();
+        medicineDropdown.hidden = true;
+        medicineSearch.setAttribute("aria-expanded", "false");
+        const datePicker = document.querySelector(".rx-date-picker");
+        if (datePicker && datePicker._cxSyncDateDisplay) datePicker._cxSyncDateDisplay("");
+        document.getElementById("validUntilTrigger").setAttribute("aria-invalid", "false");
+        document.getElementById("validUntilError").hidden = true;
+        renderMedicineTable();
+        loadMedicines("");
+      }, 0);
     });
+
     renderMedicineTable();
     loadAppointments();
+    loadMedicines("");
   })();
 </script>
 {% endblock %}

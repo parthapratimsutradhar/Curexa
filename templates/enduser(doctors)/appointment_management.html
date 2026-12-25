@@ -120,6 +120,13 @@
       window.setTimeout(() => toast.classList.remove("show"), 3500);
     }
 
+    const pageUrl = new URL(window.location.href);
+    if (pageUrl.searchParams.get("prescription") === "saved") {
+      showToast("Prescription saved successfully.");
+      pageUrl.searchParams.delete("prescription");
+      window.history.replaceState({}, "", `${pageUrl.pathname}${pageUrl.search}${pageUrl.hash}`);
+    }
+
     function statusClass(status) {
       return `status-${String(status || "").toLowerCase()}`;
     }
