@@ -54,7 +54,7 @@
             <div class="cx-booking-heading-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></div>
             <div>
                 <span class="cx-booking-step-caption">Step 1 of 3</span>
-                <h2 id="doctorHeading">Find your doctor</h2>
+                <h2 id="doctorHeading" tabindex="-1">Find your doctor</h2>
                 <p>Search by name or narrow the list by specialty and department.</p>
             </div>
         </div>
@@ -115,6 +115,13 @@
             <span id="doctorPageLabel" aria-live="polite"></span>
             <button class="cx-btn cx-btn-secondary" id="nextDoctors" type="button">Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
         </nav>
+        <div class="cx-booking-step-actions cx-booking-doctor-actions" id="doctorStepActions" hidden>
+            <span id="selectedDoctorPrompt" class="cx-booking-action-hint"></span>
+            <button class="cx-btn cx-btn-primary" id="continueToSlots" type="button">
+                Continue to date &amp; time
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
     </section>
 
     <section id="slotSection" class="cx-card cx-booking-panel cx-booking-step-panel" aria-labelledby="slotHeading" hidden>
@@ -122,8 +129,8 @@
             <div class="cx-booking-heading-icon" aria-hidden="true"><i class="fa-regular fa-calendar-days"></i></div>
             <div>
                 <span class="cx-booking-step-caption">Step 2 of 3</span>
-                <h2 id="slotHeading">Choose a date and time</h2>
-                <p id="selectedDoctorSummary"></p>
+                <h2 id="slotHeading" tabindex="-1">Choose a date and time</h2>
+                <p id="selectedDoctorSummary" aria-live="polite"></p>
             </div>
         </div>
 
@@ -135,19 +142,34 @@
                 </div>
                 <div class="cx-appointment-date-picker">
                     <input id="appointmentDate" type="hidden">
-                    <button class="cx-appointment-date-trigger" id="appointmentDateButton" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="appointmentCalendar">
+                    <div class="cx-appointment-date-navigation">
+                        <button class="cx-appointment-day-nav" id="previousAppointmentDay" type="button" aria-label="Previous day">
+                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                        </button>
                         <span class="cx-appointment-date-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
                         <span class="cx-appointment-date-copy">
                             <small>Selected date</small>
-                            <strong id="appointmentDateLabel">Choose a date</strong>
+                            <strong id="appointmentDateLabel" aria-live="polite">Choose a date</strong>
                         </span>
-                        <i class="fa-solid fa-chevron-down cx-appointment-date-chevron" aria-hidden="true"></i>
-                    </button>
-                    <div class="cx-appointment-calendar" id="appointmentCalendar" role="dialog" aria-label="Choose appointment date" hidden>
-                        <div class="cx-appointment-calendar-header">
-                            <button class="cx-appointment-calendar-nav" id="previousCalendarMonth" type="button" aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                            <strong id="appointmentCalendarMonth" aria-live="polite"></strong>
-                            <button class="cx-appointment-calendar-nav" id="nextCalendarMonth" type="button" aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        <button class="cx-appointment-day-nav" id="nextAppointmentDay" type="button" aria-label="Next day">
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="cx-appointment-calendar" id="appointmentCalendar" role="group" aria-label="Appointment calendar">
+                        <div class="cx-appointment-calendar-selectors">
+                            <div class="cx-appointment-calendar-field">
+                                <label for="appointmentCalendarMonth">Month</label>
+                                <select class="cx-input" id="appointmentCalendarMonth" data-calendar-month-select="true" aria-label="Calendar month">
+                                    <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+                                    <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+                                    <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+                                    <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+                                </select>
+                            </div>
+                            <div class="cx-appointment-calendar-field">
+                                <label for="appointmentCalendarYear">Year</label>
+                                <select class="cx-input" id="appointmentCalendarYear" data-year-select="true" aria-label="Calendar year"></select>
+                            </div>
                         </div>
                         <div class="cx-appointment-calendar-weekdays" aria-hidden="true">
                             <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
@@ -178,6 +200,16 @@
                 <p id="slotSelection" class="cx-booking-selection" aria-live="polite" hidden></p>
             </div>
         </div>
+        <div class="cx-booking-step-actions">
+            <button class="cx-btn cx-btn-secondary" id="backToDoctors" type="button">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                Previous: doctor
+            </button>
+            <button class="cx-btn cx-btn-primary" id="continueToReview" type="button" disabled>
+                Review appointment
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
     </section>
 
     <section id="reviewSection" class="cx-card cx-booking-panel cx-booking-step-panel" aria-labelledby="reviewHeading" hidden>
@@ -193,7 +225,15 @@
         <div class="cx-booking-review-layout">
             <div>
                 <dl class="cx-booking-review-list">
-                    <div><dt><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Doctor</dt><dd id="reviewDoctor"></dd></div>
+                    <div>
+                        <dt><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Doctor</dt>
+                        <dd class="cx-booking-review-doctor-value">
+                            <span id="reviewDoctor"></span>
+                            <button class="cx-booking-review-change" id="changeBookingDoctor" type="button">
+                                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Change
+                            </button>
+                        </dd>
+                    </div>
                     <div><dt><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Specialty</dt><dd id="reviewSpecialization"></dd></div>
                     <div><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i> Date &amp; time</dt><dd id="reviewDateTime"></dd></div>
                 </dl>
@@ -211,9 +251,16 @@
                 </button>
             </aside>
         </div>
-        <p id="bookingError" class="cx-alert cx-alert-danger cx-booking-alert" role="alert" hidden></p>
-        <p id="bookingStatus" class="cx-alert cx-alert-info cx-booking-alert" role="status" aria-live="polite" hidden></p>
+        <div class="cx-booking-step-actions cx-booking-review-actions">
+            <button class="cx-btn cx-btn-secondary" id="backToSlots" type="button">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                Previous: date &amp; time
+            </button>
+            <span class="cx-booking-action-hint">You can still change your selection before payment.</span>
+        </div>
     </section>
+    <p id="bookingError" class="cx-alert cx-alert-danger cx-booking-alert" role="alert" hidden></p>
+    <p id="bookingStatus" class="cx-alert cx-alert-info cx-booking-alert" role="status" aria-live="polite" hidden></p>
 </section>
 {% endblock %}
 {% block extra_css %}

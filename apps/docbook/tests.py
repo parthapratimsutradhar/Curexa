@@ -137,6 +137,8 @@ class AppointmentBookingPageTests(AppointmentTestSetupMixin, TestCase):
         self.assertContains(response, 'data-booking-step="doctor"')
         self.assertContains(response, 'data-booking-step="slot"')
         self.assertContains(response, 'data-booking-step="review"')
+        self.assertContains(response, 'id="changeBookingDoctor"')
+        self.assertContains(response, 'id="slotHeading" tabindex="-1"')
         self.assertContains(response, 'id="appointmentCalendar"')
         self.assertNotContains(response, 'type="date"')
         self.assertNotContains(response, 'type="time"')

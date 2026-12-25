@@ -9,6 +9,7 @@
     doctors: [],
     selectedDoctor: null,
     selectedSlot: null,
+    currentStep: "doctor",
     doctorPage: 1,
     doctorPages: 1,
     prefilledDoctorId: new URLSearchParams(window.location.search).get("doctor"),
@@ -32,6 +33,10 @@
   const doctorFilters = document.getElementById("doctorFilters");
   const specializationFilter = document.getElementById("specializationFilter");
   const departmentFilter = document.getElementById("departmentFilter");
+  const doctorSection = document.getElementById("doctorSection");
+  const doctorStepActions = document.getElementById("doctorStepActions");
+  const selectedDoctorPrompt = document.getElementById("selectedDoctorPrompt");
+  const continueToSlots = document.getElementById("continueToSlots");
   const slotSection = document.getElementById("slotSection");
   const slotLoading = document.getElementById("slotLoading");
   const slotError = document.getElementById("slotError");
@@ -39,12 +44,17 @@
   const slotResults = document.getElementById("slotResults");
   const slotSelection = document.getElementById("slotSelection");
   const reviewSection = document.getElementById("reviewSection");
-  const datePicker = document.querySelector(".cx-appointment-date-picker");
-  const dateButton = document.getElementById("appointmentDateButton");
+  const continueToReview = document.getElementById("continueToReview");
+  const backToDoctors = document.getElementById("backToDoctors");
+  const backToSlots = document.getElementById("backToSlots");
+  const changeBookingDoctor = document.getElementById("changeBookingDoctor");
   const dateLabel = document.getElementById("appointmentDateLabel");
   const calendar = document.getElementById("appointmentCalendar");
-  const calendarMonthLabel = document.getElementById("appointmentCalendarMonth");
+  const calendarMonthSelect = document.getElementById("appointmentCalendarMonth");
+  const calendarYearSelect = document.getElementById("appointmentCalendarYear");
   const calendarDays = document.getElementById("appointmentCalendarDays");
+  const previousAppointmentDay = document.getElementById("previousAppointmentDay");
+  const nextAppointmentDay = document.getElementById("nextAppointmentDay");
   const slotDateLabel = document.getElementById("slotDateLabel");
   const bookingError = document.getElementById("bookingError");
   const bookingStatus = document.getElementById("bookingStatus");
@@ -88,18 +98,83 @@
   }
 
   function updateBookingProgress() {
-    const activeStep = state.selectedSlot ? "review" : state.selectedDoctor ? "slot" : "doctor";
-    const order = ["doctor", "slot", "review"];
+    const activeStep = state.currentStep;
+    const canNavigate = !state.paymentOpening &&
+      !state.paymentConfirmed &&
+      (!state.appointmentId || state.holdReleased);
     document.querySelectorAll("[data-booking-step]").forEach(button => {
       const step = button.dataset.bookingStep;
-      const stepIndex = order.indexOf(step);
-      const activeIndex = order.indexOf(activeStep);
       button.classList.toggle("is-active", step === activeStep);
-      button.classList.toggle("is-complete", stepIndex < activeIndex);
-      button.disabled = stepIndex > activeIndex;
+      button.classList.toggle(
+        "is-complete",
+        (step === "doctor" && Boolean(state.selectedDoctor)) ||
+          (step === "slot" && Boolean(state.selectedSlot))
+      );
+      button.disabled = !canNavigate ||
+        (step === "slot" && !state.selectedDoctor) ||
+        (step === "review" && !state.selectedSlot);
       if (step === activeStep) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
     });
+    doctorStepActions.hidden = !state.selectedDoctor;
+    continueToSlots.disabled = !canNavigate;
+    backToDoctors.disabled = !canNavigate;
+    backToSlots.disabled = !canNavigate;
+    changeBookingDoctor.disabled = !canNavigate;
+    selectedDoctorPrompt.textContent = state.selectedDoctor
+      ? "Selected: " + state.selectedDoctor.name
+      : "";
+    continueToReview.disabled = !canNavigate || !state.selectedSlot;
+  }
+
+  function goToStep(step) {
+    if (step === "slot" && !state.selectedDoctor) return;
+    if (step === "review" && !state.selectedSlot) return;
+    if (state.paymentOpening || state.paymentConfirmed ||
+        (state.appointmentId && !state.holdReleased)) return;
+
+    state.currentStep = step;
+    doctorSection.hidden = step !== "doctor";
+    slotSection.hidden = step !== "slot";
+    reviewSection.hidden = step !== "review";
+    updateBookingProgress();
+
+    const section = step === "doctor"
+      ? doctorSection
+      : step === "slot"
+        ? slotSection
+        : reviewSection;
+    const heading = step === "doctor"
+      ? document.getElementById("doctorHeading")
+      : step === "slot"
+        ? document.getElementById("slotHeading")
+        : document.getElementById("reviewHeading");
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    section.scrollIntoView({ behavior, block: "start" });
+    heading.focus({ preventScroll: true });
+  }
+
+  function updateReview() {
+    if (!state.selectedDoctor || !state.selectedSlot) return;
+    document.getElementById("reviewDoctor").textContent = state.selectedDoctor.name;
+    document.getElementById("reviewSpecialization").textContent =
+      [state.selectedDoctor.specialization, state.selectedDoctor.department].filter(Boolean).join(" · ") || "General care";
+    document.getElementById("reviewDateTime").textContent =
+      formatDate(dateInput.value) + " · " + state.selectedSlot.start_time + "–" + state.selectedSlot.end_time;
+    document.getElementById("reviewFee").textContent = ui.formatINR(state.selectedDoctor.consultation_fee);
+  }
+
+  function appendCalendarYears(startYear, endYear) {
+    const existingYears = new Set(
+      Array.from(calendarYearSelect.options, option => option.value)
+    );
+    for (let year = startYear; year <= endYear; year += 1) {
+      if (!existingYears.has(String(year))) {
+        calendarYearSelect.add(new Option(String(year), String(year)));
+      }
+    }
   }
 
   function renderCalendar() {
@@ -108,10 +183,13 @@
     const monthIndex = month.getMonth();
     const firstWeekday = new Date(year, monthIndex, 1).getDay();
     const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-    calendarMonthLabel.textContent = new Intl.DateTimeFormat("en-IN", {
-      month: "long",
-      year: "numeric"
-    }).format(month);
+    const lastYearOption = calendarYearSelect.options[calendarYearSelect.options.length - 1];
+    if (lastYearOption && year >= Number(lastYearOption.value) - 1) {
+      appendCalendarYears(Number(lastYearOption.value) + 1, Number(lastYearOption.value) + 5);
+    }
+    calendarMonthSelect.value = String(monthIndex);
+    calendarYearSelect.value = String(year);
+    previousAppointmentDay.disabled = dateInput.value <= today;
     calendarDays.replaceChildren();
 
     for (let blank = 0; blank < firstWeekday; blank += 1) {
@@ -135,29 +213,31 @@
       calendarDays.appendChild(button);
     }
 
-    document.getElementById("previousCalendarMonth").disabled =
-      year < parseDate(today).getFullYear() ||
-      (year === parseDate(today).getFullYear() && monthIndex <= parseDate(today).getMonth());
-  }
-
-  function setCalendarOpen(isOpen) {
-    calendar.hidden = !isOpen;
-    dateButton.setAttribute("aria-expanded", String(isOpen));
-    if (isOpen) {
-      state.calendarMonth = parseDate(dateInput.value || today);
-      renderCalendar();
-    }
   }
 
   function selectDate(value) {
     if (value < today) return;
+    const dateChanged = value !== dateInput.value;
     dateInput.value = value;
     dateLabel.textContent = formatDate(value);
     slotDateLabel.textContent = formatDate(value, { day: "numeric", month: "short" });
     state.calendarMonth = parseDate(value);
     renderCalendar();
-    setCalendarOpen(false);
-    if (state.selectedDoctor) loadSlots();
+    if (dateChanged && state.selectedDoctor) loadSlots();
+  }
+
+  function shiftSelectedDate(days) {
+    const selectedDate = parseDate(dateInput.value || today);
+    selectedDate.setDate(selectedDate.getDate() + days);
+    selectDate(toDateValue(selectedDate));
+  }
+
+  function changeCalendarPage() {
+    const year = Number(calendarYearSelect.value);
+    const month = Number(calendarMonthSelect.value);
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11) return;
+    state.calendarMonth = new Date(year, month, 1, 12);
+    renderCalendar();
   }
 
   function loadRazorpayScript() {
@@ -313,12 +393,19 @@
   }
 
   function selectDoctor(doctor) {
+    const isSameDoctor = state.selectedDoctor && state.selectedDoctor.id === doctor.id;
+    if (isSameDoctor && state.selectedSlot) {
+      goToStep("slot");
+      return;
+    }
     state.selectedDoctor = doctor;
     state.selectedSlot = null;
-    updateBookingProgress();
+    if (state.holdReleased) state.appointmentId = null;
+    state.holdReleased = false;
+    state.paymentConfirmed = false;
+    setMessage(bookingError, "");
+    setMessage(bookingStatus, "");
     renderDoctors(state.doctors);
-    slotSection.hidden = false;
-    reviewSection.hidden = true;
     if (!dateInput.value || dateInput.value < today) dateInput.value = today;
     dateLabel.textContent = formatDate(dateInput.value);
     slotDateLabel.textContent = formatDate(dateInput.value, { day: "numeric", month: "short" });
@@ -327,8 +414,8 @@
     document.getElementById("selectedDoctorSummary").textContent =
       doctor.name + " · " + (doctor.specialization || "General care") + " · " +
       ui.formatINR(doctor.consultation_fee);
+    goToStep("slot");
     loadSlots();
-    slotSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function slotsRequestUrl() {
@@ -413,8 +500,10 @@
     const requestId = ++state.slotRequestId;
     state.selectedSlot = null;
     updateBookingProgress();
+    setMessage(bookingError, "");
+    setMessage(bookingStatus, "");
     slotResults.replaceChildren();
-    reviewSection.hidden = true;
+    continueToReview.disabled = true;
     slotLoading.hidden = false;
     slotError.hidden = true;
     slotEmpty.hidden = true;
@@ -442,6 +531,8 @@
     state.holdReleased = false;
     state.paymentConfirmed = false;
     payButton.disabled = false;
+    setMessage(bookingError, "");
+    setMessage(bookingStatus, "");
     slotResults.querySelectorAll(".cx-booking-time-slot").forEach(item => {
       item.classList.remove("is-selected");
       item.setAttribute("aria-pressed", "false");
@@ -449,15 +540,8 @@
     button.classList.add("is-selected");
     button.setAttribute("aria-pressed", "true");
     setMessage(slotSelection, "Selected " + slot.start_time + "–" + slot.end_time + ".");
-    document.getElementById("reviewDoctor").textContent = state.selectedDoctor.name;
-    document.getElementById("reviewSpecialization").textContent =
-      [state.selectedDoctor.specialization, state.selectedDoctor.department].filter(Boolean).join(" · ") || "General care";
-    document.getElementById("reviewDateTime").textContent =
-      formatDate(dateInput.value) + " · " + slot.start_time + "–" + slot.end_time + " (Asia/Kolkata)";
-    document.getElementById("reviewFee").textContent = ui.formatINR(state.selectedDoctor.consultation_fee);
-    reviewSection.hidden = false;
+    updateReview();
     updateBookingProgress();
-    reviewSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function releasePaymentHold() {
@@ -480,22 +564,42 @@
   }
 
   function showSuccessModal(appointmentId) {
-    const content = document.createElement("div");
-    content.appendChild(makeElement("p", "", "Your payment is confirmed and your appointment is booked."));
-    const link = makeElement("a", "cx-btn cx-btn-secondary", "Open My Appointments");
-    link.href = page.dataset.appointmentsUrl;
-    content.appendChild(link);
+    const content = makeElement("div", "cx-appointment-success");
+    const icon = makeElement("span", "cx-appointment-success-icon");
+    icon.setAttribute("aria-hidden", "true");
+    icon.appendChild(makeElement("i", "fa-solid fa-check"));
+    const message = makeElement(
+      "p",
+      "cx-appointment-success-copy",
+      "Your payment is confirmed and your appointment is booked."
+    );
+    const details = makeElement("dl", "cx-appointment-success-details");
+    const addDetail = (label, value, className) => {
+      const row = makeElement("div", "cx-appointment-success-detail");
+      row.append(
+        makeElement("dt", "", label),
+        makeElement("dd", className || "", value)
+      );
+      details.appendChild(row);
+    };
+    content.append(icon, message, details);
+    addDetail("Doctor", state.selectedDoctor.name);
+    addDetail(
+      "Date & time",
+      formatDate(dateInput.value) + " · " + state.selectedSlot.start_time + "–" + state.selectedSlot.end_time
+    );
+    addDetail("Appointment reference", "#" + appointmentId, "cx-appointment-success-reference");
     ui.modal.open({
       id: "appointmentBookingSuccess",
       title: "Appointment confirmed",
+      size: "sm",
       content,
       actions: [{
-        text: "Done",
+        text: "View my appointments",
         className: "cx-btn-primary",
         handler: () => { window.location.href = page.dataset.appointmentsUrl; }
       }]
     });
-    ui.toast.success("Appointment #" + appointmentId + " confirmed.");
   }
 
   async function verifyPayment(paymentResult) {
@@ -515,19 +619,27 @@
       if (result.payment_issue) {
         state.holdReleased = true;
         state.selectedSlot = null;
+        state.currentStep = "slot";
+        slotResults.querySelectorAll(".cx-booking-time-slot").forEach(button => {
+          button.classList.remove("is-selected");
+          button.setAttribute("aria-pressed", "false");
+        });
         updateBookingProgress();
+        goToStep("slot");
+        loadSlots();
         setMessage(bookingStatus, result.message || "Payment received, but the slot hold ended. Refund handling is with support.");
         return;
       }
       state.holdReleased = true;
       state.paymentConfirmed = true;
       payButton.disabled = true;
-      setMessage(bookingStatus, "");
+      setMessage(bookingStatus, "Payment confirmed. Your appointment is booked.");
       showSuccessModal(state.appointmentId);
     } catch (error) {
       setMessage(bookingError, error.message || "Payment verification failed. You can retry verification before the slot hold expires.");
     } finally {
       payButton.disabled = state.paymentConfirmed || !state.selectedSlot;
+      updateBookingProgress();
     }
   }
 
@@ -535,6 +647,7 @@
     if (!state.selectedDoctor || !state.selectedSlot || state.paymentOpening || state.paymentConfirmed) return;
     state.paymentOpening = true;
     payButton.disabled = true;
+    updateBookingProgress();
     setMessage(bookingError, "");
     setMessage(bookingStatus, "Reserving the selected slot…");
     try {
@@ -574,6 +687,7 @@
         modal: {
           ondismiss: async () => {
             const released = await releasePaymentHold();
+            updateBookingProgress();
             setMessage(
               bookingStatus,
               released
@@ -586,6 +700,7 @@
       });
       checkout.on("payment.failed", async () => {
         const released = await releasePaymentHold();
+        updateBookingProgress();
         checkout.close();
         setMessage(
           bookingStatus,
@@ -602,6 +717,7 @@
       payButton.disabled = false;
     } finally {
       state.paymentOpening = false;
+      updateBookingProgress();
     }
   }
 
@@ -645,45 +761,31 @@
       loadDoctors();
     }
   });
-  dateButton.addEventListener("click", () => setCalendarOpen(calendar.hidden));
-  document.getElementById("previousCalendarMonth").addEventListener("click", () => {
-    if (state.calendarMonth) {
-      state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() - 1, 1, 12);
-      renderCalendar();
-    }
-  });
-  document.getElementById("nextCalendarMonth").addEventListener("click", () => {
-    if (state.calendarMonth) {
-      state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + 1, 1, 12);
-      renderCalendar();
-    }
-  });
+  previousAppointmentDay.addEventListener("click", () => shiftSelectedDate(-1));
+  nextAppointmentDay.addEventListener("click", () => shiftSelectedDate(1));
+  calendarMonthSelect.addEventListener("change", changeCalendarPage);
+  calendarYearSelect.addEventListener("change", changeCalendarPage);
   document.getElementById("appointmentToday").addEventListener("click", () => selectDate(today));
-  document.addEventListener("click", event => {
-    if (!datePicker.contains(event.target)) setCalendarOpen(false);
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !calendar.hidden) {
-      setCalendarOpen(false);
-      dateButton.focus();
-    }
-  });
   document.querySelectorAll("[data-booking-step]").forEach(button => {
     button.addEventListener("click", () => {
-      const target = button.dataset.bookingStep === "doctor"
-        ? document.getElementById("doctorSection")
-        : button.dataset.bookingStep === "slot"
-          ? slotSection
-          : reviewSection;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      goToStep(button.dataset.bookingStep);
     });
   });
+  document.getElementById("continueToSlots").addEventListener("click", () => goToStep("slot"));
+  document.getElementById("backToDoctors").addEventListener("click", () => goToStep("doctor"));
+  document.getElementById("continueToReview").addEventListener("click", () => {
+    updateReview();
+    goToStep("review");
+  });
+  document.getElementById("backToSlots").addEventListener("click", () => goToStep("slot"));
+  changeBookingDoctor.addEventListener("click", () => goToStep("doctor"));
   payButton.addEventListener("click", beginPayment);
 
   dateInput.value = today;
   dateLabel.textContent = formatDate(today);
   slotDateLabel.textContent = formatDate(today, { day: "numeric", month: "short" });
   state.calendarMonth = parseDate(today);
+  appendCalendarYears(state.calendarMonth.getFullYear(), state.calendarMonth.getFullYear() + 5);
   renderCalendar();
   updateBookingProgress();
   loadDoctors();
