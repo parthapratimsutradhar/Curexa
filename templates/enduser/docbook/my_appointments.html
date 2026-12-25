@@ -4,6 +4,7 @@
 {% block content %}
 <section
     id="myAppointments"
+    class="cx-my-appointments"
     data-list-url="{% url 'api-appointments-mine' %}"
     data-slots-url="{% url 'api-patient-availability-slots' %}"
     data-action-base="/api/appointments/"
@@ -11,34 +12,64 @@
     data-prescription-url="{% url 'check_prescription' %}"
     data-today="{{ today|date:'Y-m-d' }}"
 >
-    <header class="cx-page-header">
-        <div>
+    <header class="cx-page-header cx-appointments-header">
+        <div class="cx-appointments-heading">
+            <span class="cx-appointments-eyebrow"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Your care, at a glance</span>
             <h1>My appointments</h1>
-            <p>View and manage your appointments with Curexa doctors.</p>
+            <p>Keep track of visits, manage your bookings, and find your next appointment.</p>
         </div>
-        <a class="cx-btn cx-btn-primary" href="{% url 'appointment_book' %}">Book appointment</a>
+        <a class="cx-btn cx-btn-primary cx-appointments-book-link" href="{% url 'appointment_book' %}">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Book appointment
+        </a>
     </header>
 
-    <nav class="cx-toolbar" aria-label="Appointment status">
-        <button class="cx-btn cx-btn-primary" type="button" data-tab="upcoming" aria-pressed="true">Upcoming</button>
-        <button class="cx-btn cx-btn-secondary" type="button" data-tab="completed" aria-pressed="false">Completed</button>
-        <button class="cx-btn cx-btn-secondary" type="button" data-tab="cancelled" aria-pressed="false">Cancelled</button>
-    </nav>
+    <div class="cx-appointments-toolbar">
+        <nav class="cx-appointment-tabs" aria-label="Filter appointments by status">
+            <button class="cx-appointment-tab is-active" type="button" data-tab="upcoming" aria-pressed="true">
+                <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+                Upcoming
+                <span class="cx-appointment-tab-count" data-tab-count="upcoming" hidden></span>
+            </button>
+            <button class="cx-appointment-tab" type="button" data-tab="completed" aria-pressed="false">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                Completed
+                <span class="cx-appointment-tab-count" data-tab-count="completed" hidden></span>
+            </button>
+            <button class="cx-appointment-tab" type="button" data-tab="cancelled" aria-pressed="false">
+                <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                Cancelled
+                <span class="cx-appointment-tab-count" data-tab-count="cancelled" hidden></span>
+            </button>
+        </nav>
+        <p id="appointmentSummary" class="cx-appointment-summary" role="status" aria-live="polite">Loading your appointments…</p>
+    </div>
 
-    <p id="appointmentLoading" class="cx-card p-4" role="status" aria-live="polite">Loading appointments…</p>
+    <div id="appointmentLoading" class="cx-appointment-loading" role="status" aria-live="polite">
+        <span class="cx-appointment-spinner" aria-hidden="true"></span>
+        <span>Loading your appointments…</span>
+    </div>
     <div id="appointmentError" class="cx-alert is-danger" role="alert" hidden></div>
-    <div id="appointmentEmpty" class="cx-empty-state cx-card" hidden>
-        <h2>No appointments in this category</h2>
-        <p>Your appointments will appear here when available.</p>
+    <div id="appointmentEmpty" class="cx-appointment-empty cx-card" hidden>
+        <span class="cx-appointment-empty-icon" aria-hidden="true"><i class="fa-regular fa-calendar-xmark"></i></span>
+        <h2 id="appointmentEmptyHeading">No appointments in this category</h2>
+        <p id="appointmentEmptyCopy">Your appointments will appear here when available.</p>
         <a class="cx-btn cx-btn-primary" href="{% url 'appointment_book' %}">Book an appointment</a>
     </div>
-    <div id="appointmentResults" class="d-grid gap-3" aria-live="polite"></div>
+    <div id="appointmentResults" class="cx-appointments-list" aria-live="polite"></div>
     <nav id="appointmentPagination" class="cx-page-controls" aria-label="Appointment pages" hidden>
-        <button id="previousAppointments" class="cx-btn cx-btn-secondary" type="button">Previous</button>
+        <button id="previousAppointments" class="cx-btn cx-btn-secondary" type="button">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Previous
+        </button>
         <span id="appointmentPageLabel" aria-live="polite"></span>
-        <button id="nextAppointments" class="cx-btn cx-btn-secondary" type="button">Next</button>
+        <button id="nextAppointments" class="cx-btn cx-btn-secondary" type="button">
+            Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
     </nav>
 </section>
+{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/enduser/my_appointments.css' %}">
 {% endblock %}
 {% block extra_js %}
 <script src="{% static 'js/enduser/my_appointments.js' %}" defer></script>
