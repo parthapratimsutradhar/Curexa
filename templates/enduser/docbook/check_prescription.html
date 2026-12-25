@@ -19,59 +19,107 @@
     data-booking-url="{% url 'appointment_book' %}"
     data-cart-url="{% url 'cart' %}"
 >
-    <div class="cx-toolbar mb-4" role="tablist" aria-label="Prescription source">
-        <button class="cx-btn cx-btn-primary" id="doctorTab" type="button" role="tab" aria-selected="true" aria-controls="doctorPanel" tabindex="0">From my doctors</button>
-        <button class="cx-btn cx-btn-secondary" id="uploadTab" type="button" role="tab" aria-selected="false" aria-controls="uploadControls" tabindex="-1">My uploads</button>
+    <div class="cx-toolbar cx-prescription-tabs mb-4" role="tablist" aria-label="Prescription source">
+        <button class="cx-btn cx-btn-primary" id="doctorTab" type="button" role="tab" aria-selected="true" aria-controls="prescriptionPanel" tabindex="0">From my doctors</button>
+        <button class="cx-btn cx-btn-secondary" id="uploadTab" type="button" role="tab" aria-selected="false" aria-controls="prescriptionPanel" tabindex="-1">My uploads</button>
     </div>
 
-    <div id="doctorPanel" role="tabpanel" aria-labelledby="doctorTab" tabindex="0">
-    <form id="prescriptionFilters" class="cx-card row g-3 align-items-end mb-4" role="search">
-        <div class="col-12 col-md-4">
-            <label class="cx-field-label" for="prescriptionSearch">Search doctor or medicine</label>
-            <input class="cx-input" id="prescriptionSearch" type="search" autocomplete="off">
-        </div>
-        <div class="col-6 col-md-3">
-            <label class="cx-field-label" for="prescriptionDateFrom">From</label>
-            <input class="cx-input" id="prescriptionDateFrom" type="date">
-        </div>
-        <div class="col-6 col-md-3">
-            <label class="cx-field-label" for="prescriptionDateTo">To</label>
-            <input class="cx-input" id="prescriptionDateTo" type="date">
-        </div>
-        <div class="col-12 col-md-2"><button class="cx-btn cx-btn-secondary" type="submit">Apply filters</button></div>
-    </form>
-
-    <section id="uploadControls" class="cx-card mb-4" role="tabpanel" aria-labelledby="uploadTab" tabindex="0" hidden>
-        <form id="prescriptionUploadForm" class="row g-3 align-items-end">
-            <div class="col-12 col-md-9">
-                <label class="cx-field-label" for="prescriptionFile">Upload a prescription (PDF, JPG or PNG, up to 5 MB)</label>
-                <input class="cx-input" id="prescriptionFile" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+    <section id="prescriptionPanel" class="cx-prescription-panel" role="tabpanel" aria-labelledby="doctorTab" tabindex="0">
+        <form id="prescriptionFilters" class="cx-card cx-prescription-filters mb-4" role="search">
+            <div class="cx-prescription-search">
+                <label class="cx-field-label" for="prescriptionSearch">Search doctor or medicine</label>
+                <div class="cx-prescription-search-control">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input class="cx-input" id="prescriptionSearch" type="search" autocomplete="off" placeholder="Doctor or medicine name">
+                </div>
             </div>
-            <div class="col-12 col-md-3"><button class="cx-btn cx-btn-primary" type="submit">Upload</button></div>
+            <div class="cx-prescription-date-field">
+                <label class="cx-field-label" for="prescriptionDateFromTrigger">From</label>
+                <div class="cx-date-picker" data-date-picker>
+                    <input id="prescriptionDateFrom" class="cx-prescription-date-value" type="hidden">
+                    <button class="cx-prescription-date-trigger" id="prescriptionDateFromTrigger" type="button" aria-label="Choose start date" aria-haspopup="dialog" aria-expanded="false" aria-controls="prescriptionDateFromCalendar">
+                        <span data-date-label>Select date</span>
+                        <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    </button>
+                    <div class="cx-calendar-popover" id="prescriptionDateFromCalendar" role="dialog" aria-label="Choose start date" hidden>
+                        <div class="cx-calendar-header">
+                            <button class="cx-calendar-nav" type="button" data-calendar-prev aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                            <h2 data-calendar-heading aria-live="polite"></h2>
+                            <button class="cx-calendar-nav" type="button" data-calendar-next aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="cx-calendar-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                        <div class="cx-calendar-grid" data-calendar-grid role="grid" aria-label="Choose a date"></div>
+                        <div class="cx-calendar-footer">
+                            <button type="button" data-calendar-clear>Clear</button>
+                            <button type="button" data-calendar-today>Today</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="cx-prescription-date-field">
+                <label class="cx-field-label" for="prescriptionDateToTrigger">To</label>
+                <div class="cx-date-picker" data-date-picker data-align="right">
+                    <input id="prescriptionDateTo" class="cx-prescription-date-value" type="hidden">
+                    <button class="cx-prescription-date-trigger" id="prescriptionDateToTrigger" type="button" aria-label="Choose end date" aria-haspopup="dialog" aria-expanded="false" aria-controls="prescriptionDateToCalendar">
+                        <span data-date-label>Select date</span>
+                        <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    </button>
+                    <div class="cx-calendar-popover" id="prescriptionDateToCalendar" role="dialog" aria-label="Choose end date" hidden>
+                        <div class="cx-calendar-header">
+                            <button class="cx-calendar-nav" type="button" data-calendar-prev aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                            <h2 data-calendar-heading aria-live="polite"></h2>
+                            <button class="cx-calendar-nav" type="button" data-calendar-next aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="cx-calendar-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                        <div class="cx-calendar-grid" data-calendar-grid role="grid" aria-label="Choose a date"></div>
+                        <div class="cx-calendar-footer">
+                            <button type="button" data-calendar-clear>Clear</button>
+                            <button type="button" data-calendar-today>Today</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="cx-prescription-filter-actions">
+                <button class="cx-btn cx-btn-primary" type="submit">Apply filters</button>
+                <button class="cx-btn cx-btn-secondary" id="clearPrescriptionFilters" type="button">Clear filters</button>
+            </div>
         </form>
-        <p id="uploadStatus" class="text-secondary mt-2 mb-0" role="status" aria-live="polite"></p>
-    </section>
 
-    <div id="prescriptionLoading" class="cx-card" role="status" aria-busy="true">
-        <div class="cx-skeleton cx-skeleton-line-lg"></div>
-        <div class="cx-skeleton cx-skeleton-line"></div>
-    </div>
-    <div id="prescriptionError" class="cx-alert is-danger" role="alert" hidden>
-        <p id="prescriptionErrorText">Prescriptions could not be loaded.</p>
-        <button class="cx-btn cx-btn-danger cx-btn-sm" id="retryPrescriptions" type="button">Retry</button>
-    </div>
-    <section id="prescriptionEmpty" class="cx-card cx-empty-state" hidden>
-        <h2 class="h4" id="prescriptionEmptyTitle">No prescriptions yet</h2>
-        <p id="prescriptionEmptyText">Prescriptions issued by your doctors will appear here.</p>
-        <a class="cx-btn cx-btn-primary" id="prescriptionEmptyAction" href="{% url 'appointment_book' %}">Book an appointment</a>
+        <section id="uploadControls" class="cx-card cx-prescription-upload mb-4" hidden>
+            <form id="prescriptionUploadForm" class="cx-prescription-upload-form">
+                <label class="cx-prescription-dropzone" for="prescriptionFile">
+                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                    <span class="cx-prescription-dropzone-title">Choose a prescription to upload</span>
+                    <span class="cx-prescription-dropzone-copy">PDF, JPG or PNG · up to 5 MB</span>
+                    <span class="cx-prescription-selected-file" id="prescriptionSelectedFile">No file selected</span>
+                    <input class="cx-prescription-file-input" id="prescriptionFile" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                </label>
+                <button class="cx-btn cx-btn-primary" type="submit">Upload prescription</button>
+            </form>
+            <p id="uploadStatus" class="text-secondary mt-2 mb-0" role="status" aria-live="polite"></p>
+        </section>
+
+        <div id="prescriptionLoading" class="cx-card cx-prescription-loading" role="status" aria-busy="true">
+            <span class="cx-prescription-spinner" aria-hidden="true"></span>
+            <span>Loading your prescriptions…</span>
+        </div>
+        <div id="prescriptionError" class="cx-alert is-danger" role="alert" hidden>
+            <p id="prescriptionErrorText">Prescriptions could not be loaded.</p>
+            <button class="cx-btn cx-btn-danger cx-btn-sm" id="retryPrescriptions" type="button">Retry</button>
+        </div>
+        <p id="prescriptionResultSummary" class="cx-prescription-result-summary text-secondary" role="status" aria-live="polite" hidden></p>
+        <section id="prescriptionEmpty" class="cx-card cx-empty-state cx-prescription-empty" hidden>
+            <h2 class="h4" id="prescriptionEmptyTitle">No prescriptions yet</h2>
+            <p id="prescriptionEmptyText">Prescriptions issued by your doctors will appear here.</p>
+            <a class="cx-btn cx-btn-primary" id="prescriptionEmptyAction" href="{% url 'appointment_book' %}">Book an appointment</a>
+        </section>
+        <div id="prescriptionResults" class="d-grid gap-3" aria-live="polite"></div>
+        <nav id="prescriptionPagination" class="cx-toolbar cx-prescription-pagination mt-4" aria-label="Prescription pages" hidden>
+            <button class="cx-btn cx-btn-secondary" id="previousPrescriptions" type="button">Previous</button>
+            <span id="prescriptionPageLabel" class="text-secondary" aria-live="polite"></span>
+            <button class="cx-btn cx-btn-secondary" id="nextPrescriptions" type="button">Next</button>
+        </nav>
     </section>
-    <div id="prescriptionResults" class="d-grid gap-3" aria-live="polite"></div>
-    <nav id="prescriptionPagination" class="cx-toolbar mt-4" aria-label="Prescription pages" hidden>
-        <button class="cx-btn cx-btn-secondary" id="previousPrescriptions" type="button">Previous</button>
-        <span id="prescriptionPageLabel" class="text-secondary" aria-live="polite"></span>
-        <button class="cx-btn cx-btn-secondary" id="nextPrescriptions" type="button">Next</button>
-    </nav>
-    </div>
 </div>
 {% endblock %}
 {% block extra_js %}

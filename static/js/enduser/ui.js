@@ -178,7 +178,7 @@
     try { payload = await response.json(); } catch (_) { payload = {}; }
     if (!response.ok) {
       const message = payload.detail || payload.error || payload.message || "The request could not be completed.";
-      toast("error", message);
+      if (!options.suppressToast) toast("error", message);
       throw new Error(message);
     }
     return payload;
