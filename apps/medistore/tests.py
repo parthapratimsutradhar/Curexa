@@ -104,6 +104,26 @@ class MedicineCatalogAndCartApiTests(APITestCase):
         self.assertContains(response, "No prescription required")
         self.assertContains(response, "Buy now")
 
+    def test_medicine_detail_renders_safety_data_as_readable_statuses(self):
+        self.medicine.safety_info = {
+            "pregnancy": {"status": "caution", "note": "Ask your doctor before use."},
+            "breastfeeding": {"status": "avoid", "note": ""},
+            "important_warning": "Read the label before use.",
+        }
+        self.medicine.save(update_fields=["safety_info"])
+
+        response = self.client.get(
+            reverse("medicine_details"),
+            {"id": str(self.medicine.id)},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, "Ask your doctor before use.")
+        self.assertContains(response, "Read the label before use.")
+        self.assertContains(response, "Breastfeeding")
+        self.assertContains(response, "Avoid")
+        self.assertNotContains(response, "{&#x27;status&#x27;")
+
     def test_cart_update_remove_and_totals_use_server_response(self):
         self.client.force_authenticate(self.user)
         added = self.client.post(

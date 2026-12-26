@@ -27,6 +27,25 @@ class MedicineDetailsView(View):
     def get(self, request):
         medicine_id = request.GET.get("id")
         medicine = medicine_services.get_medicine_details_id(medicine_id)
+        safety_info = medicine.safety_info if isinstance(medicine.safety_info, dict) else {}
+        safety_labels = (
+            ("pregnancy", "Pregnancy"),
+            ("breastfeeding", "Breastfeeding"),
+            ("liver_disease", "Liver disease"),
+            ("alcohol", "Alcohol"),
+        )
+        safety_items = []
+        for key, label in safety_labels:
+            value = safety_info.get(key)
+            if not value:
+                continue
+            details = value if isinstance(value, dict) else {"note": value}
+            status = details.get("status", "")
+            safety_items.append({
+                "label": label,
+                "status": status.lower() if status in ("safe", "caution", "avoid") else "",
+                "note": details.get("note", ""),
+            })
         try:
             stock_quantity = medicine.inventory.quantity
         except Inventory.DoesNotExist:
@@ -34,7 +53,11 @@ class MedicineDetailsView(View):
         return render(
             request,
             "enduser/medistore/medicine_detail.html",
-            {"medicine": medicine, "stock_quantity": stock_quantity},
+            {
+                "medicine": medicine,
+                "stock_quantity": stock_quantity,
+                "safety_items": safety_items,
+            },
         )
 
 

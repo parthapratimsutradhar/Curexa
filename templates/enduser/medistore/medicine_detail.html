@@ -1,26 +1,36 @@
 {% extends "enduser/base.html" %}
 {% load static currency_tags %}
 {% block title %}{{ medicine.name }} | Curexa{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/enduser/medicine_detail.css' %}">
+{% endblock %}
 {% block page_header %}
-<header class="cx-page-header">
-    <div>
-        <p class="cx-eyebrow">{{ medicine.category.name|default:"Medicine" }}</p>
-        <h1>{{ medicine.name }}</h1>
-        <p>Product details and availability from the Curexa medicine catalog.</p>
+<header class="cx-page-header cx-medicine-detail-header">
+    <div class="cx-medicine-detail-heading">
+        <span class="cx-medicine-detail-icon" aria-hidden="true"><i class="fa-solid fa-prescription-bottle-medical"></i></span>
+        <div>
+            <p class="cx-medicine-detail-kicker">{{ medicine.category.name|default:"Curexa pharmacy" }}</p>
+            <h1>{{ medicine.name }}</h1>
+            <p>Clear product information, availability, and ordering in one place.</p>
+        </div>
     </div>
-    <a class="cx-btn cx-btn-secondary" href="{% url 'medicines_list' %}">Back to medicines</a>
+    <a class="cx-btn cx-btn-secondary cx-medicine-back-link" href="{% url 'medicines_list' %}">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Back to medicines
+    </a>
 </header>
 {% endblock %}
 {% block content %}
 <section
     id="medicineDetail"
-    class="cx-detail-layout"
+    class="cx-detail-layout cx-medicine-detail"
     data-medicine-id="{{ medicine.id }}"
     data-stock-quantity="{{ stock_quantity }}"
     data-cart-url="{% url 'cart' %}"
     data-fallback-image="{% static 'images/default_pic.jpg' %}"
 >
-    <div class="cx-card cx-detail-gallery">
+    <div class="cx-card cx-detail-gallery cx-medicine-gallery">
+        <div class="cx-medicine-image-stage">
         {% if medicine.medicine_images %}
         <img
             id="medicineMainImage"
@@ -29,6 +39,7 @@
             alt="{{ medicine.name }}"
             data-fallback="{% static 'images/default_pic.jpg' %}"
         >
+        </div>
         <div class="cx-thumbnail-list" aria-label="Product images">
             {% for image in medicine.medicine_images %}
             <button
@@ -49,28 +60,34 @@
             src="{% static 'images/default_pic.jpg' %}"
             alt="Product image unavailable for {{ medicine.name }}"
         >
+        </div>
         {% endif %}
+        <div class="cx-medicine-image-caption">
+            <i class="fa-regular fa-image" aria-hidden="true"></i>
+            <span>Product image</span>
+        </div>
     </div>
 
-    <div class="cx-card cx-detail-summary">
-        <div class="cx-product-meta mb-3">
+    <div class="cx-card cx-detail-summary cx-medicine-summary">
+        <div class="cx-product-meta cx-medicine-badges">
             {% if medicine.is_prescription_required %}
-            <span class="cx-badge cx-badge-warning">Prescription required</span>
+            <span class="cx-badge cx-badge-warning"><i class="fa-solid fa-file-prescription" aria-hidden="true"></i> Prescription required</span>
             {% else %}
-            <span class="cx-badge cx-badge-neutral">No prescription required</span>
+            <span class="cx-badge cx-badge-neutral"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> No prescription required</span>
             {% endif %}
             {% if stock_quantity > 0 and medicine.stock_status == "LOW_STOCK" %}
-            <span class="cx-badge cx-badge-warning">Low stock</span>
+            <span class="cx-badge cx-badge-warning"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Low stock</span>
             {% elif stock_quantity > 0 %}
-            <span class="cx-badge cx-badge-success">In stock</span>
+            <span class="cx-badge cx-badge-success"><i class="fa-solid fa-check" aria-hidden="true"></i> In stock</span>
             {% else %}
-            <span class="cx-badge cx-badge-danger">Out of stock</span>
+            <span class="cx-badge cx-badge-danger"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Out of stock</span>
             {% endif %}
         </div>
 
-        <p class="text-secondary mb-1">{{ medicine.salt_composition|default:"Active ingredient not provided" }}</p>
-        <p class="text-secondary">{{ medicine.dosage_strength|default:"Strength not provided" }}</p>
-        <p class="text-secondary">Manufacturer: {{ medicine.manufacturer|default:"Not provided" }}</p>
+        <div class="cx-medicine-identity">
+            <p class="cx-medicine-ingredient">{{ medicine.salt_composition|default:"Active ingredient not provided" }}</p>
+            <p>{{ medicine.dosage_strength|default:"Strength not provided" }}{% if medicine.dosage_form %}<span aria-hidden="true"> · </span>{{ medicine.get_dosage_form_display }}{% endif %}</p>
+        </div>
 
         <div class="cx-detail-price">
             <strong>{{ medicine.retail_price|inr }}</strong>
@@ -80,113 +97,138 @@
             {% endif %}
         </div>
         {% if medicine.pack_size %}
-        <p class="text-secondary">Pack size: {{ medicine.pack_size }}</p>
+        <p class="cx-medicine-pack-size"><i class="fa-solid fa-box" aria-hidden="true"></i> Pack size: {{ medicine.pack_size }}</p>
         {% endif %}
         {% if medicine.is_prescription_required %}
-        <p class="cx-alert is-warning" role="note">A valid prescription will be required before this item can be checked out.</p>
+        <p class="cx-alert is-warning cx-medicine-prescription-note" role="note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> A valid prescription will be required before this item can be checked out.</p>
         {% endif %}
 
-        <div class="cx-quantity-control">
-            <label class="cx-field-label" for="medicineQuantity">Quantity</label>
-            <div class="cx-quantity-input">
-                <button class="cx-btn cx-btn-secondary" type="button" data-quantity-step="-1" aria-label="Decrease quantity" {% if stock_quantity < 1 %}disabled{% endif %}>−</button>
-                <input class="cx-input" id="medicineQuantity" type="number" min="1" max="{{ stock_quantity }}" value="1" step="1" inputmode="numeric" {% if stock_quantity < 1 %}disabled{% endif %}>
-                <button class="cx-btn cx-btn-secondary" type="button" data-quantity-step="1" aria-label="Increase quantity" {% if stock_quantity < 1 %}disabled{% endif %}>+</button>
+        <div class="cx-medicine-order">
+            <div class="cx-quantity-control">
+                <label class="cx-field-label" for="medicineQuantity">Quantity</label>
+                <div class="cx-quantity-input">
+                    <button class="cx-btn cx-btn-secondary" type="button" data-quantity-step="-1" aria-label="Decrease quantity" {% if stock_quantity < 1 %}disabled{% endif %}>−</button>
+                    <input class="cx-input" id="medicineQuantity" type="number" min="1" max="{{ stock_quantity }}" value="1" step="1" inputmode="numeric" {% if stock_quantity < 1 %}disabled{% endif %}>
+                    <button class="cx-btn cx-btn-secondary" type="button" data-quantity-step="1" aria-label="Increase quantity" {% if stock_quantity < 1 %}disabled{% endif %}>+</button>
+                </div>
+                <span class="cx-medicine-stock" id="stockAvailable" role="status"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> {{ stock_quantity }} available</span>
             </div>
-            <span class="text-secondary" id="stockAvailable" role="status">{{ stock_quantity }} available</span>
-        </div>
 
-        <div class="cx-product-actions cx-detail-actions">
-            <button class="cx-btn cx-btn-primary" id="addMedicineToCart" data-cart-action="add" type="button" {% if stock_quantity < 1 %}disabled{% endif %}>Add to cart</button>
-            <button class="cx-btn cx-btn-secondary" id="buyMedicineNow" data-cart-action="buy" type="button" {% if stock_quantity < 1 %}disabled{% endif %}>Buy now</button>
+            <div class="cx-product-actions cx-detail-actions cx-medicine-actions">
+                <button class="cx-btn cx-btn-primary" id="addMedicineToCart" data-cart-action="add" type="button" {% if stock_quantity < 1 %}disabled{% endif %}><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Add to cart</button>
+                <button class="cx-btn cx-btn-secondary" id="buyMedicineNow" data-cart-action="buy" type="button" {% if stock_quantity < 1 %}disabled{% endif %}>Buy now</button>
+            </div>
         </div>
         <div class="cx-alert is-danger mt-3" id="medicineActionError" role="alert" hidden></div>
         <p class="cx-text-secondary mt-3 mb-0" id="medicineActionStatus" role="status" aria-live="polite"></p>
     </div>
 </section>
 
-<section class="cx-section">
-    <div class="cx-section-heading">
+<section class="cx-section cx-medicine-specifications">
+    <div class="cx-section-heading cx-medicine-section-heading">
         <h2>Medicine information</h2>
+        <p>At-a-glance details to help you understand this product.</p>
     </div>
-    <div class="cx-feature-grid">
-        <article class="cx-card cx-feature-card">
-            <h3 class="h6">Dosage form</h3>
-            <p class="text-secondary mb-0">{{ medicine.dosage_form|default:"Not provided" }}</p>
+    <div class="cx-feature-grid cx-medicine-facts">
+        <article class="cx-card cx-feature-card cx-medicine-fact">
+            <span class="cx-medicine-fact-icon" aria-hidden="true"><i class="fa-solid fa-capsules"></i></span>
+            <div><h3>Dosage form</h3><p>{{ medicine.get_dosage_form_display|default:"Not provided" }}</p></div>
         </article>
-        <article class="cx-card cx-feature-card">
-            <h3 class="h6">Strength</h3>
-            <p class="text-secondary mb-0">{{ medicine.dosage_strength|default:"Not provided" }}</p>
+        <article class="cx-card cx-feature-card cx-medicine-fact">
+            <span class="cx-medicine-fact-icon" aria-hidden="true"><i class="fa-solid fa-weight-scale"></i></span>
+            <div><h3>Strength</h3><p>{{ medicine.dosage_strength|default:"Not provided" }}</p></div>
         </article>
-        <article class="cx-card cx-feature-card">
-            <h3 class="h6">Age group</h3>
-            <p class="text-secondary mb-0">{{ medicine.age_group|default:"Not provided" }}</p>
+        <article class="cx-card cx-feature-card cx-medicine-fact">
+            <span class="cx-medicine-fact-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+            <div><h3>Age group</h3><p>{{ medicine.get_age_group_display|default:"Not provided" }}</p></div>
         </article>
-        <article class="cx-card cx-feature-card">
-            <h3 class="h6">Category</h3>
-            <p class="text-secondary mb-0">{{ medicine.category.name|default:"Not provided" }}</p>
+        <article class="cx-card cx-feature-card cx-medicine-fact">
+            <span class="cx-medicine-fact-icon" aria-hidden="true"><i class="fa-solid fa-tag"></i></span>
+            <div><h3>Category</h3><p>{{ medicine.category.name|default:"Not provided" }}</p></div>
+        </article>
+        <article class="cx-card cx-feature-card cx-medicine-fact cx-medicine-manufacturer">
+            <span class="cx-medicine-fact-icon" aria-hidden="true"><i class="fa-solid fa-industry"></i></span>
+            <div><h3>Manufacturer</h3><p>{{ medicine.manufacturer|default:"Not provided" }}</p></div>
         </article>
     </div>
 </section>
 
 <section class="cx-section cx-detail-information">
-    <article class="cx-card cx-detail-information-card">
-        <h2 class="h5">Uses and benefits</h2>
+    <article class="cx-card cx-detail-information-card cx-medicine-info-card">
+        <div class="cx-medicine-info-heading">
+            <span class="cx-medicine-info-icon" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+            <h2>Uses and benefits</h2>
+        </div>
         {% if medicine.uses_benefits.description %}
-        <p>{{ medicine.uses_benefits.description }}</p>
+        <p class="cx-medicine-info-intro">{{ medicine.uses_benefits.description }}</p>
         {% else %}
-        <p class="text-secondary">Information not available.</p>
+        <p class="cx-medicine-info-empty">Information not available.</p>
         {% endif %}
         {% if medicine.uses_benefits.key_benefits %}
-        <ul>
+        <ul class="cx-medicine-info-list">
             {% for benefit in medicine.uses_benefits.key_benefits %}
             <li>{{ benefit }}</li>
             {% endfor %}
         </ul>
         {% endif %}
         {% if medicine.uses_benefits.important_notes %}
-        <h3 class="h6">Important notes</h3>
-        <ul>
+        <h3 class="cx-medicine-subheading">Important notes</h3>
+        <ul class="cx-medicine-info-list">
             {% for note in medicine.uses_benefits.important_notes %}
             <li>{{ note }}</li>
             {% endfor %}
         </ul>
         {% endif %}
     </article>
-    <article class="cx-card cx-detail-information-card">
-        <h2 class="h5">How to use</h2>
+    <article class="cx-card cx-detail-information-card cx-medicine-info-card">
+        <div class="cx-medicine-info-heading">
+            <span class="cx-medicine-info-icon" aria-hidden="true"><i class="fa-solid fa-list-check"></i></span>
+            <h2>How to use</h2>
+        </div>
         {% if medicine.how_to_use.recommended_dose %}
-        <h3 class="h6">Recommended dose</h3>
-        <ul>
+        <h3 class="cx-medicine-subheading">Recommended dose</h3>
+        <ul class="cx-medicine-info-list">
             {% for dose in medicine.how_to_use.recommended_dose %}
             <li>{% if dose.label %}<strong>{{ dose.label }}:</strong> {% endif %}{{ dose.value|default:dose }}</li>
             {% endfor %}
         </ul>
         {% endif %}
         {% if medicine.how_to_use.how_to_take %}
-        <h3 class="h6">Instructions</h3>
-        <ul>
+        <h3 class="cx-medicine-subheading">Instructions</h3>
+        <ul class="cx-medicine-info-list">
             {% for step in medicine.how_to_use.how_to_take %}
             <li>{{ step }}</li>
             {% endfor %}
         </ul>
         {% endif %}
         {% if not medicine.how_to_use.recommended_dose and not medicine.how_to_use.how_to_take %}
-        <p class="text-secondary">Information not available. Follow the product label and consult a qualified healthcare professional.</p>
+        <p class="cx-medicine-info-empty">Information not available. Follow the product label and consult a qualified healthcare professional.</p>
         {% endif %}
     </article>
-    <article class="cx-card cx-detail-information-card">
-        <h2 class="h5">Safety information</h2>
+    <article class="cx-card cx-detail-information-card cx-medicine-info-card cx-medicine-safety-card">
+        <div class="cx-medicine-info-heading">
+            <span class="cx-medicine-info-icon is-warning" aria-hidden="true"><i class="fa-solid fa-shield-heart"></i></span>
+            <h2>Safety information</h2>
+        </div>
         {% if medicine.safety_info.important_warning %}
-        <div class="cx-alert is-warning">{{ medicine.safety_info.important_warning }}</div>
-        {% else %}
-        <p class="text-secondary">No additional safety information has been provided. Follow the product label and consult a qualified healthcare professional.</p>
+        <div class="cx-alert is-warning cx-medicine-safety-warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ medicine.safety_info.important_warning }}</div>
         {% endif %}
-        {% for key, info in medicine.safety_info.items %}
-            {% if key != "important_warning" %}
-            <p><strong>{{ key|capfirst }}:</strong> {{ info.note|default:info }}</p>
-            {% endif %}
-        {% endfor %}
+        {% if safety_items %}
+        <dl class="cx-medicine-safety-list">
+            {% for item in safety_items %}
+            <div class="cx-medicine-safety-row">
+                <dt>{{ item.label }}</dt>
+                <dd>
+                    {% if item.status %}<span class="cx-medicine-safety-status is-{{ item.status }}">{{ item.status|capfirst }}</span>{% endif %}
+                    {% if item.note %}<p>{{ item.note }}</p>{% elif item.status %}<p class="is-muted">No additional note provided.</p>{% endif %}
+                </dd>
+            </div>
+            {% endfor %}
+        </dl>
+        {% elif not medicine.safety_info.important_warning %}
+        <p class="cx-medicine-info-empty">No additional safety information has been provided.</p>
+        {% endif %}
+        <p class="cx-medicine-safety-disclaimer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Follow the product label and ask a qualified healthcare professional if you have questions.</p>
     </article>
 </section>
 {% endblock %}
