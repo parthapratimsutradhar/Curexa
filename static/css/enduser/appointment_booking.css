@@ -130,7 +130,7 @@
 .cx-booking-panel-heading p { margin: 0.2rem 0 0; color: var(--cx-text-secondary); }
 .cx-doctor-filter-form {
   display: grid;
-  grid-template-columns: minmax(220px, 1.35fr) repeat(2, minmax(165px, 1fr)) auto;
+  grid-template-columns: minmax(220px, 1.35fr) repeat(2, minmax(165px, 1fr));
   align-items: end;
   gap: var(--cx-space-3);
   padding: var(--cx-space-4);
@@ -138,6 +138,31 @@
   border-radius: var(--cx-radius-lg);
   background: var(--cx-surface-subtle);
 }
+.cx-doctor-filter-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cx-space-3);
+  padding-bottom: var(--cx-space-3);
+  border-bottom: 1px solid var(--cx-border-subtle);
+}
+.cx-doctor-filter-heading h3 {
+  margin: 0;
+  color: var(--cx-text);
+  font-size: var(--cx-text-md);
+  font-weight: 750;
+}
+.cx-doctor-filter-kicker {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--cx-primary);
+  font-size: var(--cx-text-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cx-doctor-filter-heading .cx-btn { flex: 0 0 auto; }
 .cx-doctor-search-field,
 .cx-doctor-filter-field { display: grid; min-width: 0; gap: var(--cx-space-2); }
 .cx-doctor-search-field label,
@@ -160,8 +185,6 @@
 .cx-doctor-filter-field .curexa-select { width: 100%; min-width: 0; }
 .cx-doctor-filter-field .curexa-select-trigger { min-height: 46px; border-radius: var(--cx-radius-md); background: var(--cx-surface); }
 .cx-doctor-filter-field .curexa-select-arrow { color: var(--cx-primary); }
-.cx-doctor-filter-actions { display: flex; gap: var(--cx-space-2); }
-.cx-doctor-filter-actions .cx-btn { min-height: 46px; }
 .cx-doctor-results-heading {
   display: flex;
   align-items: baseline;
@@ -398,7 +421,6 @@
 @media (max-width: 1050px) {
   .cx-doctor-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cx-doctor-search-field { grid-column: 1 / -1; }
-  .cx-doctor-filter-actions { justify-content: flex-start; }
 }
 @media (max-width: 760px) {
   .cx-booking-slot-layout { grid-template-columns: minmax(0, 1fr); gap: var(--cx-space-4); }
@@ -419,7 +441,8 @@
   .cx-booking-panel-heading h2 { font-size: var(--cx-text-lg); }
   .cx-doctor-filter-form { grid-template-columns: minmax(0, 1fr); padding: var(--cx-space-3); }
   .cx-doctor-search-field { grid-column: auto; }
-  .cx-doctor-filter-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .cx-doctor-filter-heading { align-items: stretch; flex-direction: column; }
+  .cx-doctor-filter-heading .cx-btn { width: 100%; justify-content: center; }
   .cx-doctor-results-heading { align-items: flex-start; flex-direction: column; gap: 0.15rem; }
   .cx-doctor-grid { grid-template-columns: minmax(0, 1fr); }
   .cx-doctor-card { width: 100%; }

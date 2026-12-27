@@ -161,11 +161,13 @@
     loadMedicines();
   }));
   document.getElementById("retryMedicines").addEventListener("click", loadMedicines);
-  document.getElementById("clearMedicineFilters").addEventListener("click", () => {
+  const resetFilters = () => {
     filters.reset();
     page = 1;
     loadMedicines();
-  });
+  };
+  document.getElementById("clearMedicineFilters").addEventListener("click", resetFilters);
+  document.getElementById("clearMedicineFiltersEmpty").addEventListener("click", resetFilters);
   document.getElementById("previousPage").addEventListener("click", () => {
     if (lastData && lastData.previous && page > 1) {
       page -= 1;

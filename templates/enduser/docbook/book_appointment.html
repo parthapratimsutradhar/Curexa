@@ -60,6 +60,16 @@
         </div>
 
         <form id="doctorFilters" class="cx-doctor-filter-form" role="search" aria-label="Find a doctor">
+            <div class="cx-doctor-filter-heading">
+                <div>
+                    <span class="cx-doctor-filter-kicker">Find what you need</span>
+                    <h3>Search and filter doctors</h3>
+                </div>
+                <button class="cx-btn cx-btn-secondary cx-btn-sm" id="clearDoctorFilters" type="button">
+                    <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i>
+                    Reset filters
+                </button>
+            </div>
             <div class="cx-doctor-search-field">
                 <label for="doctorSearch">Doctor or specialty</label>
                 <div class="cx-doctor-search-input">
@@ -78,13 +88,6 @@
                 <select class="cx-input" id="departmentFilter" name="department">
                     <option value="">All departments</option>
                 </select>
-            </div>
-            <div class="cx-doctor-filter-actions">
-                <button class="cx-btn cx-btn-primary" type="submit">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    Search
-                </button>
-                <button class="cx-btn cx-btn-secondary" id="clearDoctorFilters" type="button">Clear</button>
             </div>
         </form>
 

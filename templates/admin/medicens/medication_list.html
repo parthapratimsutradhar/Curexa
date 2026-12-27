@@ -131,7 +131,10 @@
         </select>
       </div>
     </div>
-    <div class="col-md-5 mb-3 d-flex">
+    <div class="col-md-5 mb-3 d-flex gap-2">
+      <button type="button" id="resetFilters" class="btn medical-btn-outline">
+        <i class="fas fa-rotate-left me-2"></i> Reset filters
+      </button>
       <button id="exportCsv" class="btn medical-btn-outline flex-fill">
         <i class="fas fa-download me-2"></i> Export CSV
       </button>
@@ -231,7 +234,8 @@ const els = {
   pageInfo: document.getElementById('pageInfo'),
   statTotal: document.getElementById('statTotal'),
   statLow: document.getElementById('statLow'),
-  exportCsv: document.getElementById('exportCsv')
+  exportCsv: document.getElementById('exportCsv'),
+  resetFilters: document.getElementById('resetFilters')
 };
 
 const state = {
@@ -482,6 +486,7 @@ els.perPage.addEventListener('change',()=>{state.page=1; state.perPage=Math.min(
 els.prev.addEventListener('click',()=>{state.page=Math.max(1,state.page-1); fetchMedicines();});
 els.next.addEventListener('click',()=>{state.page=Math.min(state.totalPages,state.page+1); fetchMedicines();});
 els.exportCsv.addEventListener('click',exportCSV);
+els.resetFilters.addEventListener('click',clearFilters);
 
 // Initial fetch
 window.adminRefreshData = fetchMedicines;
