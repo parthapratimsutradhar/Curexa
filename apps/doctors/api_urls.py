@@ -46,6 +46,26 @@ urlpatterns = [
         name="doctor_earnings_api",
     ),
     path(
+        "doctor/prescription-reviews/",
+        doctor_portal_api.DoctorPrescriptionReviewListAPIView.as_view(),
+        name="doctor_prescription_reviews_api",
+    ),
+    path(
+        "doctor/prescription-reviews/<uuid:upload_id>/",
+        doctor_portal_api.DoctorPrescriptionReviewDetailAPIView.as_view(),
+        name="doctor_prescription_review_detail_api",
+    ),
+    path(
+        "doctor/prescription-reviews/<uuid:upload_id>/original/",
+        doctor_portal_api.DoctorPrescriptionReviewOriginalAPIView.as_view(),
+        name="doctor_prescription_review_original_api",
+    ),
+    path(
+        "doctor/prescription-reviews/<uuid:upload_id>/<str:action>/",
+        doctor_portal_api.DoctorPrescriptionReviewVerifyAPIView.as_view(),
+        name="doctor_prescription_review_action_api",
+    ),
+    path(
         "doctor/profile/",
         doctor_portal_api.DoctorProfileUpdateAPIView.as_view(),
         name="doctor_profile_update_api",

@@ -19,6 +19,39 @@
     </div>
   </header>
 
+  <section id="prescriptionReviews" class="rx-card" aria-labelledby="prescriptionReviewsHeading">
+    <div class="rx-card-heading">
+      <span class="rx-step" aria-hidden="true">R</span>
+      <div>
+        <h2 id="prescriptionReviewsHeading">Patient prescription uploads</h2>
+        <p>Review documents uploaded by patients linked to your appointments.</p>
+      </div>
+    </div>
+    <div id="prescriptionReviewState" class="rx-message" role="status" aria-live="polite">Loading prescription reviews...</div>
+    <div id="prescriptionReviewList"></div>
+    <div id="prescriptionReviewDetail" class="rx-existing-prescription" hidden>
+      <div class="rx-card-heading">
+        <span class="rx-step" aria-hidden="true">R</span>
+        <div>
+          <h2>Prescription review</h2>
+          <p id="prescriptionReviewDetailPatient"></p>
+        </div>
+      </div>
+      <p id="prescriptionReviewDetailStatus" class="rx-message" role="status" aria-live="polite"></p>
+      <label class="rx-field" for="prescriptionReviewCorrection" id="prescriptionReviewCorrectionField" hidden>
+        <span>Extracted information correction</span>
+        <textarea id="prescriptionReviewCorrection" class="rx-control rx-textarea" rows="12"></textarea>
+      </label>
+      <div class="rx-existing-actions">
+        <a id="prescriptionReviewOriginal" class="rx-button rx-button-secondary" target="_blank" rel="noopener" hidden>View original</a>
+        <button id="prescriptionReviewSave" class="rx-button rx-button-secondary" type="button" hidden>Save correction</button>
+        <button id="prescriptionReviewReject" class="rx-button rx-button-quiet" type="button" hidden>Reject</button>
+        <button id="prescriptionReviewApprove" class="rx-button rx-button-primary" type="button" hidden>Approve prescription</button>
+        <button id="prescriptionReviewClose" class="rx-button rx-button-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </section>
+
   <section class="rx-card" aria-labelledby="appointmentHeading">
     <div class="rx-card-heading">
       <span class="rx-step" aria-hidden="true">01</span>
@@ -161,6 +194,10 @@
     const appointmentsPageUrl = "{% url 'doctor_appointment_management' %}";
     const medicinesUrl = "{% url 'medicine-list' %}";
     const completeUrlTemplate = "{% url 'doctor_appointment_complete_api' appointment_id='00000000-0000-0000-0000-000000000000' %}";
+    const prescriptionReviewsUrl = "{% url 'doctor_prescription_reviews_api' %}";
+    const prescriptionReviewDetailTemplate = "{% url 'doctor_prescription_review_detail_api' upload_id='00000000-0000-0000-0000-000000000000' %}";
+    const prescriptionReviewOriginalTemplate = "{% url 'doctor_prescription_review_original_api' upload_id='00000000-0000-0000-0000-000000000000' %}";
+    const prescriptionReviewActionTemplate = "{% url 'doctor_prescription_review_action_api' upload_id='00000000-0000-0000-0000-000000000000' action='verify' %}";
     const requestedAppointmentId = new URLSearchParams(window.location.search).get("appointment_id");
     const state = {
       appointments: [],
@@ -195,11 +232,127 @@
     const resetButton = document.getElementById("resetForm");
     const cancelEditButton = document.getElementById("cancelPrescriptionEdit");
     let searchTimer;
+    let activePrescriptionReview = null;
 
     function setFeedback(message, isError) {
       formFeedback.textContent = message;
       formFeedback.classList.toggle("is-error", Boolean(isError));
       formFeedback.hidden = !message;
+    }
+
+    function reviewTemplateUrl(template, uploadId, action) {
+      let url = template.replace(
+        "00000000-0000-0000-0000-000000000000",
+        uploadId,
+      );
+      if (action) url = url.replace("/verify/", `/${action}/`);
+      return url;
+    }
+
+    async function loadPrescriptionReviews() {
+      const stateNode = document.getElementById("prescriptionReviewState");
+      const listNode = document.getElementById("prescriptionReviewList");
+      stateNode.hidden = false;
+      stateNode.textContent = "Loading prescription reviews...";
+      listNode.replaceChildren();
+      try {
+        const data = await DoctorPortal.request(prescriptionReviewsUrl);
+        const uploads = Array.isArray(data.results) ? data.results : [];
+        if (!uploads.length) {
+          stateNode.textContent = "No uploaded prescriptions are available for review.";
+          return;
+        }
+        stateNode.hidden = true;
+        uploads.forEach((upload) => {
+          const card = document.createElement("article");
+          card.className = "rx-existing-medicine";
+          const status = upload.status === "PENDING"
+            ? `OCR: ${upload.ocr_status}${upload.ocr_error ? ` (${upload.ocr_error})` : ""}`
+            : upload.status;
+          card.innerHTML = `
+            <div class="rx-existing-medicine-heading">
+              <strong>${DoctorPortal.escapeHtml(upload.patient_name)}</strong>
+              <span>${DoctorPortal.escapeHtml(status)}</span>
+            </div>
+            <p>${DoctorPortal.escapeHtml(DoctorPortal.formatDate(upload.uploaded_at))} · ${upload.item_count} extracted item(s)</p>
+            <div class="rx-existing-actions" style="margin-top:12px">
+              <button class="rx-button rx-button-secondary" type="button" data-review="${DoctorPortal.escapeHtml(upload.id)}">View extraction</button>
+              <a class="rx-button rx-button-secondary" target="_blank" rel="noopener" href="${reviewTemplateUrl(prescriptionReviewOriginalTemplate, upload.id)}">View original</a>
+            </div>
+          `;
+          listNode.appendChild(card);
+        });
+      } catch (error) {
+        stateNode.textContent = error.message || "Prescription reviews could not be loaded.";
+        stateNode.classList.add("is-error");
+      }
+    }
+
+    async function openPrescriptionReview(uploadId) {
+      activePrescriptionReview = { uploadId, itemId: null };
+      const detailNode = document.getElementById("prescriptionReviewDetail");
+      const statusNode = document.getElementById("prescriptionReviewDetailStatus");
+      const patientNode = document.getElementById("prescriptionReviewDetailPatient");
+      const correctionField = document.getElementById("prescriptionReviewCorrectionField");
+      const correction = document.getElementById("prescriptionReviewCorrection");
+      const original = document.getElementById("prescriptionReviewOriginal");
+      const save = document.getElementById("prescriptionReviewSave");
+      const reject = document.getElementById("prescriptionReviewReject");
+      const approve = document.getElementById("prescriptionReviewApprove");
+      detailNode.hidden = false;
+      patientNode.textContent = "Loading patient information...";
+      statusNode.textContent = "Loading extraction...";
+      statusNode.className = "rx-message";
+      correctionField.hidden = true;
+      correctionField.setAttribute("hidden", "");
+      original.hidden = true;
+      save.hidden = true;
+      reject.hidden = true;
+      approve.hidden = true;
+      try {
+        const detail = await DoctorPortal.request(
+          reviewTemplateUrl(prescriptionReviewDetailTemplate, uploadId),
+        );
+        activePrescriptionReview.detail = detail;
+        patientNode.textContent = detail.patient_name;
+        original.href = reviewTemplateUrl(prescriptionReviewOriginalTemplate, uploadId);
+        original.hidden = false;
+        reject.hidden = false;
+        if (detail.ocr_status !== "SUCCEEDED") {
+          correctionField.hidden = true;
+          correctionField.setAttribute("hidden", "");
+          save.hidden = true;
+          approve.hidden = true;
+          reject.hidden = true;
+          statusNode.textContent =
+            detail.ocr_status === "QUEUED"
+              ? "OCR is queued. Extraction will be available after the worker processes this document."
+              : detail.ocr_status === "PROCESSING"
+                ? "OCR is processing. Please wait and reopen this review shortly."
+                : detail.ocr_status === "FAILED"
+                  ? `OCR failed: ${detail.ocr_error || "unknown error"}`
+                  : "OCR has not started.";
+          statusNode.className = "rx-message is-error";
+          approve.hidden = true;
+          return;
+        }
+        const firstItem = detail.items[0];
+        if (!firstItem) {
+          statusNode.textContent = "OCR completed but no medicine item was extracted.";
+          statusNode.className = "rx-message is-error";
+          return;
+        }
+        activePrescriptionReview.itemId = firstItem.id;
+        correction.value = JSON.stringify(firstItem.corrected || firstItem.extracted, null, 2);
+        correctionField.hidden = false;
+        save.hidden = false;
+        approve.hidden = false;
+        statusNode.textContent = `Review state: ${firstItem.review_state}`;
+        statusNode.className = "rx-message";
+      } catch (error) {
+        statusNode.textContent = error.message || "Prescription review failed.";
+        statusNode.className = "rx-message is-error";
+      }
     }
 
     function localDateString(date) {
@@ -743,6 +896,10 @@
     document.addEventListener("pointerdown", (event) => {
       if (!event.target.closest(".rx-medicine-search")) closeMedicineResults();
     });
+    document.getElementById("prescriptionReviewList").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-review]");
+      if (button) openPrescriptionReview(button.dataset.review);
+    });
     medicineTable.addEventListener("input", (event) => {
       if (event.target.matches("[data-field]")) {
         setFieldError(event.target, "");
@@ -759,6 +916,74 @@
     });
     form.addEventListener("submit", savePrescription);
     document.getElementById("markCompleted").addEventListener("click", markCompleted);
+    document.getElementById("prescriptionReviewClose").addEventListener("click", () => {
+      document.getElementById("prescriptionReviewDetail").hidden = true;
+      activePrescriptionReview = null;
+    });
+    document.getElementById("prescriptionReviewSave").addEventListener("click", async () => {
+      if (!activePrescriptionReview || !activePrescriptionReview.itemId) return;
+      const statusNode = document.getElementById("prescriptionReviewDetailStatus");
+      let parsed;
+      try {
+        parsed = JSON.parse(document.getElementById("prescriptionReviewCorrection").value);
+      } catch (error) {
+        statusNode.textContent = "Correction must be valid JSON.";
+        statusNode.className = "rx-message is-error";
+        return;
+      }
+      try {
+        await DoctorPortal.request(
+          reviewTemplateUrl(prescriptionReviewDetailTemplate, activePrescriptionReview.uploadId),
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              item_id: activePrescriptionReview.itemId,
+              corrected: parsed,
+            }),
+          },
+        );
+        statusNode.textContent = "Correction saved. Review the original document before approval.";
+        statusNode.className = "rx-message";
+      } catch (error) {
+        statusNode.textContent = error.message || "Correction could not be saved.";
+        statusNode.className = "rx-message is-error";
+      }
+    });
+    document.getElementById("prescriptionReviewApprove").addEventListener("click", async () => {
+      if (!activePrescriptionReview) return;
+      const statusNode = document.getElementById("prescriptionReviewDetailStatus");
+      try {
+        const result = await DoctorPortal.request(
+          reviewTemplateUrl(prescriptionReviewActionTemplate, activePrescriptionReview.uploadId, "verify"),
+          { method: "POST", body: "{}" },
+        );
+        statusNode.textContent = `Prescription approved: ${result.status}`;
+        statusNode.className = "rx-message";
+        document.getElementById("prescriptionReviewApprove").hidden = true;
+        await loadPrescriptionReviews();
+      } catch (error) {
+        statusNode.textContent = error.message || "Prescription could not be approved.";
+        statusNode.className = "rx-message is-error";
+      }
+    });
+    document.getElementById("prescriptionReviewReject").addEventListener("click", async () => {
+      if (!activePrescriptionReview) return;
+      const statusNode = document.getElementById("prescriptionReviewDetailStatus");
+      try {
+        const result = await DoctorPortal.request(
+          reviewTemplateUrl(prescriptionReviewActionTemplate, activePrescriptionReview.uploadId, "reject"),
+          { method: "POST", body: "{}" },
+        );
+        statusNode.textContent = `Prescription rejected: ${result.status}`;
+        statusNode.className = "rx-message";
+        document.getElementById("prescriptionReviewApprove").hidden = true;
+        document.getElementById("prescriptionReviewSave").hidden = true;
+        await loadPrescriptionReviews();
+      } catch (error) {
+        statusNode.textContent = error.message || "Prescription could not be rejected.";
+        statusNode.className = "rx-message is-error";
+      }
+    });
     document.getElementById("resetForm").addEventListener("click", () => {
       state.medicines = [];
       setFeedback("", false);
@@ -780,6 +1005,7 @@
     renderMedicineTable();
     loadAppointments();
     loadMedicines("");
+    loadPrescriptionReviews();
   })();
 </script>
 {% endblock %}

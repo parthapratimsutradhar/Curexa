@@ -36,6 +36,13 @@ class PrescriptionUpload(BaseModel):
         on_delete=models.CASCADE,
         related_name="prescription_uploads",
     )
+    doctor = models.ForeignKey(
+        "doctors.DoctorProfile",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="prescription_upload_reviews",
+    )
     file = models.FileField(
         storage=prescription_storage,
         upload_to=prescription_upload_path,

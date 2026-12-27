@@ -130,6 +130,7 @@ class CheckoutOrderAPIView(APIView):
                 pk=prescription_id,
                 patient=patient,
                 is_active=True,
+                status=PrescriptionUpload.Status.APPROVED,
             )
 
         doctor_prescription = None

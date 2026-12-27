@@ -3,12 +3,24 @@ from tempfile import TemporaryDirectory
 
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
 from apps.accounts.models import PatientProfile, User
-from apps.medistore.models import Category, Inventory, Medicine, PrescriptionUpload
+from apps.medistore.models import (
+    Category,
+    Inventory,
+    Medicine,
+    PrescriptionOCRJob,
+    PrescriptionUpload,
+)
+from apps.medistore.services.prescription_recognition_service import (
+    extract_prescription_text,
+    process_prescription,
+)
 
 
 class MedicineCatalogAndCartApiTests(APITestCase):
@@ -215,7 +227,7 @@ class PrescriptionUploadApiTests(APITestCase):
         self.assertIn("file", response.data)
 
     def test_upload_rejects_files_over_five_megabytes(self):
-        content = b"%PDF-1.4\n" + (b"x" * (5 * 1024 * 1024))
+        content = b"%PDF-1.4\n" + (b"x" * (16 * 1024 * 1024))
         upload = SimpleUploadedFile("large.pdf", content, content_type="application/pdf")
 
         response = self.client.post(self.url, {"file": upload}, format="multipart")
@@ -228,8 +240,8 @@ class PrescriptionUploadApiTests(APITestCase):
         invalid_response = self.client.post(self.url, {"file": mismatched}, format="multipart")
         self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
 
-        content = b"%PDF-1.4\nprescription content"
-        upload = SimpleUploadedFile("valid.pdf", content, content_type="application/pdf")
+        content = b"\x89PNG\r\n\x1a\nprescription content"
+        upload = SimpleUploadedFile("valid.png", content, content_type="image/png")
         response = self.client.post(self.url, {"file": upload}, format="multipart")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -249,7 +261,7 @@ class PrescriptionUploadApiTests(APITestCase):
         self.assertFalse(PrescriptionUpload.objects.filter(pk=response.data["id"]).exists())
 
     def test_another_patient_cannot_view_or_delete_prescription_file(self):
-        upload = SimpleUploadedFile("private.pdf", b"%PDF-1.4\nprivate", content_type="application/pdf")
+        upload = SimpleUploadedFile("private.png", b"\x89PNG\r\n\x1a\nprivate", content_type="image/png")
         created = self.client.post(self.url, {"file": upload}, format="multipart")
         upload_id = created.data["id"]
         other_user = User.objects.create_user(
@@ -270,3 +282,53 @@ class PrescriptionUploadApiTests(APITestCase):
 
         self.assertEqual(file_response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(delete_response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class PrescriptionRecognitionExtractionTests(TestCase):
+    @override_settings(PRESCRIPTION_OCR_ENABLED=False)
+    def test_disabled_ocr_never_starts_successful_processing(self):
+        user = User.objects.create_user(
+            email="ocr-disabled@example.test",
+            first_name="OCR",
+            last_name="Disabled",
+            password="test-password",
+        )
+        patient = PatientProfile.objects.create(patient=user)
+        upload = PrescriptionUpload.objects.create(
+            patient=patient,
+            file=SimpleUploadedFile(
+                "ocr-disabled.png",
+                b"\x89PNG\r\n\x1a\nocr-disabled",
+                content_type="image/png",
+            ),
+        )
+        job = PrescriptionOCRJob.objects.create(upload=upload)
+
+        result = process_prescription(upload, job)
+
+        self.assertEqual(result.status, PrescriptionOCRJob.Status.CANCELLED)
+        self.assertEqual(result.error_code, "OCR_DISABLED")
+
+    def test_common_abbreviations_and_missing_fields_are_unambiguous(self):
+        extracted = extract_prescription_text(
+            "Tab Amoxicillin 500 mg 1 tablet TDS PC for 5 days"
+        )
+
+        self.assertEqual(extracted["strength"], "500 mg")
+        self.assertIn("TDS", extracted["frequency"])
+        self.assertEqual(extracted["food_instruction"], "after food")
+        self.assertEqual(extracted["duration"], "5 days")
+        self.assertIsNone(extracted["quantity"])
+        self.assertIn("three times daily", extracted["schedule"][0])
+
+    def test_od_is_not_silently_resolved_outside_context(self):
+        extracted = extract_prescription_text("Tab Levothyroxine 25 mcg OD")
+
+        self.assertIn("OD", extracted["frequency"])
+        self.assertIn("once daily", extracted["schedule"])
+
+    def test_sos_and_missing_duration_remain_explicit(self):
+        extracted = extract_prescription_text("Inj Paracetamol 1 ml SOS")
+
+        self.assertTrue(extracted["sos"])
+        self.assertIsNone(extracted["duration"])

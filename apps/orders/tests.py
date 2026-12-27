@@ -204,6 +204,7 @@ class OrderCheckoutAndPaymentApiTests(APITestCase):
         upload = PrescriptionUpload.objects.create(
             patient=self.patient,
             file=SimpleUploadedFile("valid.pdf", b"%PDF-1.4\nvalid", content_type="application/pdf"),
+            status=PrescriptionUpload.Status.APPROVED,
         )
         response, create_order = self.start_checkout(self.rx_medicine, upload.id)
 

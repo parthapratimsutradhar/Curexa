@@ -7,6 +7,15 @@ DATABASES = {
     }
 }
 
+MIGRATION_MODULES = {
+    "accounts": None,
+    "doctors": None,
+    "docbook": None,
+    "medistore": None,
+    "orders": None,
+    "labtests": None,
+}
+
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",

@@ -1,0 +1,10 @@
+# Optional local prescription recognition dependencies.
+# Install after confirming Python/PyTorch/PaddleOCR wheel compatibility.
+PyMuPDF==1.26.4
+opencv-python-headless==4.12.0.88
+torch==2.8.0
+transformers==4.56.1
+safetensors==0.6.2
+pytesseract==0.3.13
+paddleocr==2.10.0
+paddlepaddle==3.2.0
