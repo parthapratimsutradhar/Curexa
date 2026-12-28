@@ -18,9 +18,6 @@
   const uploadFile = document.getElementById("prescriptionFile");
   const uploadButton = uploadForm.querySelector('button[type="submit"]');
   const uploadStatus = document.getElementById("uploadStatus");
-  const extractionReview = document.getElementById("prescriptionExtractionReview");
-  const extractionText = document.getElementById("prescriptionExtractionText");
-  const extractionSave = document.getElementById("prescriptionExtractionSave");
   const selectedFile = document.getElementById("prescriptionSelectedFile");
   const loading = document.getElementById("prescriptionLoading");
   const error = document.getElementById("prescriptionError");
@@ -41,8 +38,6 @@
   const dateSentinel = "00000000-0000-0000-0000-000000000000";
   let searchTimer;
   let pickerWidgets = [];
-  let extractionUploadId = null;
-  let extractionItemId = null;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -676,28 +671,6 @@
     }
   }
 
-  extractionSave.addEventListener("click", async () => {
-    if (!extractionUploadId || !extractionItemId) {
-      uploadStatus.textContent = "No extracted medicine item is available to correct.";
-      return;
-    }
-    let corrected;
-    try {
-      corrected = JSON.parse(extractionText.value);
-    } catch (error) {
-      uploadStatus.textContent = "Enter valid JSON for the corrected extracted fields.";
-      return;
-    }
-    try {
-      await ui.api(
-        `${page.dataset.recognitionApiUrl}${extractionUploadId}/items/${extractionItemId}/`,
-        { method: "PATCH", body: JSON.stringify({ corrected }) },
-      );
-      uploadStatus.textContent = "Correction saved. The clinician must verify the prescription.";
-    } catch (requestError) {
-      uploadStatus.textContent = requestError.message || "Correction could not be saved.";
-    }
-  });
 
   uploadForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -718,30 +691,7 @@
       const upload = await ui.api(page.dataset.uploadApiUrl, { method: "POST", formData });
       uploadForm.reset();
       selectedFile.textContent = "No file selected";
-      uploadStatus.textContent = "Prescription uploaded. Processing local recognition…";
-      try {
-        await ui.api(`${page.dataset.recognitionApiUrl}${upload.id}/process/`, { method: "POST" });
-        uploadStatus.textContent = "Processing recognition. The original remains available for manual review.";
-        extractionUploadId = upload.id;
-        let job = null;
-        for (let attempt = 0; attempt < 20; attempt += 1) {
-          job = await ui.api(`${page.dataset.recognitionApiUrl}${upload.id}/status/`);
-          if (job.status === "SUCCEEDED" || job.status === "FAILED" || job.status === "CANCELLED") break;
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        }
-        if (job && job.status === "SUCCEEDED") {
-          const extraction = await ui.api(`${page.dataset.recognitionApiUrl}${upload.id}/extraction/`);
-          const firstItem = extraction.items[0];
-          extractionItemId = firstItem ? firstItem.id : null;
-          extractionText.value = JSON.stringify(firstItem ? (firstItem.corrected || firstItem.extracted) : {}, null, 2);
-          extractionReview.hidden = false;
-          uploadStatus.textContent = "Recognition complete. Review and correct uncertain fields before clinician verification.";
-        } else if (job) {
-          uploadStatus.textContent = `Recognition did not complete successfully: ${job.error_code || job.status}.`;
-        }
-      } catch (recognitionError) {
-        uploadStatus.textContent = "Uploaded successfully, but recognition could not be queued.";
-      }
+      uploadStatus.textContent = "Prescription uploaded. The doctor will review the original image manually.";
       await loadPrescriptions();
     } catch (requestError) {
       uploadStatus.textContent = requestError.message || "Prescription upload failed.";

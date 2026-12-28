@@ -14,12 +14,7 @@ from apps.medistore.models import (
     Category,
     Inventory,
     Medicine,
-    PrescriptionOCRJob,
     PrescriptionUpload,
-)
-from apps.medistore.services.prescription_recognition_service import (
-    extract_prescription_text,
-    process_prescription,
 )
 
 
@@ -282,53 +277,3 @@ class PrescriptionUploadApiTests(APITestCase):
 
         self.assertEqual(file_response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(delete_response.status_code, status.HTTP_404_NOT_FOUND)
-
-
-class PrescriptionRecognitionExtractionTests(TestCase):
-    @override_settings(PRESCRIPTION_OCR_ENABLED=False)
-    def test_disabled_ocr_never_starts_successful_processing(self):
-        user = User.objects.create_user(
-            email="ocr-disabled@example.test",
-            first_name="OCR",
-            last_name="Disabled",
-            password="test-password",
-        )
-        patient = PatientProfile.objects.create(patient=user)
-        upload = PrescriptionUpload.objects.create(
-            patient=patient,
-            file=SimpleUploadedFile(
-                "ocr-disabled.png",
-                b"\x89PNG\r\n\x1a\nocr-disabled",
-                content_type="image/png",
-            ),
-        )
-        job = PrescriptionOCRJob.objects.create(upload=upload)
-
-        result = process_prescription(upload, job)
-
-        self.assertEqual(result.status, PrescriptionOCRJob.Status.CANCELLED)
-        self.assertEqual(result.error_code, "OCR_DISABLED")
-
-    def test_common_abbreviations_and_missing_fields_are_unambiguous(self):
-        extracted = extract_prescription_text(
-            "Tab Amoxicillin 500 mg 1 tablet TDS PC for 5 days"
-        )
-
-        self.assertEqual(extracted["strength"], "500 mg")
-        self.assertIn("TDS", extracted["frequency"])
-        self.assertEqual(extracted["food_instruction"], "after food")
-        self.assertEqual(extracted["duration"], "5 days")
-        self.assertIsNone(extracted["quantity"])
-        self.assertIn("three times daily", extracted["schedule"][0])
-
-    def test_od_is_not_silently_resolved_outside_context(self):
-        extracted = extract_prescription_text("Tab Levothyroxine 25 mcg OD")
-
-        self.assertIn("OD", extracted["frequency"])
-        self.assertIn("once daily", extracted["schedule"])
-
-    def test_sos_and_missing_duration_remain_explicit(self):
-        extracted = extract_prescription_text("Inj Paracetamol 1 ml SOS")
-
-        self.assertTrue(extracted["sos"])
-        self.assertIsNone(extracted["duration"])

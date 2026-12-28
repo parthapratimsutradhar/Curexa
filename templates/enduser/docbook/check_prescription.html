@@ -15,7 +15,6 @@
     id="prescriptionsPage"
     data-doctor-api-url="{% url 'api-patient-prescriptions' %}"
     data-upload-api-url="{% url 'api-prescriptions' %}"
-    data-recognition-api-url="/api/prescriptions/"
     data-pdf-url-template="{% url 'patient-prescription-pdf' pk='00000000-0000-0000-0000-000000000000' %}"
     data-booking-url="{% url 'appointment_book' %}"
     data-cart-url="{% url 'cart' %}"
@@ -98,11 +97,6 @@
                 <button class="cx-btn cx-btn-primary" type="submit">Upload prescription</button>
             </form>
             <p id="uploadStatus" class="text-secondary mt-2 mb-0" role="status" aria-live="polite"></p>
-            <div id="prescriptionExtractionReview" class="cx-card mt-3" hidden>
-                <label class="cx-field-label" for="prescriptionExtractionText">Extracted information review</label>
-                <textarea id="prescriptionExtractionText" class="cx-input" rows="8"></textarea>
-                <button id="prescriptionExtractionSave" class="cx-btn cx-btn-secondary mt-2" type="button">Save correction</button>
-            </div>
         </section>
 
         <div id="prescriptionLoading" class="cx-card cx-prescription-loading" role="status" aria-busy="true">

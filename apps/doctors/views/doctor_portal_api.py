@@ -37,12 +37,8 @@ from apps.doctors.models.qualification_model import Qualification
 from apps.doctors.services import doctor_services
 from apps.medistore.models import (
     Medicine,
-    PrescriptionOCRJob,
-    PrescriptionOCRAudit,
-    PrescriptionOCRItem,
     PrescriptionUpload,
 )
-from apps.medistore.services.prescription_recognition_service import process_prescription
 from apps.orders.models import Payment
 
 
@@ -641,113 +637,37 @@ class DoctorPrescriptionReviewListAPIView(DoctorPortalAPIView):
             Q(patient_id__in=authorised_patient_ids) | Q(doctor=doctor),
             is_active=True,
         ).select_related("patient__patient").prefetch_related(
-            "ocr_job",
-            "ocr_items",
         ).order_by("-uploaded_at")
         results = []
         for upload in uploads:
-            job = getattr(upload, "ocr_job", None)
             results.append({
                 "id": str(upload.id),
                 "patient_id": str(upload.patient_id),
                 "patient_name": upload.patient.patient.get_full_name(),
                 "status": upload.status,
                 "uploaded_at": upload.uploaded_at,
-                "ocr_status": job.status if job else "NOT_STARTED",
-                "ocr_error": job.error_code if job else "",
-                "item_count": upload.ocr_items.count(),
+                "item_count": 0,
             })
         return Response({"results": results})
 
 
 class DoctorPrescriptionReviewDetailAPIView(DoctorPortalAPIView):
     def patch(self, request, upload_id):
-        doctor = self.get_doctor_profile(request)
-        upload = self._authorised_upload(doctor, upload_id)
-        item_id = request.data.get("item_id")
-        corrected = request.data.get("corrected")
-        if not item_id or not isinstance(corrected, dict):
-            return Response(
-                {"detail": "item_id and corrected JSON are required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        item = get_object_or_404(PrescriptionOCRItem, pk=item_id, upload=upload)
-        before = {"extracted": item.extracted, "corrected": item.corrected}
-        item.corrected = corrected
-        item.review_state = "CORRECTED"
-        item.save(update_fields=["corrected", "review_state", "updated_at"])
-        PrescriptionOCRAudit.objects.create(
-            upload=upload,
-            actor=request.user,
-            item=item,
-            action="CORRECT",
-            before=before,
-            after={"extracted": item.extracted, "corrected": corrected},
+        return Response(
+            {"detail": "Prescription review is manual."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
-        return Response({
-            "id": str(item.id),
-            "corrected": item.corrected,
-            "review_state": item.review_state,
-        })
 
     def get(self, request, upload_id):
         doctor = self.get_doctor_profile(request)
         upload = self._authorised_upload(doctor, upload_id)
-        job = getattr(upload, "ocr_job", None)
-        if (
-            job is not None
-            and job.status == PrescriptionOCRJob.Status.QUEUED
-        ):
-            job = process_prescription(upload, job)
-        items = []
-        for item in upload.ocr_items.select_related("medicine").prefetch_related("fields"):
-            items.append({
-                "id": str(item.id),
-                "source_page": item.source_page,
-                "original_text": item.original_text,
-                "extracted": item.extracted,
-                "alternatives": item.alternatives,
-                "confidence": item.confidence,
-                "review_state": item.review_state,
-                "corrected": item.corrected,
-                "medicine_id": str(item.medicine_id) if item.medicine_id else None,
-                "fields": [
-                    {
-                        "id": str(field.id),
-                        "field_name": field.field_name,
-                        "original_text": field.original_text,
-                        "normalized_value": field.normalized_value,
-                        "confidence": field.confidence,
-                        "bounding_box": field.bounding_box,
-                        "source_page": field.source_page,
-                        "model_identifier": field.model_identifier,
-                        "model_version": field.model_version,
-                        "alternatives": field.alternatives,
-                        "review_state": field.review_state,
-                        "corrected_value": field.corrected_value,
-                    }
-                    for field in item.fields.all()
-                ],
-            })
-        audit = [
-            {
-                "id": str(record.id),
-                "action": record.action,
-                "created_at": record.created_at,
-                "before": record.before,
-                "after": record.after,
-            }
-            for record in upload.ocr_audit.select_related("actor").all()[:50]
-        ]
         return Response({
             "id": str(upload.id),
             "patient_name": upload.patient.patient.get_full_name(),
             "status": upload.status,
             "uploaded_at": upload.uploaded_at,
-            "ocr_status": job.status if job else "NOT_STARTED",
-            "ocr_error": job.error_code if job else "",
-            "items": items,
-            "audit": audit,
+            "items": [],
+            "audit": [],
         })
 
     @staticmethod
@@ -803,13 +723,6 @@ class DoctorPrescriptionReviewVerifyAPIView(DoctorPortalAPIView):
             upload.status = PrescriptionUpload.Status.REJECTED
             upload.doctor = doctor
             upload.save(update_fields=["status", "doctor", "updated_at"])
-            PrescriptionOCRAudit.objects.create(
-                upload=upload,
-                actor=request.user,
-                action="REJECT",
-                before={"status": PrescriptionUpload.Status.PENDING},
-                after={"status": upload.status},
-            )
             return Response({"id": str(upload.id), "status": upload.status})
 
         completed_relationship = Appointment.objects.filter(
@@ -823,54 +736,9 @@ class DoctorPrescriptionReviewVerifyAPIView(DoctorPortalAPIView):
                 {"detail": "Verification requires a completed patient appointment."},
                 status=status.HTTP_409_CONFLICT,
             )
-        job = getattr(upload, "ocr_job", None)
-        if job is None or job.status != PrescriptionOCRJob.Status.SUCCEEDED:
-            return Response(
-                {"detail": "Recognition must complete successfully before verification."},
-                status=status.HTTP_409_CONFLICT,
-            )
-        critical_fields = ("medicine_name", "strength", "dose", "frequency", "duration")
-        unresolved = []
-        items = list(upload.ocr_items.all())
-        if not items:
-            unresolved.append({"item_id": None, "missing_fields": ["recognised_medicine"]})
-        for item in items:
-            extracted = item.corrected or item.extracted
-            missing = [
-                field for field in critical_fields
-                if extracted.get(field) in (None, "", [], {})
-            ]
-            if missing or item.review_state in (
-                "UNRESOLVED",
-                "LOW_CONFIDENCE",
-                "REVIEW_REQUIRED",
-            ):
-                unresolved.append({
-                    "item_id": str(item.id),
-                    "missing_fields": missing,
-                    "review_state": item.review_state,
-                })
-        if unresolved:
-            return Response(
-                {
-                    "detail": "Unresolved critical fields must be corrected before verification.",
-                    "unresolved_items": unresolved,
-                },
-                status=status.HTTP_409_CONFLICT,
-            )
         upload.status = PrescriptionUpload.Status.APPROVED
         upload.doctor = doctor
         upload.save(update_fields=["status", "doctor", "updated_at"])
-        for item in items:
-            item.review_state = "VERIFIED"
-            item.save(update_fields=["review_state", "updated_at"])
-        PrescriptionOCRAudit.objects.create(
-            upload=upload,
-            actor=request.user,
-            action="VERIFY",
-            before={"status": PrescriptionUpload.Status.PENDING},
-            after={"status": upload.status},
-        )
         return Response({"id": str(upload.id), "status": upload.status})
 
 

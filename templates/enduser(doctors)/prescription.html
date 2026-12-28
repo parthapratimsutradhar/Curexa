@@ -267,16 +267,16 @@
           const card = document.createElement("article");
           card.className = "rx-existing-medicine";
           const status = upload.status === "PENDING"
-            ? `OCR: ${upload.ocr_status}${upload.ocr_error ? ` (${upload.ocr_error})` : ""}`
+            ? "Manual review required"
             : upload.status;
           card.innerHTML = `
             <div class="rx-existing-medicine-heading">
               <strong>${DoctorPortal.escapeHtml(upload.patient_name)}</strong>
               <span>${DoctorPortal.escapeHtml(status)}</span>
             </div>
-            <p>${DoctorPortal.escapeHtml(DoctorPortal.formatDate(upload.uploaded_at))} · ${upload.item_count} extracted item(s)</p>
+            <p>${DoctorPortal.escapeHtml(DoctorPortal.formatDate(upload.uploaded_at))}</p>
             <div class="rx-existing-actions" style="margin-top:12px">
-              <button class="rx-button rx-button-secondary" type="button" data-review="${DoctorPortal.escapeHtml(upload.id)}">View extraction</button>
+              <button class="rx-button rx-button-secondary" type="button" data-review="${DoctorPortal.escapeHtml(upload.id)}">Review manually</button>
               <a class="rx-button rx-button-secondary" target="_blank" rel="noopener" href="${reviewTemplateUrl(prescriptionReviewOriginalTemplate, upload.id)}">View original</a>
             </div>
           `;
@@ -301,7 +301,7 @@
       const approve = document.getElementById("prescriptionReviewApprove");
       detailNode.hidden = false;
       patientNode.textContent = "Loading patient information...";
-      statusNode.textContent = "Loading extraction...";
+      statusNode.textContent = "Loading prescription...";
       statusNode.className = "rx-message";
       correctionField.hidden = true;
       correctionField.setAttribute("hidden", "");
@@ -318,36 +318,8 @@
         original.href = reviewTemplateUrl(prescriptionReviewOriginalTemplate, uploadId);
         original.hidden = false;
         reject.hidden = false;
-        if (detail.ocr_status !== "SUCCEEDED") {
-          correctionField.hidden = true;
-          correctionField.setAttribute("hidden", "");
-          save.hidden = true;
-          approve.hidden = true;
-          reject.hidden = true;
-          statusNode.textContent =
-            detail.ocr_status === "QUEUED"
-              ? "OCR is queued. Reopen this review to retry processing."
-              : detail.ocr_status === "PROCESSING"
-                ? "OCR is processing. Please wait and reopen this review shortly."
-                : detail.ocr_status === "FAILED"
-                  ? `OCR failed: ${detail.ocr_error || "unknown error"}`
-                  : "OCR has not started.";
-          statusNode.className = "rx-message is-error";
-          approve.hidden = true;
-          return;
-        }
-        const firstItem = detail.items[0];
-        if (!firstItem) {
-          statusNode.textContent = "OCR completed but no medicine item was extracted.";
-          statusNode.className = "rx-message is-error";
-          return;
-        }
-        activePrescriptionReview.itemId = firstItem.id;
-        correction.value = JSON.stringify(firstItem.corrected || firstItem.extracted, null, 2);
-        correctionField.hidden = false;
-        save.hidden = false;
         approve.hidden = false;
-        statusNode.textContent = `Review state: ${firstItem.review_state}`;
+        statusNode.textContent = "Manual review required. Please review the original prescription.";
         statusNode.className = "rx-message";
       } catch (error) {
         statusNode.textContent = error.message || "Prescription review failed.";
