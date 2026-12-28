@@ -42,6 +42,7 @@ from apps.medistore.models import (
     PrescriptionOCRItem,
     PrescriptionUpload,
 )
+from apps.medistore.services.prescription_recognition_service import process_prescription
 from apps.orders.models import Payment
 
 
@@ -692,6 +693,12 @@ class DoctorPrescriptionReviewDetailAPIView(DoctorPortalAPIView):
     def get(self, request, upload_id):
         doctor = self.get_doctor_profile(request)
         upload = self._authorised_upload(doctor, upload_id)
+        job = getattr(upload, "ocr_job", None)
+        if (
+            job is not None
+            and job.status == PrescriptionOCRJob.Status.QUEUED
+        ):
+            job = process_prescription(upload, job)
         items = []
         for item in upload.ocr_items.select_related("medicine").prefetch_related("fields"):
             items.append({
@@ -722,7 +729,6 @@ class DoctorPrescriptionReviewDetailAPIView(DoctorPortalAPIView):
                     for field in item.fields.all()
                 ],
             })
-        job = getattr(upload, "ocr_job", None)
         audit = [
             {
                 "id": str(record.id),

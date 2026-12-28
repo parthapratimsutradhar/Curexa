@@ -192,13 +192,11 @@ class PrescriptionOCRProcessAPIView(APIView):
                 "status": job.status,
                 "attempt": job.attempt,
             }, status=status.HTTP_202_ACCEPTED)
-        # No Celery is configured. Process synchronously only in the explicit
-        # worker-compatible test mode; normal deployments use the worker command.
-        if getattr(settings, "PRESCRIPTION_OCR_SYNC_TEST", False):
-            job = process_prescription(upload, job)
-        else:
-            job.status = PrescriptionOCRJob.Status.QUEUED
-            job.save(update_fields=["status", "updated_at"])
+        # No Celery or broker is configured. Process in the request so OCR is
+        # completed even when the optional worker command is not running.
+        job.status = PrescriptionOCRJob.Status.QUEUED
+        job.save(update_fields=["status", "updated_at"])
+        job = process_prescription(upload, job)
         return Response({
             "id": str(job.id),
             "status": job.status,
@@ -214,6 +212,11 @@ class PrescriptionOCRStatusAPIView(APIView):
         job = getattr(upload, "ocr_job", None)
         if job is None:
             return Response({"status": "NOT_STARTED", "attempt": 0})
+        if (
+            settings.PRESCRIPTION_OCR_ENABLED
+            and job.status == PrescriptionOCRJob.Status.QUEUED
+        ):
+            job = process_prescription(upload, job)
         return Response({
             "id": str(job.id),
             "status": job.status,

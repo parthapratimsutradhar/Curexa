@@ -326,7 +326,7 @@
           reject.hidden = true;
           statusNode.textContent =
             detail.ocr_status === "QUEUED"
-              ? "OCR is queued. Extraction will be available after the worker processes this document."
+              ? "OCR is queued. Reopen this review to retry processing."
               : detail.ocr_status === "PROCESSING"
                 ? "OCR is processing. Please wait and reopen this review shortly."
                 : detail.ocr_status === "FAILED"

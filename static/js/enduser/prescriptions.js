@@ -718,10 +718,10 @@
       const upload = await ui.api(page.dataset.uploadApiUrl, { method: "POST", formData });
       uploadForm.reset();
       selectedFile.textContent = "No file selected";
-      uploadStatus.textContent = "Prescription uploaded. Queueing local recognition…";
+      uploadStatus.textContent = "Prescription uploaded. Processing local recognition…";
       try {
         await ui.api(`${page.dataset.recognitionApiUrl}${upload.id}/process/`, { method: "POST" });
-        uploadStatus.textContent = "Recognition queued. The original remains available for manual review.";
+        uploadStatus.textContent = "Processing recognition. The original remains available for manual review.";
         extractionUploadId = upload.id;
         let job = null;
         for (let attempt = 0; attempt < 20; attempt += 1) {
