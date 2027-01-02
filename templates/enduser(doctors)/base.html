@@ -54,8 +54,9 @@
       color: #117b82;
       padding-left: 0.5rem;
     }
-    .logo-area i {
-      font-size: 2.2rem;
+    .logo-area svg {
+      width: 2rem;
+      height: 2rem;
       color: #279b9b;
     }
     .nav-menu {
@@ -75,10 +76,22 @@
       transition: 0.2s;
       cursor: pointer;
     }
-    .nav-item i {
+    .nav-item i,
+    .nav-item .nav-icon {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
       width: 24px;
-      font-size: 1.3rem;
       color: #319ba0;
+    }
+    .nav-item .nav-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+    }
+    .nav-item > span {
+      min-width: 0;
+      white-space: nowrap;
     }
     .nav-item.active {
       background: #daf4f2;
@@ -420,7 +433,7 @@
   <!-- SIDEBAR (included or directly placed) -->
 <aside class="sidebar">
   <div class="logo-area">
-    <i class="fas fa-stethoscope"></i>
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 5.5v4a3.5 3.5 0 0 0 7 0v-4M8 13v2.5a3.5 3.5 0 0 0 7 0V13M15 13V9.5a3.5 3.5 0 0 1 7 0V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>
     <span>Curexa</span>
   </div>
 
@@ -428,25 +441,25 @@
     
     <a href="{% url 'doctor_appointment_management' %}" 
        class="nav-item">
-      <i class="fas fa-calendar-check"></i> 
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke-width="2"/><path d="M8 3v4M16 3v4M3 10h18M8 14l2 2 4-4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span>Appointments</span>
     </a>
 
     <a href="{% url 'doctor_availability_management' %}" 
        class="nav-item">
-      <i class="fas fa-clock"></i> 
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 7v5l3 2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span>Availability</span>
     </a>
 
     <a href="{% url 'doctor_earning' %}" 
        class="nav-item ">
-      <i class="fas fa-indian-rupee-sign"></i> 
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3h10M7 7h10M7 11h6a4 4 0 0 1 0 8H7l7-8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span>Earnings</span>
     </a>
 
     <a href="{% url 'doctor_prescription' %}#prescriptionReviews"
        class="nav-item">
-      <i class="fas fa-file-prescription"></i>
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3h9l3 3v15H6V3Z" stroke-width="2" stroke-linejoin="round"/><path d="M15 3v4h4M9 11h6M12 8v6M9 17h6" stroke-width="2" stroke-linecap="round"/></svg></span>
       <span>Prescription reviews</span>
     </a>
 

@@ -2,6 +2,7 @@ from django.views import View
 from django.shortcuts import get_object_or_404, redirect, render
 from django.http import HttpResponseForbidden
 from django.contrib.auth.mixins import AccessMixin
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from apps.core.constants.default_values import AppointmentStatus, Role
@@ -15,7 +16,10 @@ from django.views.decorators.csrf import csrf_protect
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from apps.core.utilities.authentication import DoctorCookieJWTAuthentication
 from apps.core.utilities.auth_cookies import delete_auth_cookie
-from apps.core.utilities.jwt_tokens import blacklist_refresh_token_for_role
+from apps.core.utilities.jwt_tokens import (
+    blacklist_refresh_token_for_role,
+    get_refresh_token_and_user,
+)
 
 
 class DoctorPortalRequiredMixin(AccessMixin):
@@ -27,7 +31,19 @@ class DoctorPortalRequiredMixin(AccessMixin):
         except AuthenticationFailed as error:
             if error.get_codes() == "wrong_role":
                 return HttpResponseForbidden()
-            return redirect(self.login_url)
+            refresh_token, refresh_user = get_refresh_token_and_user(
+                request.COOKIES.get("doctor_refresh_token")
+            )
+            if (
+                refresh_token is None
+                or not refresh_user.is_active
+                or refresh_user.role != Role.DOCTOR.value
+            ):
+                return redirect(self.login_url)
+            return redirect_to_login(
+                request.get_full_path(),
+                self.get_login_url(),
+            )
 
         if authenticated is None:
             if request.user.is_authenticated:

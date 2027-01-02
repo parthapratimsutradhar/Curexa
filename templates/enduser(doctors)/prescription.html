@@ -2,56 +2,98 @@
 {% load static %}
 
 {% block title %}Prescription | Curexa{% endblock %}
-{% block page_title %}Write Prescription{% endblock %}
+{% block page_title %}Prescription{% endblock %}
 
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/enduser/doctor_prescription.css' %}">
+  <link rel="stylesheet" href="{% static 'css/enduser/doctor_prescription.css' %}?v=20270102">
 {% endblock %}
 
 {% block content %}
-<div class="rx-page">
+<div class="rx-page{% if request.GET.appointment_id %} rx-direct{% endif %}" id="prescriptionPage">
   <header class="rx-intro">
     <span class="rx-intro-icon" aria-hidden="true"><i class="fas fa-file-prescription"></i></span>
     <div>
       <p class="rx-eyebrow">Clinical workspace</p>
-      <h2 id="pageHeading">Manage prescription</h2>
-      <p>Review an existing prescription or create one for the selected appointment.</p>
+      <h2 id="pageHeading">Prescriptions</h2>
+      <p id="pageDescription">Review an existing prescription or create one for a selected appointment.</p>
     </div>
   </header>
 
+  <section id="directPrescriptionContext" class="rx-direct-context" hidden aria-label="Selected appointment">
+    <div>
+      <span>Patient</span>
+      <strong id="directPatient">—</strong>
+    </div>
+    <div>
+      <span>Visit date</span>
+      <strong id="directDate">—</strong>
+    </div>
+    <div>
+      <span>Visit time</span>
+      <strong id="directTime">—</strong>
+    </div>
+    <div>
+      <span>Status</span>
+      <strong id="directStatus">—</strong>
+    </div>
+  </section>
+
+  <div id="prescriptionTabs" class="rx-tabs" role="tablist" aria-label="Prescription views"{% if request.GET.appointment_id %} hidden{% endif %}>
+    <button id="uploadsTab" class="rx-tab" type="button" role="tab" aria-selected="true" aria-controls="patientUploadsPanel">
+      <i class="fas fa-upload" aria-hidden="true"></i>
+      <span>
+        <strong>Patient uploads</strong>
+        <small>Files patients sent for review</small>
+      </span>
+    </button>
+    <button id="appointmentsTab" class="rx-tab" type="button" role="tab" aria-selected="false" aria-controls="doctorPrescriptionsPanel">
+      <i class="fas fa-file-prescription" aria-hidden="true"></i>
+      <span>
+        <strong>My appointment prescriptions</strong>
+        <small>Prescriptions I created for visits</small>
+      </span>
+    </button>
+  </div>
+
+  <div id="patientUploadsPanel" class="rx-tab-panel" role="tabpanel" aria-labelledby="uploadsTab"{% if request.GET.appointment_id %} hidden{% endif %}>
   <section id="prescriptionReviews" class="rx-card" aria-labelledby="prescriptionReviewsHeading">
     <div class="rx-card-heading">
       <span class="rx-step" aria-hidden="true">R</span>
       <div>
-        <h2 id="prescriptionReviewsHeading">Patient prescription uploads</h2>
-        <p>Review documents uploaded by patients linked to your appointments.</p>
+        <h2 id="prescriptionReviewsHeading">Patient-uploaded prescriptions</h2>
+        <p>Open the original document, check it carefully, then approve or reject it.</p>
       </div>
     </div>
     <div id="prescriptionReviewState" class="rx-message" role="status" aria-live="polite">Loading prescription reviews...</div>
     <div id="prescriptionReviewList"></div>
-    <div id="prescriptionReviewDetail" class="rx-existing-prescription" hidden>
+    <div id="prescriptionReviewDetail" class="rx-review-detail" hidden>
       <div class="rx-card-heading">
         <span class="rx-step" aria-hidden="true">R</span>
         <div>
-          <h2>Prescription review</h2>
+          <h2 id="prescriptionReviewDetailHeading" tabindex="-1">Review uploaded prescription</h2>
           <p id="prescriptionReviewDetailPatient"></p>
         </div>
+        <span id="prescriptionReviewDetailBadge" class="rx-review-status"></span>
       </div>
       <p id="prescriptionReviewDetailStatus" class="rx-message" role="status" aria-live="polite"></p>
-      <label class="rx-field" for="prescriptionReviewCorrection" id="prescriptionReviewCorrectionField" hidden>
-        <span>Extracted information correction</span>
-        <textarea id="prescriptionReviewCorrection" class="rx-control rx-textarea" rows="12"></textarea>
-      </label>
+      <div class="rx-review-guidance">
+        <i class="fas fa-circle-info" aria-hidden="true"></i>
+        <p>Compare the uploaded document with the patient record before deciding. Approval is available after a completed appointment with this patient.</p>
+      </div>
+      <div class="rx-review-preview">
+        <iframe id="prescriptionReviewPreview" title="Uploaded prescription document preview" loading="eager"></iframe>
+      </div>
       <div class="rx-existing-actions">
-        <a id="prescriptionReviewOriginal" class="rx-button rx-button-secondary" target="_blank" rel="noopener" hidden>View original</a>
-        <button id="prescriptionReviewSave" class="rx-button rx-button-secondary" type="button" hidden>Save correction</button>
-        <button id="prescriptionReviewReject" class="rx-button rx-button-quiet" type="button" hidden>Reject</button>
+        <a id="prescriptionReviewOriginal" class="rx-button rx-button-secondary" target="_blank" rel="noopener">Open in new tab</a>
+        <button id="prescriptionReviewReject" class="rx-button rx-button-quiet" type="button" hidden>Reject upload</button>
         <button id="prescriptionReviewApprove" class="rx-button rx-button-primary" type="button" hidden>Approve prescription</button>
-        <button id="prescriptionReviewClose" class="rx-button rx-button-secondary" type="button">Close</button>
+        <button id="prescriptionReviewClose" class="rx-button rx-button-secondary" type="button">Close review</button>
       </div>
     </div>
   </section>
+  </div>
 
+  <div id="doctorPrescriptionsPanel" class="rx-tab-panel" role="tabpanel" aria-labelledby="appointmentsTab"{% if not request.GET.appointment_id %} hidden{% endif %}>
   <section class="rx-card" aria-labelledby="appointmentHeading">
     <div class="rx-card-heading">
       <span class="rx-step" aria-hidden="true">01</span>
@@ -72,6 +114,9 @@
       <button id="markCompleted" class="rx-button rx-button-secondary" type="button">
         <i class="fas fa-check" aria-hidden="true"></i> Mark appointment complete
       </button>
+      <span id="appointmentCompletedBadge" class="rx-completed-badge" hidden>
+        <i class="fas fa-circle-check" aria-hidden="true"></i> Completed
+      </span>
     </div>
     <button id="retryAppointments" class="rx-text-button" type="button" hidden>
       <i class="fas fa-rotate-right" aria-hidden="true"></i> Try loading appointments again
@@ -90,12 +135,18 @@
         <p>Review the saved prescription below. Choose edit when you are ready to make changes.</p>
       </div>
       <span class="rx-existing-badge">Saved</span>
-    </div>
-    <div id="existingPrescriptionBody" class="rx-existing-body"></div>
-    <div class="rx-existing-actions">
-      <button id="editPrescription" class="rx-button rx-button-primary" type="button">
-        <i class="fas fa-pen-to-square" aria-hidden="true"></i> Edit prescription
+      <button id="prescriptionCollapseToggle" class="rx-collapse-toggle" type="button" aria-expanded="true" aria-controls="existingPrescriptionContent">
+        <i class="fas fa-chevron-up" aria-hidden="true"></i>
+        <span>Collapse</span>
       </button>
+    </div>
+    <div id="existingPrescriptionContent">
+      <div id="existingPrescriptionBody" class="rx-existing-body"></div>
+      <div class="rx-existing-actions">
+        <button id="editPrescription" class="rx-button rx-button-primary" type="button">
+          <i class="fas fa-pen-to-square" aria-hidden="true"></i> Edit prescription
+        </button>
+      </div>
     </div>
   </section>
 
@@ -184,6 +235,7 @@
       </div>
     </div>
   </form>
+  </div>
 </div>
 
 <script>
@@ -199,6 +251,12 @@
     const prescriptionReviewOriginalTemplate = "{% url 'doctor_prescription_review_original_api' upload_id='00000000-0000-0000-0000-000000000000' %}";
     const prescriptionReviewActionTemplate = "{% url 'doctor_prescription_review_action_api' upload_id='00000000-0000-0000-0000-000000000000' action='verify' %}";
     const requestedAppointmentId = new URLSearchParams(window.location.search).get("appointment_id");
+    if (requestedAppointmentId) {
+      document.getElementById("prescriptionPage").classList.add("rx-direct");
+      document.getElementById("prescriptionTabs").hidden = true;
+      document.getElementById("patientUploadsPanel").hidden = true;
+      document.getElementById("doctorPrescriptionsPanel").hidden = false;
+    }
     const state = {
       appointments: [],
       medicines: [],
@@ -293,20 +351,18 @@
       const detailNode = document.getElementById("prescriptionReviewDetail");
       const statusNode = document.getElementById("prescriptionReviewDetailStatus");
       const patientNode = document.getElementById("prescriptionReviewDetailPatient");
-      const correctionField = document.getElementById("prescriptionReviewCorrectionField");
-      const correction = document.getElementById("prescriptionReviewCorrection");
+      const badgeNode = document.getElementById("prescriptionReviewDetailBadge");
+      const previewNode = document.getElementById("prescriptionReviewPreview");
       const original = document.getElementById("prescriptionReviewOriginal");
-      const save = document.getElementById("prescriptionReviewSave");
       const reject = document.getElementById("prescriptionReviewReject");
       const approve = document.getElementById("prescriptionReviewApprove");
       detailNode.hidden = false;
       patientNode.textContent = "Loading patient information...";
       statusNode.textContent = "Loading prescription...";
       statusNode.className = "rx-message";
-      correctionField.hidden = true;
-      correctionField.setAttribute("hidden", "");
+      badgeNode.textContent = "Review required";
+      badgeNode.className = "rx-review-status";
       original.hidden = true;
-      save.hidden = true;
       reject.hidden = true;
       approve.hidden = true;
       try {
@@ -315,8 +371,10 @@
         );
         activePrescriptionReview.detail = detail;
         patientNode.textContent = detail.patient_name;
-        original.href = reviewTemplateUrl(prescriptionReviewOriginalTemplate, uploadId);
+        const originalUrl = reviewTemplateUrl(prescriptionReviewOriginalTemplate, uploadId);
+        original.href = originalUrl;
         original.hidden = false;
+        previewNode.src = originalUrl;
         reject.hidden = false;
         approve.hidden = false;
         statusNode.textContent = "Manual review required. Please review the original prescription.";
@@ -356,17 +414,25 @@
         ["Status", appointment.appt_status],
         ["Visit type", appointment.appt_type],
       ].map(([label, value]) => `
-        <div class="rx-summary-item">
+        <div class="rx-summary-item${label === "Time" ? " rx-summary-time" : ""}">
           <span>${DoctorPortal.escapeHtml(label)}</span>
-          <strong>${DoctorPortal.escapeHtml(value || "—")}</strong>
+          <strong${label === "Status" ? ` class="rx-summary-status rx-summary-status-${String(value).toLowerCase()}"` : ""}>${DoctorPortal.escapeHtml(value || "—")}</strong>
         </div>
       `).join("");
       appointmentSummary.hidden = false;
       appointmentActions.hidden = false;
-      const cannotComplete = ["COMPLETED", "CANCELLED"].includes(appointment.appt_status)
-        || appointment.date > localDateString(new Date());
+      const isCompleted = appointment.appt_status === "COMPLETED";
+      const isCancelled = appointment.appt_status === "CANCELLED";
+      const cannotComplete = isCompleted || isCancelled || appointment.date > localDateString(new Date());
       const completeButton = document.getElementById("markCompleted");
+      const completedBadge = document.getElementById("appointmentCompletedBadge");
       completeButton.disabled = cannotComplete;
+      completeButton.hidden = isCompleted || isCancelled;
+      completedBadge.hidden = !isCompleted && !isCancelled;
+      completedBadge.className = isCancelled ? "rx-status-badge rx-status-cancelled" : "rx-completed-badge";
+      completedBadge.innerHTML = isCancelled
+        ? '<i class="fas fa-circle-xmark" aria-hidden="true"></i> Cancelled'
+        : '<i class="fas fa-circle-check" aria-hidden="true"></i> Completed';
       completeButton.title = cannotComplete
         ? "Only a current or past, incomplete appointment can be completed."
         : "";
@@ -380,14 +446,37 @@
     }
 
     function renderExistingPrescription(prescription) {
+      const validity = prescription.valid_until
+        ? new Date(`${prescription.valid_until}T23:59:59`)
+        : null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let validityLabel = "Validity not set";
+      let validityClass = "rx-validity rx-validity-empty";
+      if (validity) {
+        const daysRemaining = Math.ceil((validity - today) / 86400000);
+        if (daysRemaining < 0) {
+          validityLabel = "Expired";
+          validityClass = "rx-validity rx-validity-expired";
+        } else if (daysRemaining <= 7) {
+          validityLabel = daysRemaining === 0 ? "Expires today" : `Expires in ${daysRemaining} days`;
+          validityClass = "rx-validity rx-validity-soon";
+        } else {
+          validityLabel = "Valid";
+          validityClass = "rx-validity rx-validity-active";
+        }
+      }
       const clinicalDetails = [
-        ["Valid until", DoctorPortal.formatDate(prescription.valid_until)],
-        ["Diagnosis", prescription.diagnosis || "Not recorded"],
-        ["Advice", prescription.advice || "Not recorded"],
-      ].map(([label, value]) => `
-        <div class="rx-existing-detail">
+        ["Valid until", prescription.valid_until ? DoctorPortal.formatDate(prescription.valid_until) : "Not set", validityClass, validityLabel],
+        ["Diagnosis", prescription.diagnosis || "", "rx-empty-detail", "Add diagnosis during edit"],
+        ["Advice", prescription.advice || "", "rx-empty-detail", "Add advice during edit"],
+      ].map(([label, value, detailClass, cue]) => `
+        <div class="rx-existing-detail ${detailClass}">
           <span>${DoctorPortal.escapeHtml(label)}</span>
-          <strong>${DoctorPortal.escapeHtml(value)}</strong>
+          ${value
+            ? `<strong>${DoctorPortal.escapeHtml(value)}</strong>`
+            : `<strong class="rx-empty-value">Not recorded</strong>`}
+          ${cue ? `<small>${DoctorPortal.escapeHtml(cue)}</small>` : ""}
         </div>
       `).join("");
       const medicineDetails = prescription.items.length
@@ -414,6 +503,11 @@
           ${medicineDetails}
         </div>
       `;
+      existingPrescriptionView.classList.remove("is-collapsed");
+      const toggle = document.getElementById("prescriptionCollapseToggle");
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.querySelector("i").className = "fas fa-chevron-up";
+      toggle.querySelector("span").textContent = "Collapse";
     }
 
     function clearPrescriptionForm() {
@@ -457,11 +551,14 @@
 
     function setEditMode(isEditing) {
       state.editingExisting = isEditing;
-      document.getElementById("pageHeading").textContent = isEditing
-        ? "Edit prescription"
-        : state.currentPrescription
-          ? "Review prescription"
-          : "Create a prescription";
+      const directPatient = document.getElementById("directPatient").textContent;
+      document.getElementById("pageHeading").textContent = requestedAppointmentId
+        ? `${directPatient && directPatient !== "—" ? directPatient : "Patient"}'s prescription`
+        : isEditing
+          ? "Edit prescription"
+          : state.currentPrescription
+            ? "Review prescription"
+            : "Create a prescription";
       document.getElementById("clinicalHeading").textContent = isEditing
         ? "Edit prescription details"
         : "Clinical details";
@@ -535,6 +632,11 @@
         state.appointments = appointments;
         if (!state.appointments.length) {
           appointmentState.textContent = "No appointments are available to prescribe.";
+          if (requestedAppointmentId) {
+            const directContext = document.getElementById("directPrescriptionContext");
+            directContext.hidden = false;
+            document.getElementById("directStatus").textContent = "Appointment unavailable";
+          }
           return;
         }
         select.innerHTML = state.appointments.map((appointment) =>
@@ -542,6 +644,18 @@
         ).join("");
         const requested = state.appointments.find((appointment) => appointment.id === requestedAppointmentId);
         select.value = requested ? requested.id : state.appointments[0].id;
+        if (requestedAppointmentId) {
+          const selected = requested || state.appointments[0];
+          document.getElementById("directPrescriptionContext").hidden = false;
+          document.getElementById("directPatient").textContent = selected.patient_name;
+          document.getElementById("directDate").textContent = DoctorPortal.formatDate(selected.date);
+          document.getElementById("directTime").textContent =
+            `${DoctorPortal.formatTime(selected.start_time)} – ${DoctorPortal.formatTime(selected.end_time)}`;
+          document.getElementById("directStatus").textContent = selected.appt_status;
+          document.getElementById("pageHeading").textContent = `${selected.patient_name}'s prescription`;
+          document.getElementById("pageDescription").textContent =
+            "Review the saved prescription or add details for this visit.";
+        }
         appointmentState.hidden = true;
         appointmentControls.hidden = false;
         renderAppointment();
@@ -807,6 +921,15 @@
       form.scrollIntoView({ behavior: "smooth", block: "start" });
       document.getElementById("validUntilTrigger").focus();
     });
+    document.getElementById("prescriptionCollapseToggle").addEventListener("click", () => {
+      const card = document.getElementById("existingPrescriptionView");
+      const toggle = document.getElementById("prescriptionCollapseToggle");
+      const collapsed = !card.classList.contains("is-collapsed");
+      card.classList.toggle("is-collapsed", collapsed);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.querySelector("i").className = collapsed ? "fas fa-chevron-down" : "fas fa-chevron-up";
+      toggle.querySelector("span").textContent = collapsed ? "Expand" : "Collapse";
+    });
     cancelEditButton.addEventListener("click", () => {
       if (!state.currentPrescription) return;
       fillPrescriptionForm(state.currentPrescription);
@@ -888,38 +1011,46 @@
     });
     form.addEventListener("submit", savePrescription);
     document.getElementById("markCompleted").addEventListener("click", markCompleted);
+
+    const uploadsTab = document.getElementById("uploadsTab");
+    const appointmentsTab = document.getElementById("appointmentsTab");
+    const patientUploadsPanel = document.getElementById("patientUploadsPanel");
+    const doctorPrescriptionsPanel = document.getElementById("doctorPrescriptionsPanel");
+
+    function selectPrescriptionTab(tabName) {
+      const showUploads = tabName === "uploads";
+      uploadsTab.setAttribute("aria-selected", String(showUploads));
+      appointmentsTab.setAttribute("aria-selected", String(!showUploads));
+      patientUploadsPanel.hidden = !showUploads;
+      doctorPrescriptionsPanel.hidden = showUploads;
+      if (showUploads) {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#prescriptionReviews`);
+      } else if (window.location.hash === "#prescriptionReviews") {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      }
+    }
+
+    uploadsTab.addEventListener("click", () => selectPrescriptionTab("uploads"));
+    appointmentsTab.addEventListener("click", () => selectPrescriptionTab("appointments"));
+    [uploadsTab, appointmentsTab].forEach((tab, index, tabs) => {
+      tab.addEventListener("keydown", (event) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const nextIndex = event.key === "ArrowRight"
+          ? (index + 1) % tabs.length
+          : (index - 1 + tabs.length) % tabs.length;
+        tabs[nextIndex].focus();
+        tabs[nextIndex].click();
+      });
+    });
+    if (!requestedAppointmentId) {
+      selectPrescriptionTab(window.location.hash === "#prescriptionReviews" ? "uploads" : "uploads");
+    }
+
     document.getElementById("prescriptionReviewClose").addEventListener("click", () => {
       document.getElementById("prescriptionReviewDetail").hidden = true;
+      document.getElementById("prescriptionReviewPreview").removeAttribute("src");
       activePrescriptionReview = null;
-    });
-    document.getElementById("prescriptionReviewSave").addEventListener("click", async () => {
-      if (!activePrescriptionReview || !activePrescriptionReview.itemId) return;
-      const statusNode = document.getElementById("prescriptionReviewDetailStatus");
-      let parsed;
-      try {
-        parsed = JSON.parse(document.getElementById("prescriptionReviewCorrection").value);
-      } catch (error) {
-        statusNode.textContent = "Correction must be valid JSON.";
-        statusNode.className = "rx-message is-error";
-        return;
-      }
-      try {
-        await DoctorPortal.request(
-          reviewTemplateUrl(prescriptionReviewDetailTemplate, activePrescriptionReview.uploadId),
-          {
-            method: "PATCH",
-            body: JSON.stringify({
-              item_id: activePrescriptionReview.itemId,
-              corrected: parsed,
-            }),
-          },
-        );
-        statusNode.textContent = "Correction saved. Review the original document before approval.";
-        statusNode.className = "rx-message";
-      } catch (error) {
-        statusNode.textContent = error.message || "Correction could not be saved.";
-        statusNode.className = "rx-message is-error";
-      }
     });
     document.getElementById("prescriptionReviewApprove").addEventListener("click", async () => {
       if (!activePrescriptionReview) return;
@@ -931,6 +1062,9 @@
         );
         statusNode.textContent = `Prescription approved: ${result.status}`;
         statusNode.className = "rx-message";
+        const badgeNode = document.getElementById("prescriptionReviewDetailBadge");
+        badgeNode.textContent = "Approved";
+        badgeNode.className = "rx-review-status is-approved";
         document.getElementById("prescriptionReviewApprove").hidden = true;
         await loadPrescriptionReviews();
       } catch (error) {
@@ -948,8 +1082,10 @@
         );
         statusNode.textContent = `Prescription rejected: ${result.status}`;
         statusNode.className = "rx-message";
+        const badgeNode = document.getElementById("prescriptionReviewDetailBadge");
+        badgeNode.textContent = "Rejected";
+        badgeNode.className = "rx-review-status is-rejected";
         document.getElementById("prescriptionReviewApprove").hidden = true;
-        document.getElementById("prescriptionReviewSave").hidden = true;
         await loadPrescriptionReviews();
       } catch (error) {
         statusNode.textContent = error.message || "Prescription could not be rejected.";

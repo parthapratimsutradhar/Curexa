@@ -1,6 +1,7 @@
 from django.views import View
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout, authenticate
+from django.conf import settings
 from apps.core.utilities.decorators import admin_required
 from apps.core.services.admin import admin_service
 from apps.core.constants.default_values import Role
@@ -21,6 +22,9 @@ class AdminLoginView(View):
         # Check if authentication succeeded
         if user and getattr(user, "role", None) == Role.ADMIN.value:
             login(request, user)
+            request.session.set_expiry(
+                settings.STAFF_SESSION_IDLE_TIMEOUT_SECONDS
+            )
             return redirect('admin_dashboard')                    
         return render(request, 'admin/auth/admin_login.html', {'error_message': ErrorMessages.E00001.value})
     

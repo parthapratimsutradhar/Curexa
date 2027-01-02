@@ -226,6 +226,53 @@ class DoctorLoginTests(TestCase):
             self.assertEqual(cookie["path"], "/")
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    def test_doctor_tokens_use_a_24_hour_sliding_refresh_window(self):
+        response = self.client.post(
+            self.url,
+            {
+                "emailId": self.doctor.email,
+                "password": "Strong-test-password-2026",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        refresh_cookie = response.cookies["doctor_refresh_token"]
+        refresh = RefreshToken(refresh_cookie.value)
+        self.assertEqual(refresh["exp"] - refresh["iat"], 24 * 60 * 60)
+        self.assertEqual(int(refresh_cookie["max-age"]), 24 * 60 * 60)
+
+        self.client.cookies["doctor_refresh_token"] = refresh_cookie.value
+        refresh_response = self.client.post(
+            reverse("doctor_token_refresh"),
+            data="{}",
+            content_type="application/json",
+        )
+
+        self.assertEqual(refresh_response.status_code, 200)
+        rotated_cookie = refresh_response.cookies["doctor_refresh_token"]
+        rotated_refresh = RefreshToken(rotated_cookie.value)
+        self.assertEqual(
+            rotated_refresh["exp"] - rotated_refresh["iat"],
+            24 * 60 * 60,
+        )
+        self.assertEqual(int(rotated_cookie["max-age"]), 24 * 60 * 60)
+
+    def test_doctor_login_explains_session_expiry_without_fake_remember_checkbox(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "24 hours of inactivity")
+        self.assertNotContains(response, "Remember me")
+
+    def test_doctor_login_rejects_external_next_redirect(self):
+        response = self.client.get(self.url, {"next": "//example.com"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["redirect_url"],
+            reverse("doctor_appointment_management"),
+        )
+
     def test_doctor_can_sign_in_with_public_id(self):
         response = self.client.post(
             self.url,

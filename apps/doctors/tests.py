@@ -3,8 +3,9 @@ import json
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.timezone import localdate
-from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.accounts.models.patientprofile_model import PatientProfile
 from apps.accounts.models.users_model import User
@@ -176,6 +177,27 @@ class DoctorPortalAccessTests(TestCase):
         self.assertIn(response.status_code, (302, 403))
         if response.status_code == 302:
             self.assertEqual(response.url, reverse("doctor_login"))
+
+    def test_expired_doctor_access_token_keeps_destination_for_valid_refresh(self):
+        doctor = User.objects.create_user(
+            email="portal-expired-doctor@example.test",
+            password="test-password",
+            role=Role.DOCTOR.value,
+        )
+        expired_access = AccessToken.for_user(doctor)
+        expired_access.set_exp(from_time=timezone.now() - timedelta(hours=1))
+        self.client.cookies["doctor_access_token"] = str(expired_access)
+        self.client.cookies["doctor_refresh_token"] = str(
+            RefreshToken.for_user(doctor)
+        )
+
+        response = self.client.get(reverse("doctor_appointment_management"))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('doctor_login')}?next={reverse('doctor_appointment_management')}",
+            fetch_redirect_response=False,
+        )
 
 
 class DoctorPortalAPITests(TestCase):

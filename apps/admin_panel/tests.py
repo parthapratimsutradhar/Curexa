@@ -378,3 +378,32 @@ class DepartmentAdminViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+
+class AdminSessionExpiryTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            email="session-admin@example.test",
+            password="test-password",
+            role=Role.ADMIN.value,
+        )
+
+    def test_admin_login_sets_a_24_hour_session(self):
+        response = self.client.post(
+            reverse("admin_login"),
+            {"email": self.admin.email, "password": "test-password"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.session.get_expiry_age(), 24 * 60 * 60)
+
+    def test_admin_activity_slides_session_expiry_forward(self):
+        self.client.force_login(self.admin)
+        session = self.client.session
+        session.set_expiry(30)
+        session.save()
+
+        response = self.client.get(reverse("admin_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.session.get_expiry_age(), 24 * 60 * 60)

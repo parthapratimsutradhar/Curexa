@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.views import View
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
@@ -5,8 +7,10 @@ from django.contrib.auth import authenticate
 from django.conf import settings
 from apps.core.utilities.otp_service import send_otp_code, verify_otp_code
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -27,11 +31,20 @@ from apps.core.utilities.jwt_tokens import (
 )
 
 
+class DoctorRefreshToken(RefreshToken):
+    lifetime = timedelta(days=1)
+
+
+class DoctorTokenRefreshSerializer(TokenRefreshSerializer):
+    token_class = DoctorRefreshToken
+
+
 @method_decorator(csrf_protect, name="dispatch")
 class RoleBoundCookieTokenRefreshView(TokenRefreshView):
     expected_role = None
     access_cookie_name = "access_token"
     refresh_cookie_name = "refresh_token"
+    refresh_token_lifetime = None
 
     def get_serializer(self, *args, **kwargs):
         data = kwargs.get("data")
@@ -81,12 +94,16 @@ class RoleBoundCookieTokenRefreshView(TokenRefreshView):
             int(api_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
         )
         if refresh_token:
+            refresh_lifetime = (
+                self.refresh_token_lifetime
+                or api_settings.REFRESH_TOKEN_LIFETIME
+            )
             set_auth_cookie(
                 response,
                 request,
                 self.refresh_cookie_name,
                 refresh_token,
-                int(api_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
+                int(refresh_lifetime.total_seconds()),
             )
         return response
 
@@ -118,11 +135,27 @@ class DoctorCookieTokenRefreshView(RoleBoundCookieTokenRefreshView):
     expected_role = Role.DOCTOR.value
     access_cookie_name = "doctor_access_token"
     refresh_cookie_name = "doctor_refresh_token"
+    refresh_token_lifetime = DoctorRefreshToken.lifetime
+    serializer_class = DoctorTokenRefreshSerializer
 
 
 class DoctorLoginView(View):
     def get(self, request):
-        return render(request, "enduser(doctors)/doctor_login.html")
+        requested_path = request.GET.get("next", "")
+        redirect_url = (
+            requested_path
+            if url_has_allowed_host_and_scheme(
+                requested_path,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            )
+            else reverse("doctor_appointment_management")
+        )
+        return render(
+            request,
+            "enduser(doctors)/doctor_login.html",
+            {"redirect_url": redirect_url},
+        )
 
     def post(self, request):
         identifier = request.POST.get("emailId", "").strip()
@@ -146,7 +179,7 @@ class DoctorLoginView(View):
                 status=401,
             )
 
-        refresh = RefreshToken.for_user(authenticated_user)
+        refresh = DoctorRefreshToken.for_user(authenticated_user)
         response = JsonResponse(
             {"redirect_url": reverse("doctor_appointment_management")}
         )
@@ -162,7 +195,7 @@ class DoctorLoginView(View):
             request,
             "doctor_refresh_token",
             str(refresh),
-            int(api_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
+            int(DoctorRefreshToken.lifetime.total_seconds()),
         )
         return response
 
